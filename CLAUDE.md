@@ -188,6 +188,15 @@ Estaban dentro de notas de versión (ahora en `docs/HISTORIAL.md`); comprobadas 
   o «Afecta a la Guía: no.». «Sí» si cambia algo que ven los asociados (una regla o cifra que explica la Guía, o una regla nueva
   que deban conocer): entonces se revisa la Guía para asociados en el mismo paso. «No» si solo pone al día la sección 13 o cambia
   pantallas. El revisor (v2.7) solo avisa de la Guía si alguna versión posterior a la que cita («ref. M…») dice «sí» o no lo dice.
+- TEXTOS PARA ASOCIADOS Y PÚBLICO (Maestro v19.01 · GE-6, Ángel 28/11/2026): si una versión del Maestro dice «Afecta a la Guía: sí»,
+  o cambia una regla que tenga algo en la columna «Otros sitios» de la tabla 13.1, en el mismo paso se repasan todos esos sitios:
+  página `info/` (I), «Invitar a alguien» (V), preguntas frecuentes de la app de asociados (F/Ft), mensajes de WhatsApp de la app
+  del administrador (W) y vídeos (Va/Vb/Vp: su ficha en `NH Oficial\Material_Asociados\Videos\CONTENIDO_VIDEOS.md` y su `.srt` si
+  existe). Si un vídeo queda desfasado y no se puede rehacer enseguida, se dice en su ficha y se avisa a Ángel. Un cambio no está
+  terminado hasta que esos sitios dicen lo mismo que el Maestro, y cada vídeo revisado lleva en su ficha «ref. M…». Mejor leer la
+  cifra de `js/maestro.js` (REGLAS) que escribirla a mano, y comprobar que se lee el dato que toca (en la v46.75, «Invitar a
+  alguien» leía el límite sin aprobación, 1.000 €, en vez del máximo). El revisor (v2.8, bloque 13 «Textos para asociados»)
+  genera esos textos cada noche y comprueba sus cifras contra `js/maestro.js`.
 
 ## Terminología obligatoria (textos visibles y documentos)
 - Usar: asociados, aportes, ayudas, retorno, permanencia, devoluciones/cuotas, aval.
