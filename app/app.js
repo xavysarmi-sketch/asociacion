@@ -914,7 +914,8 @@ function nhgPasos(){
     if(dentro){ P.push(["Primero, ábrela en Safari","Toca la <b>brújula 🧭</b> o <b>«Abrir en Safari»</b>.","wa_ios","🧭 o «Abrir en Safari»"]); return P; }
     P.push(["Toca ≡","Abajo, junto a la dirección.<br><small>Si no ves ≡, toca el cuadrado con la flecha ⬆️</small>","ios_menu","Toca ≡ (abajo, junto a la dirección)","Si no ves ≡, toca el cuadrado con la flecha ⬆️"],
       ["Luego, «Compartir»","","ios_compartir","«Compartir»"],["Luego, «Ver más»","","ios_vermas","«Ver más»"],
-      ["Luego, «Añadir a pantalla de inicio»","","ios_anadir","«Añadir a pantalla de inicio»"],["Por último, «Añadir»","Arriba a la derecha. No escribas nada.","ios_confirmar","«Añadir»"]);
+      ["Luego, «Añadir a pantalla de inicio»","<small>Si no lo ves, baja hasta el final y toca «Editar acciones».</small>","ios_anadir","«Añadir a pantalla de inicio»"], // v46.80
+      ["Por último, «Añadir»","Arriba a la derecha. No escribas nada.<br><small>Deja encendido «Abrir como app web».</small>","ios_confirmar","«Añadir»","Deja encendido «Abrir como app web»"]); // v46.80
   }
   P.push(["Al final verás el icono NH","Desde entonces, ábrela siempre desde ahí.","fin","Abre el icono NH"]);
   return P;
@@ -932,7 +933,7 @@ function nhaBienvenidaHTML(m){
       <p class="nhg-p">Esta es tu app de <b>Nuevos Horizontes</b>.</p></div>
       ${dentro?`<div class="nhg-aviso">Se ha abierto dentro de <b>${dentro==="whatsapp"?"WhatsApp":"otra app"}</b>. Primero hay que abrirla en <b>${s.so==="android"?"Chrome":"Safari"}</b>.</div>`:""}
       <p class="nhg-p nhg-c">¿La ponemos en tu móvil?<br><small>${corto?"Es 1 toque.":"Primero te enseño dónde tocar. Luego lo haces tú."}</small></p>
-      ${corto?`<button class="nhg-btn" onclick="nhaInstalarAndroid()">📲 Ponerla en mi móvil</button>`:`<button class="nhg-btn" onclick="nhgIr(0)">Sí, enséñame</button>`}
+      ${corto?`<button class="nhg-btn" onclick="nhaInstalarAndroid()">📲 Ponerla en mi móvil</button>`:`<button class="nhg-btn" onclick="nhgIr(0)">Sí, enséñame</button><button class="nhg-link" onclick="nhgIr(${P.length})">Saltar a la lista ›</button>`}
       ${nhgSalir()}
       <button class="nhg-link" onclick="nhaEntrar()">Ya la tengo instalada</button>
       ${nhgAyudaBtn()}
