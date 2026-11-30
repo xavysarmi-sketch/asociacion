@@ -425,8 +425,9 @@ function _appMensajeWA(m){
   const nom=String(m.name||"").trim().split(/\s+/)[0]||"";
   // v46.34: mensaje corto. Los pasos para instalarla ya no van aquí (eran 24 líneas y prometían un botón que en Android
   // no siempre sale): se leen en la pantalla que se abre con el enlace, que enseña solo los del móvil de cada persona.
-  const ve=m.type==="tercero"?"lo que te toca pagar cada mes y cómo va tu ayuda":"lo que te toca pagar cada mes, tus aportes y tus ayudas";
-  return `Hola ${nom} 👋\nEsta es tu *app de Nuevos Horizontes*. En ella ves ${ve}.\n\n👇 *Toca tu enlace* y sigue los 3 pasos que salen en la pantalla para dejar el icono *NH* en tu móvil (si no salen, toca «Ponla en tu móvil»):\n${enlaceAppDe(m)}\n\nEste enlace es solo tuyo: no lo compartas. Si te lías, escríbeme y lo hacemos juntos.\n\nNuevos Horizontes · Construyendo un nuevo sistema`;
+  // v46.79 (Ángel 30/11/2026): texto nuevo, de acuerdo con la guía de instalación de la v46.78 («Sí, enséñame»)
+  const ve=m.type==="tercero"?"lo que te toca pagar cada mes y cómo va tu ayuda":"tus aportes, tus ayudas y tus beneficios"; // terceros: sin aportes ni beneficios
+  return `Hola ${nom} 👋\nEsta es tu app de Nuevos Horizontes. Aquí ves ${ve}.\n\n👇 Toca tu enlace y pulsa «Sí, enséñame»: te enseña paso a paso dónde tocar para dejar el icono NH en tu móvil.\n${enlaceAppDe(m)}\n\nEste enlace es solo tuyo: no lo compartas. Si te lías, escríbeme y lo hacemos juntos.\n\nNuevos Horizontes · Construyendo un nuevo sistema`;
 }
 function _appEnviados(){ return (_appCfg().enviados)||{}; }
 // ══ v45.73 · TELÉFONOS DESDE LOS CONTACTOS DEL MÓVIL ═══════════════════════════════════════════
@@ -567,7 +568,7 @@ function tarjetaAppCanvas(m){ // 1080 px de ancho; el alto se ajusta al texto
   c.fillStyle="#1B4332"; for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))c.fillRect(x0+(k+4)*mod,y0+(r+4)*mod,mod,mod);
   let y=y0+tam+80;
   c.fillStyle="#1B4332"; c.font=`bold 40px ${SANS}`; c.fillText("Escanéalo con la cámara del móvil",W/2,y); y+=70;
-  const pasos=["Se abre tu app de Nuevos Horizontes.","Instálala: iPhone, botón Compartir → «Añadir a pantalla de inicio». Android, tres puntos → «Añadir a pantalla de inicio».","Ábrela siempre desde el icono NH."];
+  const pasos=["Se abre tu app de Nuevos Horizontes.","Pulsa «Sí, enséñame»: te enseña paso a paso dónde tocar.","Ábrela siempre desde el icono NH."];
   c.textAlign="left"; c.textBaseline="alphabetic";
   pasos.forEach((t,i)=>{ c.fillStyle="#1B4332"; c.beginPath(); c.arc(130,y-12,28,0,Math.PI*2); c.fill(); c.fillStyle="#fff"; c.font=`bold 32px ${SANS}`; c.textAlign="center"; c.fillText(String(i+1),130,y);
     c.textAlign="left"; c.fillStyle="#2C2C2C"; c.font=`32px ${SANS}`; _txtLineas(c,t,W-300).forEach((l,j)=>{ c.fillText(l,185,y+j*44); }); y+=Math.max(1,_txtLineas(c,t,W-300).length)*44+30; });
