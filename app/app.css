@@ -523,3 +523,78 @@ button.nha-inst-btn{width:100%;border:none;font-family:inherit;cursor:pointer}
 .nha-atajo .nha-btn{margin:8px 0 0!important}
 /* v46.61 (prueba real 19/11): los avisos breves salen encima de la barra de abajo; arriba tapaban «Hola, …» */
 body.nh-app .toast{top:auto;bottom:calc(96px + env(safe-area-inset-bottom));white-space:normal;width:max-content;max-width:calc(100vw - 32px);text-align:center}
+
+/* v46.78 · Botón fijo «Instalar la app» en Inicio (mientras no esté instalada) */
+.nha-inst-fijo{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;margin:4px 0 14px;padding:12px 14px;border:2px solid #E07A3A;border-radius:16px;background:#FFF4E5;color:#1B4332;text-align:left;cursor:pointer;font:inherit}
+.nha-inst-fijo b{flex:1;min-width:0;font-size:1.15rem}.nha-inst-fijo .nha-item-ic{flex:none}
+/* v46.78 · Guía nueva de instalación (nhaBienvenidaHTML): letra grande en rem, sin anchos fijos de texto */
+.nhg{box-sizing:border-box;max-width:520px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top)) 18px calc(28px + env(safe-area-inset-bottom));color:#1A1A1A}
+.nhg-top{text-align:center;padding:8px 0 4px}
+.nhg-top .nha-logo{margin:0 auto 10px}
+.nhg-h1{font-family:Georgia,"Times New Roman",serif;font-size:clamp(1.6rem,7vw,2.1rem);line-height:1.2;color:#1B4332;margin:6px 0 8px}
+.nhg-paso .nhg-h1{font-family:inherit;font-weight:800;font-size:clamp(1.55rem,6.6vw,1.95rem)}
+.nhg-p{font-size:1.3rem;line-height:1.45;margin:0 0 10px}
+.nhg-p small{font-size:1.1rem;color:#4A4640}
+.nhg-c{text-align:center;margin-top:18px}
+.nhg-btn{display:block;width:100%;min-height:64px;margin:14px 0 0;padding:14px;border:none;border-radius:18px;background:#1B4332;color:#fff;font:inherit;font-size:1.35rem;font-weight:800;cursor:pointer}
+.nhg-salir{display:block;width:100%;min-height:58px;margin:12px 0 0;padding:12px;border:2px solid #1B4332;border-radius:18px;background:#fff;color:#1B4332;font:inherit;font-size:1.15rem;font-weight:800;cursor:pointer}
+.nhg-link{display:block;width:100%;min-height:48px;margin:8px 0 0;border:none;background:transparent;color:#2D6A4F;font:inherit;font-size:1.1rem;font-weight:700;text-decoration:underline;cursor:pointer}
+.nhg-nota{font-size:1rem;line-height:1.4;color:#4A4640;text-align:center;margin-top:16px}
+.nhg-aviso{margin:8px 0 4px;padding:14px;border-radius:16px;background:#FFF4E5;border:2px solid #E0A040;color:#6B4210;font-size:1.2rem;line-height:1.4}
+.nhg-ayuda{display:block;width:100%;min-height:52px;margin:14px 0 0;padding:10px;border:none;border-radius:16px;background:#E8F3EC;color:#1B4332;font:inherit;font-size:1.1rem;font-weight:800;cursor:pointer}
+.nhg-cab2{display:flex;align-items:center;gap:12px;margin-bottom:4px}
+.nhg-atras{flex:none;width:52px;height:52px;border-radius:26px;border:2px solid #1B4332;background:#fff;color:#1B4332;font-size:1.8rem;line-height:1;font-weight:800;cursor:pointer}
+.nhg-num{font-size:1.15rem;font-weight:800;color:#A64B19}
+/* El dibujo: un móvil grande */
+.nhg-dib{margin:12px auto 4px;max-width:340px}
+.nhg-tel{position:relative;box-sizing:border-box;height:440px;border:6px solid #222;border-radius:34px;background:#F5F0EB;overflow:hidden;font-family:-apple-system,system-ui,sans-serif}
+.nhg-osc::after{content:"";position:absolute;inset:0;background:rgba(0,0,0,.25);z-index:1}
+.nhg-osc .nhg-hoja,.nhg-osc .nhg-dlg,.nhg-osc .nhg-fl{z-index:2}
+.nhg-pag{padding:70px 22px 0;text-align:center}
+.nhg-pag-logo{width:46px;height:46px;margin:0 auto 8px;border-radius:12px;background:#1B4332;color:#fff;font:800 18px Georgia,serif;display:flex;align-items:center;justify-content:center}
+.nhg-pag-t{font:700 22px Georgia,serif;color:#1B4332;margin-bottom:14px}
+.nhg-raya{height:14px;border-radius:7px;background:#E3DDD3;margin:10px 0}.nhg-raya.c{width:70%}
+.nhg-sbar,.nhg-abar{position:absolute;left:0;right:0;display:flex;align-items:center;gap:10px;padding:10px 12px;background:#fff;font-size:20px}
+.nhg-sbar{bottom:0;justify-content:space-between;border-top:1px solid #ddd;padding-bottom:18px}
+.nhg-abar{top:0;padding-top:28px;border-bottom:1px solid #ddd}
+.nhg-abar.nhg-wa{background:#F0F2F5}
+.nhg-dir{flex:1;min-width:0;display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:20px;background:#EEE;color:#555;font-size:15px;white-space:nowrap;overflow:hidden}
+.nhg-dir b{font-size:22px;color:#111}
+.nhg-b{color:#1a73e8;font-size:22px;font-weight:700}
+.nhg-menu{position:absolute;z-index:2;background:#fff;border-radius:16px;box-shadow:0 6px 24px rgba(0,0,0,.25);padding:6px 0;min-width:70%}
+.nhg-menu-ab{left:12px;bottom:78px}
+.nhg-menu-ar{right:10px;top:72px}
+.nhg-mi{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:13px 16px;font-size:17px;border-bottom:1px solid #eee}
+.nhg-mi:last-child{border-bottom:none}
+.nhg-hoja{position:absolute;left:0;right:0;bottom:0;background:#F2F2F7;border-radius:20px 20px 0 0;padding:14px 12px 24px}
+.nhg-hoja .nhg-mi{background:#fff;border-radius:12px;margin-top:8px;border:none}
+.nhg-apps{display:flex;gap:12px;justify-content:center;padding:6px 0}.nhg-apps i{width:48px;height:48px;border-radius:12px;background:#D9D9DE}
+.nhg-cab{display:flex;justify-content:space-between;align-items:center;padding:34px 14px 14px;font-size:17px;background:#F2F2F7;border-bottom:1px solid #ddd}
+.nhg-cab b{font-size:16px}.nhg-azul{color:#0A64D8;font-weight:800}
+.nhg-fila{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px;padding:12px;background:#fff;border-radius:12px;font-size:18px}
+.nhg-sw{width:52px;height:30px;border-radius:15px;background:#34C759;position:relative}.nhg-sw::after{content:"";position:absolute;right:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff}
+.nhg-dlg{position:absolute;left:16px;right:16px;top:34%;background:#fff;border-radius:22px;padding:18px 14px 12px;font-size:19px}
+.nhg-dlg .nhg-fila{margin:12px 0;padding:6px 0;justify-content:flex-start}
+.nhg-dlg-b{display:flex;justify-content:flex-end;gap:22px;color:#1a73e8;font-weight:800;font-size:18px;padding:6px 4px}
+.nhg-ico{width:52px;height:52px;flex:none;border-radius:13px;background:#1B4332;color:#fff;font:800 19px Georgia,serif;display:flex;align-items:center;justify-content:center}
+.nhg-home{background:linear-gradient(#3B6E5A,#173F2F)}
+.nhg-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:20px;padding:70px 22px 0;justify-items:center}
+.nhg-grid i{width:52px;height:52px;border-radius:13px;background:rgba(255,255,255,.35)}
+.nhg-home-t{position:absolute;left:0;right:0;top:248px;text-align:center;color:#fff;font-weight:700;font-size:15px}
+/* Dónde tocar: aro naranja que late + flecha que bota */
+.nhg-aro{outline:4px solid #E07A3A;outline-offset:3px;border-radius:12px;animation:nhgLate 1.3s ease-in-out infinite}
+.nhg-tap{padding:2px 6px}
+.nhg-fl{position:absolute;z-index:3;width:52px;color:#E07A3A;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35));pointer-events:none}
+.nhg-fl-svg{display:block;width:100%;height:auto}
+.nhg-fl-abajo{animation:nhgBaja 1s ease-in-out infinite}.nhg-fl-arriba{animation:nhgSube 1s ease-in-out infinite}
+@keyframes nhgLate{0%,100%{outline-color:#E07A3A}50%{outline-color:rgba(224,122,58,.35)}}
+@keyframes nhgBaja{0%,100%{transform:translateY(0)}50%{transform:translateY(8px)}}
+@keyframes nhgSube{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@media (prefers-reduced-motion:reduce){.nhg-aro,.nhg-fl{animation:none}}
+.nhg-lista{margin:10px 0 14px;padding:0;list-style:none;counter-reset:n}
+.nhg-lista li{counter-increment:n;display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #E3DDD3;font-size:1.35rem;font-weight:800;line-height:1.3;color:#1B4332}
+.nhg-lista li::before{content:counter(n);flex:none;width:2.2rem;height:2.2rem;border-radius:50%;background:#1B4332;color:#fff;display:flex;align-items:center;justify-content:center;font-size:1.15rem}
+.nhg-lista li>span{flex:1;min-width:0}.nhg-lista li small{display:block;font-size:1.05rem;font-weight:600;color:#4A4640;margin-top:4px}
+.nhg-foto{display:block;width:100%;height:auto;max-height:70vh;object-fit:contain;border-radius:18px;border:1px solid #DDD5C8}
+.nhg-foto-c{position:relative;max-width:420px;margin:0 auto}.nhg-foto-aro{position:absolute;box-sizing:border-box;border-radius:14px;outline:4px solid #E07A3A;outline-offset:2px;animation:nhgLate 1.3s ease-in-out infinite;pointer-events:none}
+@media (prefers-reduced-motion:reduce){.nhg-foto-aro{animation:none}}
