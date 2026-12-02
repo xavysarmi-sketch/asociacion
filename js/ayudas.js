@@ -241,7 +241,7 @@ function solTemporalModalHTML(){
     <select id="st-mid" class="m-select" style="font-size:15px"><option value="">— Elegir —</option>${asoc.map(m=>`<option value="${esc(m.id)}">${escH(m.name)}</option>`).join("")}</select>
     <button class="m-primary" onclick="solTemporalSeguir()">Seguir</button>`;
 }
-function solTemporalSeguir(){ const v=(document.getElementById("st-mid")||{}).value||""; if(!v){ toast("Elige quién lo pone"); return; } openModal('puntual',{mid:v,prefill:Math.ceil(MODAL.falta||0)}); }
+function solTemporalSeguir(){ const v=(document.getElementById("st-mid")||{}).value||""; if(!v){ toast("Elige quién lo pone"); return; } openModal('puntual',{mid:v,prefill:Math.ceil(MODAL.falta||0),volver:{sol:MODAL.sol,falta:MODAL.falta}}); } // v46.81: «← Volver» regresa aquí
 function solEstado(id,estado){ const so=_sols().find(x=>x.id===id); if(!so)return; so.estado=estado; if(estado==="pendiente"){delete so.lid;delete so.mesOtorgada;} delete DESP["solno-"+id]; save(); render(); }
 function solBorrar(id){ DATA.solicitudes=_sols().filter(x=>x.id!==id); delete DESP["solbor-"+id]; save(); render(); }
 // v45.23: «💰 Dinero del mes» — la MISMA cuenta en Asociados y en Solicitudes. Fase de crecimiento:
@@ -259,7 +259,7 @@ function dineroMesCuerpoHTML(d){
   if(otras>0){
     DATA.members.forEach(m=>{ if(m.baja&&m.baja.pagada){ const p=mesPagoBaja(m.baja); if(p.mes===rm&&p.anio===ry)bajL.push([escH(m.name),m.baja.total||0]); }
       retiradasDe(m).forEach(r=>{ if(r.pagada&&pagoRetiradaIdx(r)===idx)retL.push([escH(m.name),importeRetirada(m,r)]); }); });
-    Object.entries(DATA.aportesPuntuales||{}).forEach(([mid,arr])=>(arr||[]).forEach(a=>{ if(a.devuelto&&a.mesDev===rm&&a.anioDev===ry){ const m=DATA.members.find(x=>x.id===mid); devL.push([escH(m?m.name:"—"),a.total||0]); } }));
+    Object.entries(DATA.aportesPuntuales||{}).forEach(([mid,arr])=>_puntVivos(arr).forEach(a=>{ if(a.devuelto&&a.mesDev===rm&&a.anioDev===ry){ const m=DATA.members.find(x=>x.id===mid); devL.push([escH(m?m.name:"—"),a.total||0]); } }));
   }
   const lista=(arr)=>`<div style="margin:0 0 6px 16px;font-size:12.5px;color:var(--muted)">${arr.map(x=>`<div style="display:flex;justify-content:space-between;gap:8px;padding:2px 0"><span>${x[0]}</span><span>${x[1]}</span></div>`).join("")}</div>`;
   let h=fila("","Cobrado hasta hoy",d.cobrado,{color:"#2D6A4F"});

@@ -70,8 +70,9 @@ function datosPrivadosDe(m){
   if(g)Object.entries(DATA.cuentasGrupo||{}).forEach(([k,v])=>{ if(v&&v[g.id]){ const c=_copia(v[g.id]); delete c.tiene; delete c.tieneFecha; delete c.acordado; delete c.tieneSin; d.cuentasGrupo[k]={[g.id]:c}; } });
   return d;
 }
-// A quién fue el dinero de un aporte temporal es cosa del administrador: no va en la ficha
-function _sinDestino(ap){ Object.values(ap).forEach(l=>(Array.isArray(l)?l:[]).forEach(x=>{ if(x)delete x.destino; })); return ap; }
+// A quién fue el dinero de un aporte temporal es cosa del administrador: no va en la ficha.
+// v46.81: tampoco los anulados («registrado por error») ni el historial de correcciones.
+function _sinDestino(ap){ Object.keys(ap).forEach(k=>{ const l=ap[k]; if(!Array.isArray(l))return; ap[k]=l.filter(x=>x&&!x.anulado); ap[k].forEach(x=>{ delete x.destino; delete x.cambios; delete x.motivo; }); if(!ap[k].length)delete ap[k]; }); return ap; }
 function fichaPrivadaDe(m){ return {v:FICHA_VERSION,mid:m.id,datos:datosPrivadosDe(m)}; }
 
 // ══ v45.52 · PUBLICAR LAS FICHAS EN LA NUBE (solo la app del administrador) ═══════════════════

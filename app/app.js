@@ -835,10 +835,6 @@ function nhaAtascoHTML(so){ // «¿Te atascas?»: lo que no es lo normal (mismos
   ];
   return `<details class="nha-atasco"><summary>¿Te atascas?</summary>${L.map(([p,r])=>`<div class="nha-atasco-f"><div class="nha-atasco-p">${p}</div><div>${r}</div></div>`).join("")}</details>`;
 }
-function nhaDibujoHTML(so){ // el dibujo grande, dentro de la misma pantalla (antes, otra página)
-  const img=so==="android"?"instalar/android.jpg":"instalar/iphone.jpg";
-  return `<details class="nha-dibujo"><summary>🖼️ Ver los pasos con un dibujo grande</summary><img src="${img}" alt="Dibujo con los pasos para instalar la app en ${so==="android"?"Android":"iPhone"}" loading="lazy"></details>`;
-}
 function nhaInstAbrir(){ NHA.guia={paso:-1}; NHA.bienvenida=true; MODAL=null; render(); window.scrollTo(0,0); } // v46.78: abre la guía nueva (antes, la hoja nhaInstPanelHTML)
 function nhaInstCerrar(){ NHA.instPanel=false; render(); }
 function _nhaInstFoco(){ setTimeout(()=>{ const e=document.getElementById("nhaInstHoja"); if(e)e.focus(); },60); }
@@ -847,8 +843,8 @@ function nhaInstPanelHTML(){ // hoja «Ponla en tu móvil» (misma dirección: c
   return `<div class="nha-inst-panel" onclick="if(event.target===this)nhaInstCerrar()"><div class="nha-inst-hoja" id="nhaInstHoja" role="dialog" aria-modal="true" aria-labelledby="nhaInstTit" tabindex="-1">
       <div class="nha-inst-cab"><div class="nha-card-tit" id="nhaInstTit">Ponla en tu móvil</div><button class="nha-inst-x" onclick="nhaInstCerrar()" aria-label="Cerrar">✕</button></div>
       <div class="nha-txt" style="margin-bottom:6px">Solo la primera vez. Hazlo aquí, en esta pantalla. Son 3 pasos:</div>
-      ${nhaPasosHTML(so)}${nhaDibujoHTML(so)}${nhaAvisoAbrirFuera(s.so)}${nhaAtascoHTML(so)}
-      <button class="nha-bv-otro" onclick="this.nextElementSibling.style.display='block';this.style.display='none'">¿Tienes otro móvil? Ver los pasos</button><div style="display:none">${nhaPasosHTML(otro)}${nhaDibujoHTML(otro)}${nhaAtascoHTML(otro)}</div>
+      ${nhaPasosHTML(so)}${nhaAvisoAbrirFuera(s.so)}${nhaAtascoHTML(so)}
+      <button class="nha-bv-otro" onclick="this.nextElementSibling.style.display='block';this.style.display='none'">¿Tienes otro móvil? Ver los pasos</button><div style="display:none">${nhaPasosHTML(otro)}${nhaAtascoHTML(otro)}</div>
     </div></div>${so==="ios"&&s.so==="ios"?`<div class="nha-flecha" aria-hidden="true"><span>Los botones de Safari están aquí abajo</span>↓</div>`:""}`;
 }
 // v46.78 (ficha 10_Propuestas 2026-11-30_claude_guia-instalacion-app, con los ajustes de Ángel): guía nueva de instalación.
@@ -856,7 +852,7 @@ function nhaInstPanelHTML(){ // hoja «Ponla en tu móvil» (misma dirección: c
 // (la lista de toques arriba del todo: se lee aunque el menú de Safari o Chrome tape la parte de abajo). Si se abrió dentro
 // de WhatsApp, primero cómo abrirla en Safari/Chrome. «Ahora no, usarla así» entra (nhaEntrar: no vuelve a salir sola);
 // mientras no esté instalada, Inicio lleva el botón fijo «Instalar la app» (nhaInstAbrir) que vuelve a abrir esta guía.
-// Las pantallas antiguas (nhaPasosHTML, nhaAtascoHTML, nhaDibujoHTML, nhaInstPanelHTML) se quedan sin usar, como respaldo.
+// Las pantallas antiguas (nhaPasosHTML, nhaAtascoHTML, nhaInstPanelHTML) se quedan sin usar, como respaldo (nhaDibujoHTML se quitó en la v46.81).
 // ¿Se abrió dentro de otra app? Android: WhatsApp abre los enlaces en una pestaña de Chrome que se identifica igual que
 // Chrome; la pista es document.referrer = «android-app://com.whatsapp…». iPhone: el navegador no dice «Safari» o dice «WhatsApp».
 function nhgDentroDe(){
@@ -872,7 +868,7 @@ function nhgAyuda(){ window.open("https://wa.me/"+NHA_COORD_WA+"?text="+encodeUR
 // Capturas reales: cuando lleguen, se guardan en app/instalar/pasos/ y se pone aquí su nombre (p. ej. ios_menu:"ios_menu.jpg").
 // Mientras un paso no tenga captura, se ve el dibujo. Ojo: antes de subirlas, comprobar que no salen nombres ni caras de contactos.
 // iPhone: capturas reales de Ángel (30/11/2026), recortadas y con la dirección tapada; sin contactos, fotos ni cifras.
-const NHG_FOTO={ios_menu:["ios_menu.jpg","left:26%;top:38%;width:11%;height:30%"],ios_compartir:["ios_compartir.jpg","left:14%;top:4%;width:64%;height:7%"],
+const NHG_FOTO={ios_menu:["ios_menu.jpg","left:26%;top:8%;width:11%;height:46%"],ios_compartir:["ios_compartir.jpg","left:14%;top:4%;width:64%;height:7%"],
   ios_vermas:["ios_vermas.jpg","left:74%;top:4%;width:21%;height:68%"],ios_anadir:["ios_anadir.jpg","left:5%;top:76%;width:89%;height:16%"],
   ios_confirmar:["ios_confirmar.jpg","left:69%;top:4%;width:28%;height:17%"],and_menu:"",and_instalar:"",and_confirmar:"",
   sam_menu:"",sam_anadir:"",sam_inicio:"",wa_and_menu:"",wa_and_chrome:"",wa_ios:"",fin:""};
@@ -914,7 +910,7 @@ function nhgPasos(){
     if(dentro){ P.push(["Primero, ábrela en Safari","Toca la <b>brújula 🧭</b> o <b>«Abrir en Safari»</b>.","wa_ios","🧭 o «Abrir en Safari»"]); return P; }
     P.push(["Toca ≡","Abajo, junto a la dirección.<br><small>Si no ves ≡, toca el cuadrado con la flecha ⬆️</small>","ios_menu","Toca ≡ (abajo, junto a la dirección)","Si no ves ≡, toca el cuadrado con la flecha ⬆️"],
       ["Luego, «Compartir»","","ios_compartir","«Compartir»"],["Luego, «Ver más»","","ios_vermas","«Ver más»"],
-      ["Luego, «Añadir a pantalla de inicio»","<small>Si no lo ves, baja hasta el final y toca «Editar acciones».</small>","ios_anadir","«Añadir a pantalla de inicio»"], // v46.80
+      ["Luego, «Añadir a pantalla de inicio»","<small>Si no lo ves, baja hasta el final y toca «Editar acciones».</small>","ios_anadir","«Añadir a pantalla de inicio»","Si no lo ves, toca «Editar acciones»"], // v46.80 · v46.81: también en «Ahora hazlo tú»
       ["Por último, «Añadir»","Arriba a la derecha. No escribas nada.<br><small>Deja encendido «Abrir como app web».</small>","ios_confirmar","«Añadir»","Deja encendido «Abrir como app web»"]); // v46.80
   }
   P.push(["Al final verás el icono NH","Desde entonces, ábrela siempre desde ahí.","fin","Abre el icono NH"]);

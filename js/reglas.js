@@ -263,13 +263,16 @@ function totalAportesMes(rm,ry){
   return t;
 }
 
-// Salidas por devoluciones de aportaciones puntuales en un mes (capital+5% que se
+// v46.81 (Maestro v19.07 · AT-4): los aportes temporales anulados («registrado por error») no se borran
+// (GE-2) pero no cuentan en NINGÚN cálculo: caja, salidas comprometidas, devoluciones ni auditoría.
+function _puntVivos(arr){ return (Array.isArray(arr)?arr:[]).filter(a=>a&&!a.anulado); }
+// Salidas por devoluciones de aportaciones puntuales en un mes (capital + 5 % por mes que se
 // devuelve al aportante). Es dinero que SALE del fondo ese mes.
 function salidasPuntualesMes(rm,ry){
   let t=0;
   if(DATA.aportesPuntuales){
     Object.values(DATA.aportesPuntuales).forEach(arr=>{
-      (arr||[]).forEach(ap=>{ if(ap.mesDev===rm&&ap.anioDev===ry) t+=ap.total; });
+      _puntVivos(arr).forEach(ap=>{ if(ap.mesDev===rm&&ap.anioDev===ry) t+=ap.total; });
     });
   }
   return t;
@@ -281,7 +284,7 @@ function salidasPuntualesSplit(rm,ry){
   let devuelto=0,pendiente=0;const items=[];
   if(DATA.aportesPuntuales){
     Object.entries(DATA.aportesPuntuales).forEach(([mid,arr])=>{
-      (arr||[]).forEach(ap=>{
+      _puntVivos(arr).forEach(ap=>{
         if(ap.mesDev===rm&&ap.anioDev===ry){
           const nom=(DATA.members.find(x=>x.id===mid)||{}).name||"";
           if(ap.devuelto){devuelto+=ap.total;}else{pendiente+=ap.total;}
@@ -633,7 +636,7 @@ function auditarNH(){
     const huerfanos=new Set();
     Object.values(DATA.aportesPuntuales).forEach(arr=>{
       if(!Array.isArray(arr))return;
-      arr.forEach(ap=>{
+      _puntVivos(arr).forEach(ap=>{
         if(ap&&ap.destino&&!nombresValidos.has(_normNombre(ap.destino))){
           huerfanos.add(ap.destino);
         }
@@ -1428,7 +1431,7 @@ function salidasPrevistas(rm,ry){
         out.push({m,clase:"pos",tipo:"aniv",pagoIdx:fin+1,importe:imp,txt:`Cumple ${n} meses de indefinida: puede retirar su beneficio`}); } }
     }
   });
-  Object.entries(DATA.aportesPuntuales||{}).forEach(([mid,arr])=>(arr||[]).forEach(a=>{
+  Object.entries(DATA.aportesPuntuales||{}).forEach(([mid,arr])=>_puntVivos(arr).forEach(a=>{
     if(a.devuelto)return; const pi=_idxMes(a.mesDev,a.anioDev);
     if(pi<=hasta){ const m=DATA.members.find(x=>x.id===mid)||{name:"—",id:mid}; out.push({m,clase:"comp",tipo:"temporal",pagoIdx:pi,importe:a.total,txt:"Devolución de aporte temporal"}); }
   }));
@@ -1877,7 +1880,7 @@ function quienRefirio(m){
 function _cajaMovMes(rm,y,idx){
   const key=getMesKey(rm,y), R=resumenMesDoc(rm,y);
   let puntIn=0,puntOut=0,nPuntIn=0,nPuntOut=0;
-  Object.values(DATA.aportesPuntuales||{}).forEach(arr=>(arr||[]).forEach(a=>{
+  Object.values(DATA.aportesPuntuales||{}).forEach(arr=>_puntVivos(arr).forEach(a=>{
     if(a.mes===rm&&a.anio===y){puntIn+=a.capital||0;nPuntIn++;}
     if(a.devuelto&&a.mesDev===rm&&a.anioDev===y){puntOut+=a.total||0;nPuntOut++;}
   }));
@@ -1913,7 +1916,7 @@ function cajaMensual(){
     // pagados a puntuales). v44.19: a cada asociado se le acredita su aporte ÍNTEGRO aunque
     // pagara menos por un bono por referido (lo asume el fondo, Maestro §15.2) + sus extras.
     acAp+=R.apBrutoCob; acBen+=repartoBeneficioMes(R.recargoMes,rm,y).obligacion;
-    Object.values(DATA.aportesPuntuales||{}).forEach(arr=>(arr||[]).forEach(a=>{
+    Object.values(DATA.aportesPuntuales||{}).forEach(arr=>_puntVivos(arr).forEach(a=>{
       if(a.mes===rm&&a.anio===y)puntPend+=a.capital||0;
       if(a.devuelto&&a.mesDev===rm&&a.anioDev===y)puntPend-=a.capital||0;
     }));

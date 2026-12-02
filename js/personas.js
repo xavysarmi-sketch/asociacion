@@ -1024,7 +1024,7 @@ function _fichaHTMLbase(m,readonly=false){
   const isOpen=(k)=>!!(DESP[mid+"-"+k]);
   const tog=(k)=>`DESP['${mid}-${k}']=!DESP['${mid}-${k}'];render()`;
 
-  let h=readonly?"":`<div style="display:flex;gap:8px;align-items:center"><button class="btn-back" style="flex:1" onclick="closeFicha()">← ${({inicio:"Inicio",mes:"Cobros",ayudas:"Ayudas",manage:"Más",historico:"Histórico"})[_TAB_LISTA]||"Personas"}</button><button class="btn-back" style="flex:0 0 auto;width:auto;color:#3D4080" onclick="verAppDe('${esc(m.id)}')">👁️ Ver como lo ve</button></div>`;
+  let h=readonly?"":`<div style="display:flex;flex-wrap:wrap;gap:0 8px;align-items:center"><button class="btn-back" style="flex:1 1 8rem;min-width:0" onclick="closeFicha()">← ${({inicio:"Inicio",mes:"Cobros",ayudas:"Ayudas",manage:"Más",historico:"Histórico"})[_TAB_LISTA]||"Personas"}</button><button class="btn-back" style="flex:0 1 auto;width:auto;min-width:0;margin-left:auto;color:#3D4080" onclick="verAppDe('${esc(m.id)}')">👁️ Ver como lo ve</button></div>`;
 
   /* ────────────────────────────────────────────────
      1. TARJETA DE IDENTIDAD
@@ -1295,17 +1295,35 @@ function _fichaHTMLbase(m,readonly=false){
       h+=`</div>`;
     }
 
-    // Aportaciones puntuales al fondo
-    if(puntuales.length>0){
+    // Aportaciones puntuales al fondo (v46.81: plazo de 1 a 3 meses, Corregir y Anular · AT-4)
+    const _pVer=puntuales.map((ap,api)=>({ap,api})).filter(x=>!x.ap.anulado||!vistaPersonal());
+    if(_pVer.length>0){
       h+=`<div class="ft-card">
         <div class="ft-card-title">🏦 Aportes temporales</div>`;
-      puntuales.forEach((ap,api)=>{
-        h+=`<div class="ft-row" style="align-items:flex-start">
-          <span class="ft-lbl">${fmtEur(ap.capital)} € · ${escH((MONTHS_FULL[MONTHS.indexOf(ap.mes)]||ap.mes).toLowerCase())} ${ap.anio} · ${ap.plazo} ${ap.plazo==1?"mes":"meses"}<br><span style="font-size:11px;color:var(--muted)">${vistaPersonal()?(ap.devuelto?"Te devolvimos":"Te devolvemos"):(ap.devuelto?"Se le devolvieron":"Se le devuelven")} ${fmtEur(ap.total)} € (${fmtEur(ap.capital)} € + 5 %) en ${escH((MONTHS_FULL[MONTHS.indexOf(ap.mesDev)]||ap.mesDev).toLowerCase())} ${ap.anioDev}</span></span>
-          <span style="text-align:right;white-space:nowrap">
+      _pVer.forEach(({ap,api})=>{
+        const pct=ap.capital?Math.round((ap.retorno!=null?ap.retorno:ap.total-ap.capital)/ap.capital*100):5;
+        const mesTxt=(mm,yy)=>escH((MONTHS_FULL[MONTHS.indexOf(mm)]||mm).toLowerCase())+" "+yy;
+        if(ap.anulado){
+          h+=`<div class="ft-row" style="flex-wrap:wrap;opacity:.65"><span class="ft-lbl" style="flex:1 1 12rem;min-width:0;text-decoration:line-through">${fmtEur(ap.capital)} € · ${mesTxt(ap.mes,ap.anio)}</span>
+            <span class="ft-val" style="margin-left:auto;color:#8A4F12">Anulado</span>
+            <span style="flex-basis:100%;font-size:11px;color:var(--muted)">Registrado por error · anulado el ${escH(_puntFecha(ap.anuladoEl))}${ap.motivo?" · "+escH(ap.motivo):""}. No cuenta en la caja.</span></div>`;
+          return;
+        }
+        const k="puanu-"+m.id+"-"+api;
+        h+=`<div class="ft-row" style="align-items:flex-start;flex-wrap:wrap">
+          <span class="ft-lbl" style="flex:1 1 12rem;min-width:0">${fmtEur(ap.capital)} € · ${mesTxt(ap.mes,ap.anio)} · ${ap.plazo} ${ap.plazo==1?"mes":"meses"}<br><span style="font-size:11px;color:var(--muted)">${vistaPersonal()?(ap.devuelto?"Te devolvimos":"Te devolvemos"):(ap.devuelto?"Se le devolvieron":"Se le devuelven")} ${fmtEur(ap.total)} € (${fmtEur(ap.capital)} € + ${pct} %) en ${mesTxt(ap.mesDev,ap.anioDev)}${!vistaPersonal()&&ap.cambios&&ap.cambios.length?` · corregido el ${escH(_puntFecha(ap.cambios[ap.cambios.length-1].fecha))}`:""}</span></span>
+          <span style="text-align:right;margin-left:auto">
             <span class="ft-val" style="color:${ap.devuelto?'#2D6A4F':'#B08D3E'};display:block">${ap.devuelto?"Devuelto ✅":"Activo ⏳"}</span>
             ${readonly?"":`<button class="ap-toggle-btn" onclick="togglePuntualDevuelto('${esc(m.id)}',${api});render()">${ap.devuelto?"Marcar activo":"Marcar devuelto"}</button>`}
           </span>
+          ${readonly||vistaPersonal()||ap.devuelto?"":(DESP[k]?`<div style="flex-basis:100%;background:#FDF0EE;border:1.5px solid #C0492C;border-radius:10px;padding:10px;margin-top:6px;font-size:13px;color:#7A2418;line-height:1.45">
+              <b>¿Anular este aporte?</b> Úsalo solo si se registró por error. Deja de contar en la caja y en lo que se le debe. No se borra: queda marcado como anulado.
+              <input id="puanu-mot-${esc(m.id)}-${api}" class="m-input" maxlength="200" placeholder="Motivo (opcional): p. ej. mes equivocado" style="margin:8px 0;font-size:14px">
+              <div style="display:flex;flex-wrap:wrap;gap:6px"><button onclick="puntualAnular('${esc(m.id)}',${api})" style="flex:1 1 8rem;min-height:44px;border-radius:9px;border:none;background:#C0492C;color:#fff;font-weight:800;cursor:pointer;font-family:inherit">Sí, anular</button>
+              <button onclick="DESP['${k}']=false;render()" style="flex:1 1 8rem;min-height:44px;border-radius:9px;border:1px solid #D9C9B0;background:#fff;color:#6E6048;font-weight:700;cursor:pointer;font-family:inherit">No, dejarlo</button></div></div>`
+            :`<div style="flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">
+              <button onclick="puntualCorregir('${esc(m.id)}',${api})" style="flex:1 1 7rem;min-height:40px;border-radius:9px;border:1.5px solid #2D6A4F;background:#fff;color:#1B4332;font-size:13px;font-weight:800;cursor:pointer;font-family:inherit">✏️ Corregir</button>
+              <button onclick="puntualAnularPedir('${esc(m.id)}',${api})" style="flex:1 1 7rem;min-height:40px;border-radius:9px;border:1.5px solid #D9C9B0;background:#fff;color:#8A4F12;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit">Anular (registrado por error)</button></div>`)}
         </div>`;
       });
       h+=`</div>`;
@@ -1624,58 +1642,126 @@ function saveAvalista(mid){
   closeModal();save();toast("Avalista actualizado ✓");render();
 }
 
-// ── APORTACIONES PUNTUALES AL FONDO (500–3000€, capital + 5%) ───────────────
-// El aportante entrega un capital al fondo y recupera capital + 5% un mes
-// después. Se registra por asociado. Se guardan en DATA.aportesPuntuales[mid].
+// ── APORTES TEMPORALES AL FONDO (AT-1…AT-4 · Maestro v19.07) ────────────────
+// El aportante deja de 100 a 2.000 € para una ayuda que lo necesita y elige el plazo: 1, 2 o 3 meses.
+// Al final del plazo recupera su capital + 5 % por cada mes (2.000 € → 2.100 / 2.200 / 2.300 €).
+// Se guardan en DATA.aportesPuntuales[mid]. v46.81: el plazo ya funciona (antes 1/3/5 y siempre al mes
+// siguiente), aviso y dos toques antes de guardar, «← Volver» y «Cancelar», y en la ficha «Corregir» y
+// «Anular» (registrado por error: queda anulado:true con fecha, no se borra, GE-2; _puntVivos en js/reglas.js).
+function _puntCalc(cap,mes,anio,plazo){
+  plazo=REGLAS.APORTE_TEMPORAL_PLAZOS.includes(plazo)?plazo:REGLAS.APORTE_TEMPORAL_PLAZOS[0];
+  const ret=Math.round(cap*REGLAS.RETORNO_PUNTUAL*plazo);
+  let di=MONTHS.indexOf(mes)+plazo, dy=anio; while(di>11){di-=12;dy++;}
+  return {capital:cap,retorno:ret,total:cap+ret,plazo,mes,anio,mesDev:MONTHS[di],anioDev:dy};
+}
+function _puntTxtMes(mes,anio){ return (MONTHS_FULL[MONTHS.indexOf(mes)]||mes).toLowerCase()+" "+anio; }
+function _puntAviso(c){ return `Entrega en ${_puntTxtMes(c.mes,c.anio)} · se devuelven ${fmtEur(c.total)} € en ${_puntTxtMes(c.mesDev,c.anioDev)}`; } // espacio fijo: «2.100 €» nunca se parte
+function _puntFecha(iso){ const x=String(iso||"").match(/^(\d{4})-(\d{2})-(\d{2})$/); return x?x[3]+"/"+x[2]+"/"+x[1]:String(iso||""); }
+function _puntDe(mid,i){ const arr=DATA.aportesPuntuales&&DATA.aportesPuntuales[mid]; return arr&&arr[i]||null; }
+// Por qué no se puede corregir ni anular (null = sí se puede): devuelto, anulado o con un mes cerrado.
+function _puntBloqueo(ap){
+  if(!ap)return "No encuentro ese aporte.";
+  if(ap.anulado)return "Este aporte ya está anulado.";
+  if(ap.devuelto)return "Ya está devuelto: para cambiarlo, márcalo antes como activo.";
+  for(const [mm,yy] of [[ap.mes,ap.anio],[ap.mesDev,ap.anioDev]]){
+    if(mesCerrado(getMesKey(mm,yy)))return `${MONTHS_FULL[MONTHS.indexOf(mm)]} ${yy} está cerrado. Para cambiarlo, reábrelo en Cobros.`;
+  }
+  return null;
+}
 function puntualFormHTML(){
   const m=DATA.members.find(x=>x.id===MODAL.mid);
   if(!m)return "";
-  return`<div class="modal-title">🏦 Aporte puntual — ${escH(m.name)}</div>
-<p style="font-size:13px;color:var(--muted);margin-bottom:14px">Aportación puntual al fondo. El aportante recupera su capital más un 5% el mes siguiente.</p>
+  const ed=MODAL.edit!=null?_puntDe(m.id,MODAL.edit):null;
+  const pl=ed?ed.plazo:REGLAS.APORTE_TEMPORAL_PLAZOS[0];
+  const cap0=ed?ed.capital:(MODAL.prefill?+MODAL.prefill:0);
+  const c0=cap0?_puntCalc(cap0,ed?ed.mes:DATA.reportMonth,ed?ed.anio:DATA.reportYear,pl):null;
+  const fila=(lbl,id,v,st)=>`<div style="display:flex;flex-wrap:wrap;gap:2px 10px;padding:3px 0${st||""}"><span style="flex:1 1 9rem;min-width:0">${lbl}</span><span id="${id}" style="margin-left:auto;font-weight:800">${v}</span></div>`;
+  return`<button class="sim-volver" onclick="puntualVolver()" aria-label="Volver a la pantalla anterior">← Volver</button>
+<div class="modal-title">🏦 ${ed?"Corregir aporte temporal":"Aporte temporal"} — ${escH(m.name)}</div>
+<p style="font-size:13px;color:var(--muted);margin-bottom:14px;line-height:1.45">${ed?`Ahora está así: <b>${escH(_puntAviso(ed))}</b>. Cambia lo que esté mal y guarda.`:`Deja de ${REGLAS.APORTE_TEMPORAL_MIN} a ${_miles(REGLAS.APORTE_TEMPORAL_MAX)} € para una ayuda que lo necesita. Elige el plazo: al final recupera su dinero más un 5 % por cada mes (AT-1, AT-4).`}</p>
 <label class="m-label">Mes de entrega</label>
-${selectorMesAnio("pu-mes","pu-anio")}
+<div onchange="puntualCalc()">${selectorMesAnio("pu-mes","pu-anio",ed?ed.mes:null,ed?ed.anio:null)}</div>
 <label class="m-label">Capital aportado (€) — entre ${REGLAS.APORTE_TEMPORAL_MIN} y ${_miles(REGLAS.APORTE_TEMPORAL_MAX)} (AT-1)</label>
-<input id="pu-monto" class="m-input" type="number" min="${REGLAS.APORTE_TEMPORAL_MIN}" max="${REGLAS.APORTE_TEMPORAL_MAX}" step="1" placeholder="500" style="font-size:20px;font-weight:700" oninput="puntualCalc()"${MODAL.prefill?` value="${+MODAL.prefill}"`:""}>
-<label class="m-label">Plazo (meses)</label>
-<div style="display:flex;gap:8px;margin-bottom:14px">
-  <button class="m-opt pu-pl-opt active" data-pl="1" onclick="document.querySelectorAll('.pu-pl-opt').forEach(b=>b.classList.remove('active'));this.classList.add('active')">1 mes</button>
-  <button class="m-opt pu-pl-opt" data-pl="3" onclick="document.querySelectorAll('.pu-pl-opt').forEach(b=>b.classList.remove('active'));this.classList.add('active')">3 meses</button>
-  <button class="m-opt pu-pl-opt" data-pl="5" onclick="document.querySelectorAll('.pu-pl-opt').forEach(b=>b.classList.remove('active'));this.classList.add('active')">5 meses</button>
+<input id="pu-monto" class="m-input" type="number" inputmode="numeric" min="${REGLAS.APORTE_TEMPORAL_MIN}" max="${REGLAS.APORTE_TEMPORAL_MAX}" step="1" placeholder="500" style="font-size:1.25rem;font-weight:700" oninput="puntualCalc()"${cap0?` value="${cap0}"`:""}>
+<label class="m-label">¿Cuánto tiempo? (lo elige quien lo pone · AT-4)</label>
+<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px">
+${REGLAS.APORTE_TEMPORAL_PLAZOS.map(p=>`  <button class="m-opt pu-pl-opt${p===pl?" active":""}" data-pl="${p}" style="flex:1 1 5.5rem" onclick="puntualPlazo(this)">${p} ${p===1?"mes":"meses"}</button>`).join("\n")}
 </div>
-<div id="pu-calc" style="background:var(--primary-light,#ECF1ED);border:1px solid #CDE0D4;border-radius:12px;padding:14px;margin-bottom:16px;font-size:14px">
-  <div style="display:flex;justify-content:space-between;padding:3px 0"><span>Capital aportado</span><span id="pu-cap" style="font-weight:700">— €</span></div>
-  <div style="display:flex;justify-content:space-between;padding:3px 0"><span>Retorno (5%)</span><span id="pu-ret" style="font-weight:700;color:#2D6A4F">— €</span></div>
-  <div style="display:flex;justify-content:space-between;padding:6px 0 0;border-top:1px solid #CDE0D4;margin-top:6px"><span style="font-weight:700">Total a recuperar</span><span id="pu-tot" style="font-weight:800;font-size:16px">— €</span></div>
+<div id="pu-calc" style="background:var(--primary-light,#ECF1ED);border:1px solid #CDE0D4;border-radius:12px;padding:14px;margin-bottom:12px;font-size:14px">
+  ${fila("Capital aportado","pu-cap",c0?fmtEur(c0.capital)+" €":"— €")}
+  ${fila(`Retorno (<span id="pu-pct">${5*pl}</span> %)`,"pu-ret",c0?fmtEur(c0.retorno)+" €":"— €",";color:#2D6A4F")}
+  ${fila("<b>Total a devolver</b>","pu-tot",c0?fmtEur(c0.total)+" €":"— €",";border-top:1px solid #CDE0D4;margin-top:6px;padding-top:6px")}
 </div>
-<button class="m-primary" onclick="savePuntual('${esc(m.id)}')">Guardar aporte puntual</button>`;
+<div id="pu-aviso" role="status" aria-live="polite" style="font-size:14px;font-weight:700;color:#1B4332;background:#FFF8EC;border:1.5px solid #E8C88A;border-radius:12px;padding:10px 12px;margin-bottom:14px;line-height:1.45${c0?"":";display:none"}">${c0?escH(_puntAviso(c0)):""}</div>
+<button id="pu-guardar" class="m-primary" onclick="puntualGuardar('${esc(m.id)}')">${ed?"Guardar la corrección":"Guardar aporte temporal"}</button>
+<button onclick="closeModal()" style="width:100%;margin-top:8px;min-height:44px;padding:10px;border-radius:14px;background:var(--bg);color:var(--dark);font-size:14px;font-weight:700;border:2px solid var(--border);cursor:pointer;font-family:inherit">Cancelar</button>`;
 }
+function _puntLeer(){
+  return {cap:parseInt(document.getElementById("pu-monto")?.value)||0,
+    mes:document.getElementById("pu-mes")?.value||DATA.reportMonth,
+    anio:parseInt(document.getElementById("pu-anio")?.value)||DATA.reportYear,
+    plazo:parseInt(document.querySelector(".pu-pl-opt.active")?.dataset.pl||"1")};
+}
+function puntualPlazo(btn){ document.querySelectorAll('.pu-pl-opt').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); puntualCalc(); }
+// Cualquier cambio en el formulario vuelve a pedir los dos toques (el aviso siempre dice lo que se va a guardar).
 function puntualCalc(){
-  const cap=parseInt(document.getElementById("pu-monto")?.value)||0;
-  const ret=Math.round(cap*REGLAS.RETORNO_PUNTUAL);
+  const f=_puntLeer(), c=_puntCalc(f.cap,f.mes,f.anio,f.plazo);
   const set=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=v;};
-  set("pu-cap",cap+" €"); set("pu-ret",ret+" €"); set("pu-tot",(cap+ret)+" €");
+  set("pu-pct",5*c.plazo);
+  set("pu-cap",f.cap?fmtEur(c.capital)+" €":"— €"); set("pu-ret",f.cap?fmtEur(c.retorno)+" €":"— €"); set("pu-tot",f.cap?fmtEur(c.total)+" €":"— €");
+  const av=document.getElementById("pu-aviso");
+  if(av){ av.style.display=f.cap?"":"none"; av.textContent=f.cap?_puntAviso(c):""; av.style.borderColor="#E8C88A"; }
+  const btn=document.getElementById("pu-guardar");
+  if(btn&&btn.dataset.conf){ delete btn.dataset.conf; btn.textContent=MODAL&&MODAL.edit!=null?"Guardar la corrección":"Guardar aporte temporal"; }
 }
-function savePuntual(mid){
-  const cap=parseInt(document.getElementById("pu-monto")?.value)||0;
-  const mes=document.getElementById("pu-mes")?.value||DATA.reportMonth;
-  const anio=parseInt(document.getElementById("pu-anio")?.value)||DATA.reportYear;
-  const plazo=parseInt(document.querySelector(".pu-pl-opt.active")?.dataset.pl||"1");
-  if(cap<REGLAS.APORTE_TEMPORAL_MIN||cap>REGLAS.APORTE_TEMPORAL_MAX){alert(`El capital debe estar entre ${REGLAS.APORTE_TEMPORAL_MIN} y ${_miles(REGLAS.APORTE_TEMPORAL_MAX)} € (AT-1)`);return;} // v46.54: antes 500–3.000 (Maestro v18.76: 100–2.000)
-  const ret=Math.round(cap*REGLAS.RETORNO_PUNTUAL);
-  // Mes de devolución = mes siguiente al de entrega
-  let di=MONTHS.indexOf(mes)+1, dy=anio;
-  if(di>11){di-=12;dy++;}
+function puntualVolver(){
+  if(MODAL&&MODAL.volver)openModal('soltemporal',{sol:MODAL.volver.sol,falta:MODAL.volver.falta});
+  else closeModal();
+}
+function puntualGuardar(mid){
+  const f=_puntLeer();
+  if(f.cap<REGLAS.APORTE_TEMPORAL_MIN||f.cap>REGLAS.APORTE_TEMPORAL_MAX){ toast(`El capital debe estar entre ${REGLAS.APORTE_TEMPORAL_MIN} y ${_miles(REGLAS.APORTE_TEMPORAL_MAX)} € (AT-1)`,4000); return; }
+  if(_mesBloqueado(getMesKey(f.mes,f.anio)))return;
+  const c=_puntCalc(f.cap,f.mes,f.anio,f.plazo);
+  const ed=MODAL&&MODAL.edit!=null?_puntDe(mid,MODAL.edit):null;
+  if(MODAL&&MODAL.edit!=null){
+    const b=_puntBloqueo(ed); if(b){ toast(b,4500); return; }
+    if(["capital","plazo","mes","anio"].every(k=>ed[k]===c[k])){ toast("No has cambiado nada"); return; }
+  }
+  // 1.er toque: el aviso dice exactamente lo que se va a guardar; 2.º toque: guarda (regla crítica 5, sin confirm())
+  const btn=document.getElementById("pu-guardar");
+  if(btn&&!btn.dataset.conf){
+    btn.dataset.conf="1"; btn.textContent="✅ Sí, es correcto: guardar";
+    const av=document.getElementById("pu-aviso");
+    if(av){ av.style.display=""; av.style.borderColor="#C0492C";
+      av.innerHTML=ed?`Antes: ${escH(_puntAviso(ed))}<br>Ahora: ${escH(_puntAviso(c))}<br>¿Es correcto?`:`${escH(_puntAviso(c))}<br>¿Es correcto?`; }
+    return;
+  }
   if(!DATA.aportesPuntuales)DATA.aportesPuntuales={};
   if(!DATA.aportesPuntuales[mid])DATA.aportesPuntuales[mid]=[];
-  DATA.aportesPuntuales[mid].push({
-    id:"ap"+Date.now(), capital:cap, retorno:ret, total:cap+ret, plazo:plazo,
-    mes:mes, anio:anio, mesDev:MONTHS[di], anioDev:dy, devuelto:false
-  });
-  closeModal();save();toast("Aporte puntual registrado ✓");render();
+  if(ed){
+    (ed.cambios=ed.cambios||[]).push({fecha:_fechaHoyISO(),antes:{capital:ed.capital,retorno:ed.retorno,total:ed.total,plazo:ed.plazo,mes:ed.mes,anio:ed.anio,mesDev:ed.mesDev,anioDev:ed.anioDev}});
+    Object.assign(ed,c);
+    closeModal();save();toast("Aporte temporal corregido ✓");render();
+    return;
+  }
+  DATA.aportesPuntuales[mid].push({id:"ap"+Date.now(),...c,devuelto:false});
+  closeModal();save();toast("Aporte temporal registrado ✓");render();
+}
+// Mantener el nombre antiguo por si algún botón viejo lo llama: ahora pasa por los dos toques.
+function savePuntual(mid){ puntualGuardar(mid); }
+function puntualCorregir(mid,i){ const b=_puntBloqueo(_puntDe(mid,i)); if(b){ toast(b,4500); return; } openModal('puntual',{mid,edit:i}); }
+function puntualAnularPedir(mid,i){ const b=_puntBloqueo(_puntDe(mid,i)); if(b){ toast(b,4500); return; } DESP["puanu-"+mid+"-"+i]=true; render(); }
+function puntualAnular(mid,i){
+  const ap=_puntDe(mid,i), b=_puntBloqueo(ap); if(b){ toast(b,4500); return; }
+  const mo=String((document.getElementById("puanu-mot-"+mid+"-"+i)||{}).value||"").trim().slice(0,200);
+  ap.anulado=true; ap.anuladoEl=_fechaHoyISO(); if(mo)ap.motivo=mo;
+  delete DESP["puanu-"+mid+"-"+i];
+  save();toast("Aporte anulado ✓ Ya no cuenta en la caja ni en lo que se le debe");render();
 }
 function togglePuntualDevuelto(mid,idx){
   const arr=DATA.aportesPuntuales&&DATA.aportesPuntuales[mid];
-  if(!arr||!arr[idx])return;
+  if(!arr||!arr[idx]||arr[idx].anulado)return;
   arr[idx].devuelto=!arr[idx].devuelto;
   save();toast(arr[idx].devuelto?"Marcado como devuelto ✓":"Marcado como activo ✓");render();
 }
