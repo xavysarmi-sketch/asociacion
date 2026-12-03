@@ -163,6 +163,9 @@ function initFirebase(){
       pedir:async(id,obj)=>{ await db.collection("peticiones").doc(id).set(obj); return true; },
       peticiones:async()=>{ const q=await db.collection("peticiones").get(); return q.docs.map(d=>Object.assign({id:d.id},d.data())); },
       borrarPeticion:async id=>{ await db.collection("peticiones").doc(id).delete(); return true; },
+      // v46.83 · Mi permanencia (Maestro v19.09 · GE-9): el asociado lee SU petición pendiente por su nombre exacto
+      // (<código>_perm2 / _pausa / _salida); las reglas de Firebase no dejan leer otras ni listarlas.
+      leerPeticion:async id=>{ const s=await db.collection("peticiones").doc(id).get(); return s.exists?s.data():null; },
       // v45.61: aviso de «app instalada» (lo escribe la app de asociados la primera vez que se abre desde el icono;
       // solo guarda la fecha y el tipo de móvil, nada más; lo lee solo el administrador)
       instalada:async(c,obj)=>{ await db.collection("instalaciones").doc(c).set(obj); return true; },

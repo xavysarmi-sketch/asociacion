@@ -23,7 +23,7 @@ function _personaMinima(o){
 }
 // ¿Quién tiene ficha en la app? Quien está activo, y quien ha salido pero aún no se le ha pagado.
 // Copia de una persona sin lo que es solo para el administrador: teléfono, código y notas internas
-function _limpia(o){ const c=_copia(o); delete c.phone; delete c.codigoApp; delete c.origen; delete c.autorizado; delete c.autorizadoUlt; // v46.45: la persona de confianza solo la ve el propio asociado
+function _limpia(o){ const c=_copia(o); delete c.phone; delete c.codigoApp; delete c.origen; delete c.autorizado; delete c.autorizadoUlt; delete c.petUlt; delete c.avalaActiva; // v46.83: lo de «Mi permanencia», solo para él · v46.45: la persona de confianza solo la ve el propio asociado
   ["loans","closedLoans"].forEach(k=>(c[k]||[]).forEach(l=>{ delete l._nota; }));
   if(c.baja){ delete c.baja.nota; delete c.baja.motivo; }
   return c; }
@@ -34,6 +34,8 @@ function _esResponsable(m){ return gruposCierre().find(g=>g.principalId===m.id)|
 function datosPrivadosDe(m){
   const yo=_limpia(m);
   if(m.autorizado)yo.autorizado=_copia(m.autorizado); if(m.autorizadoUlt)yo.autorizadoUlt=_copia(m.autorizadoUlt); // v46.45 (SA-11)
+  if(m.petUlt)yo.petUlt=_copia(m.petUlt); // v46.83 · GE-9: la respuesta del coordinador a sus peticiones de «Mi permanencia»
+  { const h=avalaHastaIdx(m); if(h!=null)yo.avalaActiva={hasta:h}; } // v46.83 · SA-6: su app no tiene las ayudas de los demás
   const ids=new Set([m.id]), completos=new Set([m.id]);
   const g=_esResponsable(m);
   if(g)[g.principalId,...(g.miembros||[])].forEach(id=>{ ids.add(id); completos.add(id); }); // el responsable ve su grupo
@@ -387,6 +389,93 @@ async function cambioRechazar(pid){
   PETICIONES=(PETICIONES||[]).filter(x=>x.id!==pid);
   if(m){ m.cambioUlt={tipo:p.tipo,valor:p.tipo==="aporte"?parseInt(p.aporte):parseInt(p.perm),estado:"rechazada",ts:Date.now()}; save(); }
   render(); toast("No aprobado. Sigue valiendo lo anterior");
+}
+// ══ v46.83 · MI PERMANENCIA · PETICIONES (Maestro v19.09 · GE-9, PE-3, PE-8, SA-1, SA-6, SA-10) ══════════════════════════════
+// Desde «Mi permanencia», el asociado pide ampliar (perm2), pausar (pausa) o terminar (salida). Cada una es un documento con
+// nombre fijo peticiones/<código>_<tipo> (una pendiente de cada tipo). Llegan aquí, a Inicio, con su fecha de envío. Nada
+// cambia hasta que el coordinador confirma; «Terminar» nunca se aplica sola: «Confirmar» abre la ventana de salida de siempre
+// (con el aviso de la fecha de envío, SA-6 y SA-10) y la petición se cierra al anotarla. Al rechazar, motivo corto opcional.
+// m.petUlt[tipo] = {estado:"confirmada"|"rechazada", ts, enviada, detalle, motivo?}: la respuesta, para su app.
+let _permArmada=null, PERM_MOTIVO={};
+const PERM_TIPOS=["perm2","pausa","salida"];
+function permPeticiones(){ return (PETICIONES||[]).filter(p=>PERM_TIPOS.includes(p.tipo)); }
+function _permFecha(ts){ return ts?new Date(ts).toLocaleDateString("es-ES",{day:"2-digit",month:"2-digit",year:"numeric"}):""; }
+function _permDetalle(p){
+  if(p.tipo==="perm2")return "Ampliar a "+parseInt(p.perm)+" meses";
+  if(p.tipo==="pausa"){ const d=_pausaDesdeIdx(p), n=parseInt(p.meses); return `Pausa de ${n} ${n===1?"mes":"meses"} (${n===1?_txtIdx(d):_mesSolo(d)+" – "+_txtIdx(d+n-1)})`; }
+  return "Terminar mi permanencia";
+}
+function _pausaDesdeIdx(p){ const [y,mm]=String(p.desde||"").split("-").map(Number); return y*12+mm-1; }
+function _permBloqueo(p,m){ // por qué no se puede confirmar ahora (o "")
+  if(!m)return "Enlace sin persona";
+  if(m.baja)return "Ya tiene una salida anotada";
+  if(p.tipo==="perm2")return _camBloqueo({tipo:"perm",perm:p.perm},m);
+  if(p.tipo==="pausa"){ const r=pausaPosible(m,_pausaDesdeIdx(p)); return r.ok?"":r.motivo; }
+  return motivoBloqueoBaja(m)||"";
+}
+function permPeticionesHTML(){
+  const l=permPeticiones(); if(!l.length)return "";
+  const tag=t=>`<span style="font-size:11px;font-weight:800;padding:2px 7px;border-radius:8px;background:#EEE;color:#444;margin-right:4px">${t}</span>`;
+  let h=`<div class="mes-card" style="border:2px solid #2D6A4F"><div class="mes-title" style="margin-bottom:6px">Mi permanencia · peticiones <span style="font-size:12px;font-weight:800;padding:3px 9px;border-radius:20px;background:#E3F1E7;color:#1B7A3D;vertical-align:middle">${l.length}</span></div>
+    <div style="font-size:12.5px;color:var(--muted);margin-bottom:8px;line-height:1.4">Pedidas desde la app de asociados. Hasta que confirmes, sigue valiendo lo anterior (GE-9).</div>`;
+  l.forEach(p=>{ const m=_petPersona(p), b=_permBloqueo(p,m), f=_permFecha(p.creada), nom=m?escH(m.name):"Enlace sin persona";
+    const armA=_permArmada===p.id+"|a", armR=_permArmada===p.id+"|r";
+    let tit="", sub=[], avisos=[];
+    if(p.tipo==="perm2"){ const d=m?ampliarDatos(m):null;
+      tit=`${tag("AMPLIAR")}<b>${nom}</b> pide pasar de ${m&&m.ciclo!=null?m.ciclo:"?"} a ${parseInt(p.perm)} meses`;
+      if(d)sub.push(`último aporte ${_txtIdx(d.finAntes)} → ${_txtIdx(d.finNuevo)}`,`máximo de ayuda ${fmtEur(d.maxAntes)} → ${fmtEur(d.maxNuevo)} €`); }
+    else if(p.tipo==="pausa"){ const d=_pausaDesdeIdx(p), n=parseInt(p.meses), fin=m?finPermanenciaIdx(m):null;
+      tit=`${tag("PAUSA")}<b>${nom}</b> pide pausar ${n} ${n===1?"mes":"meses"} (${n===1?_txtIdx(d):_mesSolo(d)+" – "+_txtIdx(d+n-1)})`;
+      sub.push(`vuelve en ${_txtIdx(d+n)}`); if(fin!=null)sub.push(`su permanencia termina ${_txtIdx(fin)} → ${_txtIdx(fin+n)}`); }
+    else { const t=m?terminarDatos(m,p.creada):null, dia=p.creada?new Date(p.creada).getDate():null;
+      tit=`${tag("TERMINAR")}<b>${nom}</b> pide terminar su permanencia`;
+      avisos.push(`<div style="font-size:13.5px;font-weight:800;color:#1B4332;background:#EAF2EE;border-radius:9px;padding:7px 9px;margin-top:6px">🗣️ Habla con ${m?escH(String(m.name).trim().split(" ")[0]):"el asociado"} antes de confirmar: ¿ampliar o pausar?</div>`);
+      if(t){ sub.push(dia!=null?(dia<=REGLAS.AVISO_DIA_CORTE?`antes del día ${REGLAS.AVISO_DIA_CORTE+1}: aviso de ${_txtIdx(t.avisoIdx)}`:`desde el día ${REGLAS.AVISO_DIA_CORTE+1}: cuenta como aviso de ${_txtIdx(t.avisoIdx)}`):"",
+          t.tipo==="fin"?`🏁 último mes de su permanencia (PE-5): cobra todo su beneficio`:t.tipo==="indefinida"?"sale de la indefinida (SA-2)":"salida anticipada (SA-2 a SA-4)",
+          `último aporte ${_txtIdx(t.ultimoIdx)} · cobra del 5 al 10 de ${_txtIdx(t.pagoIdx)} · ≈ ${fmtEur(Math.max(0,t.cobra))} €`);
+        if(t.ayuda.n>0)avisos.push(`<div style="font-size:13px;color:#8A4F12;margin-top:4px">⚠️ Tiene ayuda propia pendiente: ${fmtEur(t.ayuda.importe)} € (SA-10). Le corresponden ${fmtEur(t.corresponde)} €, se descuentan ${fmtEur(t.ayuda.importe)} € y cobra ${fmtEur(Math.max(0,t.cobra))} €.</div>`); } }
+    h+=`<div style="padding:10px 0;border-top:1px solid #EFEAE0">
+      <div style="font-size:15px;line-height:1.35">${tit}</div>
+      <div style="font-size:13px;color:var(--muted);margin-top:2px;line-height:1.4">${["Pedido el "+f].concat(sub.filter(Boolean)).map(escH).join(" · ").replace(/🏁/g,"🏁")}</div>
+      ${avisos.join("")}
+      ${b&&m?`<div style="font-size:13px;color:${p.tipo==="salida"?"#A63A20":"#8A4F12"};margin-top:4px">${p.tipo==="salida"?"⛔":"⚠️"} ${escH(b)}</div>`:""}
+      <input type="text" maxlength="120" placeholder="Motivo si no la apruebas (opcional, lo verá)" value="${escH(PERM_MOTIVO[p.id]||"")}" oninput="PERM_MOTIVO['${esc(p.id)}']=this.value" style="width:100%;box-sizing:border-box;margin-top:8px;padding:8px 10px;border-radius:9px;border:1.5px solid #E3DDD2;font-size:13.5px">
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">${!b?`<button onclick="permConfirmar('${esc(p.id)}')" style="flex:1 1 140px;padding:9px;border-radius:10px;border:none;background:${armA?"#A64B19":"#1B4332"};color:#fff;font-size:13.5px;font-weight:800;cursor:pointer">${armA?"¿Seguro? Toca otra vez":p.tipo==="salida"?"✓ Confirmar… (ver la salida)":"✓ Confirmar"}</button>`:""}
+        <button onclick="permRechazar('${esc(p.id)}')" style="flex:1 1 120px;padding:9px 12px;border-radius:10px;border:1.5px solid #C0492C;background:${armR?"#C0492C":"#fff"};color:${armR?"#fff":"#A63A20"};font-size:13.5px;font-weight:700;cursor:pointer">${armR?"¿Seguro? Toca otra vez":"✕ Rechazar"}</button></div>
+    </div>`; });
+  return h+`</div>`;
+}
+function _permArmar(k){ if(_permArmada===k)return false; _permArmada=k; render(); setTimeout(()=>{ if(_permArmada===k){ _permArmada=null; render(); } },4000); return true; }
+function _permResp(m,p,estado,motivo){ if(!m)return; if(!m.petUlt||typeof m.petUlt!=="object")m.petUlt={};
+  const r={estado,ts:Date.now(),enviada:p.creada||null,detalle:_permDetalle(p)}; if(motivo)r.motivo=String(motivo).trim().slice(0,120); m.petUlt[p.tipo]=r; }
+async function _permQuitar(pid){ PETICIONES=(PETICIONES||[]).filter(x=>x.id!==pid); delete PERM_MOTIVO[pid];
+  try{ await window._fbFichas.borrarPeticion(pid); }catch(e){ console.warn("[NH] Hecho, pero la petición no se pudo quitar de la nube:",e); } }
+async function permConfirmar(pid){
+  const p=permPeticiones().find(x=>x.id===pid), m=_petPersona(p); if(!p||!m)return;
+  const b=_permBloqueo(p,m); if(b){ toast("⛔ "+b,5000); return; }
+  if(p.tipo==="salida"){ // nunca sola: la ventana de salida de siempre, con el aviso de la fecha de envío; se cierra al anotarla
+    const t=terminarDatos(m,p.creada); openModal('baja',{mid:m.id,bajaUltimoIdx:t.ultimoIdx,bajaAvisoIdx:t.avisoIdx,bajaStep:2,petSalida:pid}); return; }
+  if(_permArmar(pid+"|a"))return; _permArmada=null;
+  UNDO_SNAPSHOT=JSON.stringify(DATA); let msg;
+  if(p.tipo==="perm2"){ const c=parseInt(p.perm); m.ciclo=c; msg=`Permanencia de ${m.name.split(" ")[0]}: ${c} meses ✓`; }
+  else { const desde=_pausaDesdeIdx(p), meses=parseInt(p.meses), ay=ayudaPendienteDe(m);
+    if(!Array.isArray(m.pausas))m.pausas=[];
+    m.pausas.push({id:"p"+Date.now(),desde,meses,creada:_hoyDMA(),ayudaN:ay.n,ayudaImp:ay.cuotas,pedida:p.creada||null});
+    msg=`⏸ Pausa de ${m.name.split(" ")[0]} anotada ✓`; }
+  _permResp(m,p,"confirmada"); save(); render(); _avisoDeshacer(msg);
+  await _permQuitar(pid); render();
+}
+// La salida se anotó desde la ventana de siempre (confirmarBaja): cerrar la petición
+async function permSalidaAnotada(pid,m){ const p=permPeticiones().find(x=>x.id===pid); if(!p||!m)return;
+  _permResp(m,p,"confirmada"); save(); await _permQuitar(pid); }
+async function permRechazar(pid){
+  const p=permPeticiones().find(x=>x.id===pid), m=_petPersona(p); if(!p)return;
+  if(_permArmar(pid+"|r"))return; _permArmada=null;
+  const motivo=PERM_MOTIVO[pid]||"";
+  try{ await window._fbFichas.borrarPeticion(pid); }catch(e){ toast("No se pudo: revisa la conexión"); render(); return; }
+  PETICIONES=(PETICIONES||[]).filter(x=>x.id!==pid); delete PERM_MOTIVO[pid];
+  if(m){ _permResp(m,p,"rechazada",motivo); save(); }
+  render(); toast("No aprobada. Sigue valiendo lo anterior");
 }
 // Ventana de la ficha: anotarla a mano (cuando el asociado se lo dice al coordinador) o quitarla
 function autorizadoModalHTML(){

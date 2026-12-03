@@ -1943,3 +1943,80 @@ function quedaAsociacionMes(rm,ry){
   const R=resumenMesDoc(rm,ry), ret=enCurso?R.recPrev:R.recargoMes, rep=repartoBeneficioMes(ret,rm,ry), bonos=bonosReferidoMes(rm,ry);
   return {enCurso,retornos:ret,beneficio:rep.obligacion,bonos,queda:Math.round((ret-rep.obligacion-bonos)*100)/100};
 }
+// ══ v46.83 · MI PERMANENCIA (Maestro v19.09 · GE-9, PE-3, PE-5, PE-8, SA-1 a SA-6, SA-10) ═════════════════════════════
+// Cuentas de las tres peticiones de la app de asociados (ampliar, pausar, terminar). Solo calculan: no guardan nada.
+// Las usan la app de asociados (antes de enviar) y la del administrador (tarjeta «Mi permanencia · peticiones»).
+// Mes del aviso según la fecha de ENVÍO (SA-1): hasta el día 15 incluido, ese mes; desde el 16, el siguiente.
+function permAvisoIdx(ts){ const d=new Date(ts||Date.now()); return d.getFullYear()*12+d.getMonth()+(d.getDate()>REGLAS.AVISO_DIA_CORTE?1:0); }
+// Aportes hasta 'ultimoIdx': los pagados y, desde el mes de trabajo, los que faltan con su aporte de ahora (sin los meses de
+// pausa), con el beneficio de cada uno (BE-2, BE-3), como totalPrevistoPerm. Es una previsión: la cifra exacta, al pagar.
+function _aportesPrevistos(m,ultimoIdx){
+  const out=[]; if(!m||!m.joinMonth)return out;
+  const rep=_idxMes(DATA.reportMonth,DATA.reportYear);
+  for(let i=_idxMes(m.joinMonth,m.joinYear);i<=ultimoIdx;i++){
+    const k=_keyDeIdx(i), nk=_keyDeIdx(i+1), a=aporteBrutoKey(m,k);
+    if(_aportePagadoKey(m,k))out.push({idx:i,aporte:a,ben:beneficioMiembroDesglose(m,nk).total});
+    else if(i>=rep&&!enPausaIdx(m,i)){ const h=BENEFICIO_MES[nk], base=h!==undefined?h:tarifaNivelMes(m,nk);
+      const bl=k>=V18_APORTES_DESDE?Math.max(0,Math.min(REGLAS.BLOQUES_MAX,Math.floor(a/REGLAS.BLOQUE_APORTE))):(a>=100?2:1);
+      out.push({idx:i,aporte:a,ben:_r2(base*bl),previsto:true}); }
+  }
+  return out;
+}
+// Terminar: lo que cobraría si lo pide en la fecha 'ts'. Distingue el último mes (PE-5: todo el beneficio) de la salida
+// anticipada (SA-2 a SA-4: solo los años completos = 12 aportes cada uno) y de la indefinida. Con ayuda propia pendiente,
+// las tres cifras (SA-10): lo que le corresponde, lo que se descuenta y lo que cobra.
+function terminarDatos(m,ts){
+  const aviso=permAvisoIdx(ts), fin=finPermanenciaIdx(m), ultimo=aviso;
+  const tipo=m.ciclo===0?"indefinida":(fin!=null&&ultimo>=fin)?"fin":"anticipada";
+  const aps=_aportesPrevistos(m,ultimo), n=aps.length;
+  const capital=_r2(aps.reduce((s,a)=>s+a.aporte,0)), generado=_r2(aps.reduce((s,a)=>s+a.ben,0));
+  const tope=m.ciclo===12?1:m.ciclo===24?2:m.ciclo===36?3:Infinity;
+  const anios=tipo==="fin"?null:Math.min(Math.floor(n/12),tope);
+  const conservado=tipo==="fin"?generado:_r2(aps.slice(0,anios*12).reduce((s,a)=>s+a.ben,0));
+  const retirado=beneficioRetirado(m), aPagar=Math.max(0,_r2(conservado-retirado)), perdido=Math.max(0,_r2(generado-conservado));
+  const ay=ayudaPendienteAlFin(m,ultimo), corresponde=_r2(capital+aPagar), cobra=_r2(corresponde-ay.importe);
+  // Si espera a completar el año siguiente, cuánto conservaría (solo salida anticipada y si cabe en su permanencia)
+  let espera=null;
+  if(tipo!=="fin"&&anios<tope){ const faltan=(anios+1)*12-n, hasta=ultimo+faltan;
+    if(faltan>0&&(fin==null||hasta<=fin)){ const a2=_aportesPrevistos(m,hasta); if(a2.length>=(anios+1)*12)
+      espera={idx:hasta,anios:anios+1,conservado:_r2(a2.slice(0,(anios+1)*12).reduce((s,a)=>s+a.ben,0))}; } }
+  return {tipo,avisoIdx:aviso,ultimoIdx:ultimo,pagoIdx:ultimo+1,fin,n,capital,generado,anios,conservado,retirado,aPagar,perdido,
+    ayuda:ay,corresponde,cobra,espera};
+}
+// Ampliar: de 12 a 24 o de 24 a 36 (PE-3; la indefinida no se ofrece, D5). Fechas, máximo (AY-10) y beneficio previsto.
+function ampliarDatos(m){
+  const c=m&&m.ciclo, nc=permSiguiente(c); if(!nc||!m.joinMonth)return null;
+  const finA=finPermanenciaIdx(m), finN=_finCon(m,nc), mn=Object.assign({},m,{ciclo:nc}), ap=aporteQueCuenta(m);
+  const benA=totalPrevistoPerm(m,finA).beneficio, benN=totalPrevistoPerm(mn,finN).beneficio;
+  return {de:c,a:nc,finAntes:finA,finNuevo:finN,maxAntes:limiteAyudaCon(c,ap),maxNuevo:limiteAyudaCon(nc,ap),
+    cuotasAntes:cuotasMaxCon(c,ap),cuotasNuevo:cuotasMaxCon(nc,ap),aporte:aporteHabitualDe(m),
+    tarifaNueva:nc===24?REGLAS.BENEFICIO_ANIO2:REGLAS.BENEFICIO_ANIO3,benAntes:benA,benNuevo:benN};
+}
+// Pausa pedida desde la app (PE-8). Como pausaPosible, pero el aporte del mes anterior puede estar aún por pagar si ese mes no
+// ha pasado (lo paga antes de que empiece). Textos para el asociado. Devuelve {ok, motivo?, aviso?}.
+function pausaPeticionPosible(m,desde){
+  if(!m||m.type!=="asociado"||!m.joinMonth||m.ciclo==null||m.baja)return {ok:false,motivo:"La pausa es para asociados con permanencia."};
+  if(pausaVigente(m))return {ok:false,motivo:"Ya tienes una pausa anotada."};
+  const ini=_idxMes(m.joinMonth,m.joinYear), rep=_idxMes(DATA.reportMonth,DATA.reportYear);
+  if(desde<=rep||desde<=ini)return {ok:false,motivo:"La pausa tiene que empezar en un mes que aún no ha llegado."};
+  if(m.ciclo===0){ if(pausasDe(m).some(p=>p.desde>desde-REGLAS.PAUSA_INDEFINIDA_CADA))return {ok:false,motivo:"Con permanencia indefinida hay una pausa cada 12 meses, y ya tuviste una."}; }
+  else { if(pausasDe(m).length)return {ok:false,motivo:"Ya tuviste una pausa en esta permanencia: solo hay una por permanencia."};
+    const fin=finPermanenciaIdx(m); if(desde>fin)return {ok:false,motivo:"Tu permanencia termina antes de ese mes."}; }
+  if(_aportePagadoKey(m,_keyDeIdx(desde)))return {ok:false,motivo:`Ya pagaste el aporte de ${_txtIdx(desde)}: la pausa tiene que empezar en un mes sin pagar.`};
+  for(let i=Math.max(ini,0);i<desde;i++){ if(i<rep&&!_aportePagadoKey(m,_keyDeIdx(i))&&!enPausaIdx(m,i))return {ok:false,motivo:`Para pausar tienes que estar al día: falta el aporte de ${_txtIdx(i)}.`}; }
+  let cuotas=false; (m.loans||[]).forEach(l=>(l.pays||[]).forEach(q=>{ if(!q.paid&&_idxMes(q.m,q.y)>=desde)cuotas=true; }));
+  if(cuotas)return {ok:false,motivo:"Para pausar no puedes tener cuotas de ayuda pendientes durante la pausa. Si quieres terminar de devolverla antes, habla con el coordinador."};
+  const pend=[]; for(let i=rep;i<desde;i++)if(!_aportePagadoKey(m,_keyDeIdx(i)))pend.push(_txtIdx(i));
+  return {ok:true,aviso:pend.length?`Antes de que empiece tienes que pagar el aporte de ${pend.join(" y ")}.`:""};
+}
+// ¿Hasta cuándo avala una ayuda activa de otra persona (SA-6)? Último mes con cuota sin pagar, o null si no avala ninguna.
+// Mismos casos que motivoBloqueoBaja. Va en su ficha (avalaActiva) porque su app no tiene las ayudas de los demás.
+function avalaHastaIdx(m){
+  let h=null; const activa=l=>Array.isArray(l.pays)&&l.pays.some(p=>!p.paid);
+  const ultimo=l=>Math.max(...l.pays.filter(p=>!p.paid).map(p=>_idxMes(p.m,p.y)));
+  DATA.members.forEach(o=>{ if(o.id===m.id)return;
+    (o.loans||[]).forEach(l=>{ if(!activa(l))return;
+      const a=o.type==="asociado"&&!o.baja?avalDe(o):null;
+      if((o.type==="tercero"&&o.ref===m.id)||l.avalistaEnConcesion===m.id||(a&&a.m&&a.m.id===m.id)){ const u=ultimo(l); if(h==null||u>h)h=u; } }); });
+  return h;
+}

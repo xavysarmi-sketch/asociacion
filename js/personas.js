@@ -1785,7 +1785,7 @@ function bajaFormHTML(){
       <label class="m-label">Último mes que aporta</label>
       ${selectorMesAnio("baja-mes","baja-anio",u.mes,u.anio)}
       <label class="m-label">Mes en que avisó</label>
-      ${selectorMesAnio("baja-am","baja-aa",DATA.reportMonth,DATA.reportYear)}
+      ${(()=>{ const a=MODAL.bajaAvisoIdx!=null?_mesDeIdx(MODAL.bajaAvisoIdx):{mes:DATA.reportMonth,anio:DATA.reportYear}; return selectorMesAnio("baja-am","baja-aa",a.mes,a.anio); })()}
       <div style="font-size:12px;color:var(--muted);margin:2px 0 16px;line-height:1.4">Se le paga entre el día 5 y el 10 del mes siguiente a su último aporte. Al continuar verás las cifras antes de confirmar.</div>
       <button class="m-primary" onclick="bajaContinuar()">Continuar</button>
       <button onclick="closeModal()" style="width:100%;padding:10px;margin-top:8px;border:none;background:transparent;color:var(--muted);font-size:13px;cursor:pointer">Cancelar</button>`;
@@ -1800,6 +1800,7 @@ function bajaFormHTML(){
     :d.tipo==="anticipada"?`🚪 <b>Sale antes de terminar</b> su permanencia (Maestro SA-2): recupera sus aportes y el beneficio de los años completos (12 aportes pagados cada uno).`
     :`🚪 <b>Sale de la permanencia indefinida</b> (Maestro SA-1): recupera sus aportes y el beneficio de los años completos (12 aportes pagados cada uno).`;
   let h=`<div class="modal-title">🚪 Confirmar salida — ${escH(m.name)}</div>
+    ${MODAL.petSalida?(()=>{ const pp=permPeticiones().find(x=>x.id===MODAL.petSalida); return pp?`<div style="background:#EAF2EE;border-radius:10px;padding:8px 10px;font-size:13px;color:#1B4332;margin:0 0 10px;line-height:1.45">📱 La pidió desde su app el <b>${_permFecha(pp.creada)}</b>: cuenta como aviso de ${_txtIdx(permAvisoIdx(pp.creada))} (SA-1). 🗣️ ¿Has hablado con ${escH(String(m.name).trim().split(" ")[0])} de ampliar o pausar?</div>`:""; })():""}
     <div style="font-size:13.5px;line-height:1.5;color:var(--dark);margin:2px 0 10px">${tipoTxt}</div>
     <div style="background:#FFF8F0;border:1px solid #F5D5B0;border-radius:12px;padding:12px 14px;font-size:13.5px;color:#5A3A1E;margin:0 0 12px;line-height:1.45">
       ${fila(`Aportes pagados (${d.nPagados})`,fmtEur(d.capital)+" €")}
@@ -1846,6 +1847,7 @@ function confirmarBaja(mid){
   if(!r.ok){ closeModal(); toast(r.motivo||"No se pudo anotar la salida"); return; }
   if(MODAL.desdePausa){ const p=(m.pausas||[]).find(x=>x.id===MODAL.desdePausa); // v45.33: se paga el mes siguiente al último de pausa
     if(p&&m.baja){ const pg=_mesDeIdx(p.desde+p.meses); m.baja.pagoMonth=pg.mes; m.baja.pagoYear=pg.anio; m.baja.fechaPago="del 5 al 10 de "+_txtIdx(p.desde+p.meses); m.baja.desdePausa=true; p.cierre="salida"; } }
+  if(MODAL.petSalida)permSalidaAnotada(MODAL.petSalida,m); // v46.83 · GE-9: la pidió desde su app
   save(); toast(m.name+": salida anotada ✓");
   if(m.baja&&m.baja.v18)openModal('salida_ok',{mid:m.id}); else closeModal(); // v45.31: resumen para enviárselo
 }

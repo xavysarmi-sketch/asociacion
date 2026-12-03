@@ -598,3 +598,36 @@ body.nh-app .toast{top:auto;bottom:calc(96px + env(safe-area-inset-bottom));whit
 .nhg-foto{display:block;width:100%;height:auto;max-height:70vh;object-fit:contain;border-radius:18px;border:1px solid #DDD5C8}
 .nhg-foto-c{position:relative;max-width:420px;margin:0 auto}.nhg-foto-aro{position:absolute;box-sizing:border-box;border-radius:14px;outline:4px solid #E07A3A;outline-offset:2px;animation:nhgLate 1.3s ease-in-out infinite;pointer-events:none}
 @media (prefers-reduced-motion:reduce){.nhg-foto-aro{animation:none}}
+/* v46.83 · Mi permanencia (Maestro v19.09 · GE-9): ampliar, pausar o terminar. Todo se adapta solo (flex-wrap, rem). */
+.nha-mp-fila{display:flex;flex-wrap:wrap;gap:2px 10px;padding:8px 0;border-top:1px solid #EFEAE0;font-size:.95rem;line-height:1.35}
+.nha-card>.nha-mp-fila:first-child,.nha-card-tit+.nha-mp-fila,.nha-mp-tipo+.nha-mp-fila{border-top:none}
+.nha-mp-fila>span{flex:1 1 9rem;min-width:0}
+.nha-mp-fila>b{margin-left:auto;text-align:right}
+.nha-mp-fila.total{font-size:1.05rem;border-top:2px solid #1B4332;margin-top:4px;padding-top:10px}
+.nha-mp-up{color:#1B7A3D;font-weight:800}
+.nha-mp-b{display:block;width:100%;margin-top:10px;padding:13px 14px;border-radius:14px;text-align:left;font:inherit;cursor:pointer}
+.nha-mp-b b{display:block;font-size:1.02rem}.nha-mp-b small{display:block;font-size:.82rem;margin-top:2px;opacity:.85}
+.nha-mp-b.b1{background:#1B4332;color:#fff;border:none}
+.nha-mp-b.b2{background:#fff;color:#1B4332;border:2px solid #2D6A4F}
+.nha-mp-b.b3{background:#fff;color:#6B4A2E;border:1.5px solid #CDBFAE}
+.nha-mp-b.b3 b{font-weight:700}
+.nha-mp-nota{font-size:.85rem;color:#5E6B62;line-height:1.45;margin:8px 4px}
+.nha-mp-aviso,.nha-mp-stop,.nha-mp-ok,.nha-mp-alt{padding:11px 12px;border-radius:12px;font-size:.9rem;line-height:1.45;margin:10px 0}
+.nha-mp-aviso{background:#FFF4E5;border-left:4px solid #E07A3A}
+.nha-mp-stop{background:#FDECEA;border-left:4px solid #C0492C;color:#5A2418}
+.nha-mp-ok{background:#E3F1E7;border-left:4px solid #1B7A3D}
+.nha-mp-alt{background:#EAF2EE;border:1.5px dashed #2D6A4F}
+.nha-mp-link{border:none;background:none;padding:0;font:inherit;font-weight:800;color:#1B4332;text-decoration:underline;cursor:pointer}
+.nha-mp-tipo{font-size:.92rem;line-height:1.45;padding:4px 0 8px;color:#1B4332}
+.nha-mp-chips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 4px}
+.nha-mp-chip{flex:1 1 5.5rem;min-width:0;padding:10px 6px;border-radius:12px;border:2px solid #CDBFAE;background:#fff;font:inherit;font-weight:800;color:#1B4332;cursor:pointer}
+.nha-mp-chip.on{border-color:#2D6A4F;background:#E3F1E7}
+.nha-mp-ul{margin:4px 0 0 1.1rem;padding:0;font-size:.9rem;line-height:1.55}
+.nha-mp-est{padding:9px 0;border-top:1px solid #EFEAE0}.nha-card-tit+.nha-mp-est{border-top:none}
+.nha-mp-est-t{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
+.nha-mp-est-t b{flex:1 1 10rem;min-width:0}
+.nha-mp-sub{font-size:.85rem;color:#5E6B62;margin-top:3px;line-height:1.4}
+.nha-mp-pill{margin-left:auto;font-size:.75rem;font-weight:800;padding:3px 9px;border-radius:20px}
+.nha-mp-pill.pend{background:#FFF4E5;color:#8A4F12}.nha-mp-pill.ok{background:#E3F1E7;color:#1B7A3D}.nha-mp-pill.no{background:#FDECEA;color:#A63A20}
+.nha-btn.nha-mp-btn-disc{background:#fff;color:#6B4A2E;border:1.5px solid #CDBFAE}
+.nha-btn.nha-mp-btn-disc.arm{background:#A64B19;color:#fff;border-color:#A64B19}

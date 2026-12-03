@@ -171,7 +171,8 @@ function nhaPrimerNombre(m){ return escH(String(m.name||"").trim().split(/\s+/)[
 function nhaIniciales(m){ return escH(String(m.name||"").trim().split(/\s+/).slice(0,2).map(w=>w[0]||"").join("").toUpperCase()); }
 function nhaIr(p){ if(p!==NHA.pant&&NHA.pant!=="simular")NHA.prev=NHA.pant; NHA.pant=p; MODAL=null; render(); window.scrollTo(0,0); }
 // v45.59: «‹ Atrás» arriba en cualquier pantalla que no sea Inicio (vuelve a la anterior o a Inicio)
-function nhaAtras(){ const p=NHA.pant==="simular"?(NHA.simDesde||"inicio"):(NHA.prev&&NHA.prev!==NHA.pant?NHA.prev:"inicio"); NHA.prev="inicio"; NHA.pant=p; MODAL=null; render(); window.scrollTo(0,0); }
+function nhaAtras(){ if(NHA.pant==="permanencia"&&NHA.mpVista){ nhaMpVer(null); return; } // v46.83: de Ampliar/Pausar/Terminar, a Mi permanencia
+  const p=NHA.pant==="simular"?(NHA.simDesde||"inicio"):(NHA.prev&&NHA.prev!==NHA.pant?NHA.prev:"inicio"); NHA.prev="inicio"; NHA.pant=p; MODAL=null; render(); window.scrollTo(0,0); }
 function nhaFecha(ts){ return ts?new Date(ts).toLocaleDateString("es-ES",{day:"numeric",month:"long",year:"numeric"}):"—"; }
 const _nhaDots=`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg>`;
 
@@ -189,7 +190,7 @@ function nhaPantalla(){
   // Barra de abajo. El responsable de un grupo tiene además «Mi grupo». v45.56: los simuladores ya no van aquí:
   // están en Inicio (los dos), en Ayudas («¿Cuánto puedo pedir?») y en Aportes («¿Cuánto puedo ganar?»).
   const pants=[["inicio","home","Inicio"]].concat(esTerc?[]:[["aportes","wallet","Aportes"]],[["ayudas","hand","Ayudas"]],g?[["grupo","users","Mi grupo"]]:[],[["mas","","Más"]]);
-  const validas=pants.map(p=>p[0]).concat(puedeSim||esTerc?["simular"]:[],puedeSim&&NHA_PRUEBA_INV?["invitar"]:[]); // v46.56: el tercero también simula su ayuda
+  const validas=pants.map(p=>p[0]).concat(puedeSim||esTerc?["simular"]:[],puedeSim&&NHA_PRUEBA_INV?["invitar"]:[],nhaMpPuede(m)&&!salidaPend?["permanencia"]:[]); // v46.83: Mi permanencia // v46.56: el tercero también simula su ayuda
   if(!validas.includes(NHA.pant))NHA.pant="inicio";
   let h=`<header class="nha-top">${NHA.pant!=="inicio"?`<button class="nha-atras" onclick="nhaAtras()" aria-label="Atrás">‹</button>`:""}<div class="nha-logo nha-luz"><span>NH</span></div><div class="nha-top-txt"><div class="nha-top-hola">Hola, ${nhaPrimerNombre(m)}</div><div class="nha-top-sub">Asociación Nuevos Horizontes</div></div></header><main class="nha-main">`;
   if(NHA.pant==="inicio")h+=nhaInicioHTML(m,salidaPend,g);
@@ -198,6 +199,7 @@ function nhaPantalla(){
   else if(NHA.pant==="grupo")h+=nhaGrupoHTML(m,g);
   else if(NHA.pant==="simular")h+=nhaSimularHTML(m);
   else if(NHA.pant==="invitar")h+=nhaInvitarHTML(m);
+  else if(NHA.pant==="permanencia")h+=nhaMpHTML(m); // v46.83 · GE-9
   else h+=nhaMasHTML(m);
   h+=`<div class="nha-pie">Datos al ${escH(nhaFecha(NHA.publicada))} · <button class="nha-pie-b" onclick="location.reload()">🔄 Actualizar</button><br>Solo consulta: los pagos los anota el coordinador · ${escH(APP_VERSION)}</div></main>`;
   h+=`<nav class="nha-nav">${pants.map(([id,ic,txt])=>`<button class="nha-nav-btn${NHA.pant===id?" on":""}" onclick="nhaIr('${id}')">${ic?_icSVG(ic):_nhaDots}<span>${txt}</span></button>`).join("")}</nav>`;
@@ -400,14 +402,158 @@ function nhaPermanenciaHTML(m,f){
   const meses=memberMonths(m), c=m.ciclo;
   const fin=f["Permanencia"]?((f["Permanencia"].html.match(/<span[^>]*>([^<]*)<\/span>/)||[])[1]||""):"";
   if(c===0)return `<div class="nha-perm"><div class="nha-perm-top"><span class="nha-perm-ic">${_icSVG("sprout")}</span><b>Tu permanencia</b><span class="nha-perm-n">Indefinida</span></div>
-    <div class="nha-perm-txt">Llevas ${meses} ${meses===1?"mes":"meses"} en el fondo.</div></div>`;
+    <div class="nha-perm-txt">Llevas ${meses} ${meses===1?"mes":"meses"} en el fondo.</div>${nhaMpPuede(m)?`<button class="nha-ver" onclick="nhaMpAbrir()">Mi permanencia: pausar o terminar ›</button>`:""}</div>`;
   if(c==null)return "";
   const pct=Math.max(0,Math.min(100,Math.round(meses/c*100)));
   return `<div class="nha-perm"><div class="nha-perm-top"><span class="nha-perm-ic">${_icSVG("sprout")}</span><b>Tu permanencia</b><span class="nha-perm-n">${Math.max(0,Math.min(meses,c))} de ${c} meses</span></div>
     <div class="nha-barra"><div style="width:${pct}%"></div></div>
     <div class="nha-perm-txt">${(()=>{ const fi=finPermanenciaIdx(m), rep=_idxMes(DATA.reportMonth,DATA.reportYear);
       if(fi!=null&&fi-rep<=1)return `<b>${fi<rep?"Terminó en":"Termina en"} ${escH(_txtIdx(fi))}.</b>`; // v46.9: lo demás lo dice el aviso
-      return `${fin?`Llega ${escH(fin)}.`:""} Puedes ampliarla cuando quieras.`; })()}</div>${m.joinMonth?`<button class="nha-ver" onclick="abrirSimulador('${esc(m.id)}','ben')">¿Cuánto recibiré al terminar? ›</button>`:""}</div>`;
+      return `${fin?`Llega ${escH(fin)}.`:""} Puedes ampliarla cuando quieras.`; })()}</div>${m.joinMonth?`<button class="nha-ver" onclick="abrirSimulador('${esc(m.id)}','ben')">¿Cuánto recibiré al terminar? ›</button>`:""}${nhaMpPuede(m)?`<button class="nha-ver" onclick="nhaMpAbrir()">Mi permanencia: ampliar, pausar o terminar ›</button>`:""}</div>`;
+}
+// ── v46.83 · MI PERMANENCIA (Maestro v19.09 · GE-9; decisión de Ángel del 03/12/2026, opción A) ──────────────────────────────
+// Tres peticiones: ampliar (perm2), pausar (pausa) y terminar (salida). Antes de enviar, ve cómo le afecta (cuentas en
+// js/reglas.js: ampliarDatos, pausaPeticionPosible, terminarDatos). Se envían a peticiones/<código>_<tipo> (una pendiente de
+// cada tipo; las reglas de Firebase no dejan otra hasta que el coordinador responde). Lo pendiente se lee de ahí (vale aunque
+// cambie de móvil) y, si no se puede leer, de este móvil. La respuesta llega en su ficha: m.petUlt[tipo].
+// «Terminar» va la última y discreta, y antes de las cifras enseña la pausa (no invitar a salir, decisión del 25/10/2026).
+const NHA_MP_TIPOS=["perm2","pausa","salida"];
+function nhaMpPuede(m){ return !!m&&m.type==="asociado"&&!!m.joinMonth&&m.ciclo!=null&&!m.baja; }
+function _nhaMpLocal(){ try{ const o=JSON.parse(localStorage.getItem("nha-mp-"+NHA.codigo)||"{}"); return o&&typeof o==="object"?o:{}; }catch(e){ return {}; } }
+function _nhaMpLocalSet(o){ try{ localStorage.setItem("nha-mp-"+NHA.codigo,JSON.stringify(o)); }catch(e){} }
+async function nhaMpCargar(){ // lo pendiente, desde Firebase (su petición, por su nombre exacto)
+  if(!window._fbFichas||!window._fbFichas.leerPeticion||!NHA.codigo)return;
+  const o={}; let ok=true;
+  for(const t of NHA_MP_TIPOS){ try{ o[t]=await window._fbFichas.leerPeticion(NHA.codigo+"_"+t); }catch(e){ ok=false; } }
+  if(ok){ NHA.mpPend=o; if(NHA.pant==="permanencia")render(); }
+}
+function nhaMpAbrir(v){ NHA.mpVista=v||null; NHA.mpArm=null; nhaIr("permanencia"); if(!v)nhaMpCargar(); }
+function nhaMpVer(v){ NHA.mpVista=v||null; NHA.mpArm=null; render(); window.scrollTo(0,0); }
+// Estado de cada tipo: {estado:"pendiente"|"confirmada"|"rechazada"|"", ts, detalle, motivo}
+function nhaMpEstado(m,t){
+  const r=(m.petUlt||{})[t], srv=NHA.mpPend?NHA.mpPend[t]:undefined, loc=_nhaMpLocal()[t];
+  if(srv)return {estado:"pendiente",ts:srv.creada,detalle:loc&&loc.detalle};
+  if(srv===undefined&&loc&&!(r&&r.ts>loc.ts))return {estado:"pendiente",ts:loc.ts,detalle:loc.detalle};
+  if(srv===null&&loc&&!(r&&r.ts>loc.ts)&&Date.now()-loc.ts<3*864e5)return {estado:"pendiente",ts:loc.ts,detalle:loc.detalle}; // ya respondida, pero su ficha aún no ha llegado
+  if(r&&(r.estado==="rechazada"?Date.now()-r.ts<30*864e5:Date.now()-r.ts<60*864e5))return {estado:r.estado,ts:r.ts,enviada:r.enviada,detalle:r.detalle,motivo:r.motivo};
+  return {estado:""};
+}
+const _nhaF=ts=>ts?new Date(ts).toLocaleDateString("es-ES",{day:"2-digit",month:"2-digit",year:"numeric"}):"";
+const _nhaE=v=>fmtEur(v)+"&nbsp;€";
+function _nhaMpFila(l,v){ return `<div class="nha-mp-fila"><span>${l}</span><b>${v}</b></div>`; }
+function nhaMpHTML(m){
+  const v=NHA.mpVista;
+  if(v==="perm2")return nhaMpAmpliarHTML(m);
+  if(v==="pausa")return nhaMpPausaHTML(m);
+  if(v==="salida")return nhaMpTerminarHTML(m);
+  let h=nhaTitulo(m,"Mi permanencia","","sprout");
+  const fin=finPermanenciaIdx(m), d=m.ciclo>0?ampliarDatos(m):null, pagados=aportesConBeneficio(m,_idxMes(DATA.reportMonth,DATA.reportYear)).length;
+  h+=`<div class="nha-card">
+    ${_nhaMpFila("Permanencia",m.ciclo===0?"Indefinida":m.ciclo+" meses")}
+    ${_nhaMpFila("Empezaste",escH(_txtIdx(_idxMes(m.joinMonth,m.joinYear))))}
+    ${fin!=null?_nhaMpFila("Tu último aporte",escH(_txtIdx(fin))):""}
+    ${_nhaMpFila("Aportes pagados",m.ciclo>0?`${pagados} de ${m.ciclo+0}`:String(pagados))}
+    ${_nhaMpFila("Beneficio guardado",_nhaE(beneficioGuardado(m)))}
+    ${_nhaMpFila("Ayuda máxima que puedes pedir",_nhaE(limiteAyudaDe(m)))}</div>`;
+  // Tus peticiones (pendientes y respuestas)
+  const est=NHA_MP_TIPOS.map(t=>[t,nhaMpEstado(m,t)]).filter(([t,e])=>e.estado);
+  if(est.length){ const nomb={perm2:"Ampliar mi permanencia",pausa:"Pausar mis aportes",salida:"Terminar mi permanencia"};
+    h+=`<div class="nha-card"><div class="nha-card-tit">Tus peticiones</div>${est.map(([t,e])=>{
+      const pill=e.estado==="pendiente"?`<span class="nha-mp-pill pend">⏳ Esperando</span>`:e.estado==="confirmada"?`<span class="nha-mp-pill ok">✓ Confirmada</span>`:`<span class="nha-mp-pill no">✕ No aprobada</span>`;
+      const sub=e.estado==="pendiente"?`Enviada el ${_nhaF(e.ts)}. Te contesta el coordinador.`:e.estado==="confirmada"?`Confirmada el ${_nhaF(e.ts)}.`:`No aprobada el ${_nhaF(e.ts)}.${e.motivo?` «${escH(e.motivo)}»`:""} Si quieres, háblalo con el coordinador.`;
+      return `<div class="nha-mp-est"><div class="nha-mp-est-t"><b>${escH(e.detalle||nomb[t])}</b>${pill}</div><div class="nha-mp-sub">${sub}</div></div>`; }).join("")}</div>`; }
+  // Las tres peticiones (Terminar, la última y discreta)
+  const pend=t=>nhaMpEstado(m,t).estado==="pendiente";
+  if(d)h+=`<button class="nha-mp-b b1" onclick="nhaMpVer('perm2')"><b>Ampliar mi permanencia</b><small>${pend("perm2")?"Ya lo has pedido":`Pasar de ${d.de} a ${d.a} meses`}</small></button>`;
+  h+=`<button class="nha-mp-b b2" onclick="nhaMpVer('pausa')"><b>Pausar mis aportes</b><small>${pend("pausa")?"Ya lo has pedido":"De 1 a 3 meses, sin dejar de ser asociado"}</small></button>`;
+  h+=`<button class="nha-mp-b b3" onclick="nhaMpVer('salida')"><b>Terminar mi permanencia</b><small>${pend("salida")?"Ya lo has pedido":"Ver qué cobrarías y cuándo"}</small></button>`;
+  h+=`<div class="nha-mp-nota">Todo lo que pidas aquí le llega al coordinador. Hasta que lo confirme, sigue valiendo lo de ahora.</div>`;
+  return h;
+}
+function _nhaMpEnviarHTML(m,t,txt,clase,deshab){
+  const e=nhaMpEstado(m,t);
+  if(e.estado==="pendiente")return `<div class="nha-dl-pend">⏳ Ya lo has pedido el ${_nhaF(e.ts)}. Te contesta el coordinador.</div>`;
+  if(NHA_ADM)return `<div class="nha-mp-nota">Vista del administrador: desde aquí no se envían peticiones.</div>`;
+  const arm=NHA.mpArm===t;
+  return `<button class="nha-btn ${clase||""}${arm?" arm":""}"${deshab||NHA.enviando?" disabled":""} onclick="nhaMpEnviar('${t}')">${arm?"Toca otra vez para enviarlo":txt}</button>`;
+}
+function nhaMpAmpliarHTML(m){
+  const d=ampliarDatos(m); let h=nhaTitulo(m,"Ampliar mi permanencia","","sprout");
+  if(!d)return h+`<div class="nha-card nha-txt">${m.ciclo===36?"Ya tienes la permanencia más larga (36 meses). Para seguir después, habla con el coordinador.":"Tu permanencia no se puede ampliar desde aquí: habla con el coordinador."}</div>`;
+  const up=x=>`<span class="nha-mp-up">${x}</span>`;
+  h+=`<div class="nha-card"><div class="nha-card-tit">De ${d.de} a ${d.a} meses</div>
+    ${_nhaMpFila("Tu último aporte",`${escH(_txtIdx(d.finAntes))} → ${up(escH(_txtIdx(d.finNuevo)))}`)}
+    ${_nhaMpFila("Ayuda máxima",`${_nhaE(d.maxAntes)} → ${up(_nhaE(d.maxNuevo))}`)}
+    ${_nhaMpFila("Cuotas máximas",`${d.cuotasAntes} → ${up(d.cuotasNuevo)}`)}
+    ${_nhaMpFila(`Beneficio por cada 50 € ${d.a===24?"el 2.º año":"el 3.er año"}`,up(_nhaE(d.tarifaNueva)))}
+    ${_nhaMpFila("Beneficio total previsto",`${_nhaE(d.benAntes)} → ${up(_nhaE(d.benNuevo))}`)}</div>
+    <div class="nha-mp-nota">Cuentas con tu aporte de ${d.aporte} € al mes, pagándolo todos los meses.</div>
+    <div class="nha-mp-aviso">Ampliar no se puede deshacer: la permanencia nunca baja. Si amplías para pedir una ayuda más grande y te vas antes de devolverla, la devuelves de una vez.</div>`;
+  return h+_nhaMpEnviarHTML(m,"perm2",`Pedir pasar a ${d.a} meses`);
+}
+function nhaMpPausaHTML(m){
+  let h=nhaTitulo(m,"Pausar mis aportes","","cal");
+  const rep=_idxMes(DATA.reportMonth,DATA.reportYear);
+  if(NHA.mpDesde==null||NHA.mpDesde<rep+1)NHA.mpDesde=rep+1; if(!NHA.mpMeses)NHA.mpMeses=1;
+  const desde=NHA.mpDesde, n=NHA.mpMeses, r=pausaPeticionPosible(m,desde), fin=finPermanenciaIdx(m);
+  const chip=(t,on,fn)=>`<button class="nha-mp-chip${on?" on":""}" onclick="${fn}">${t}</button>`;
+  h+=`<div class="nha-card"><div class="nha-card-tit">¿Cuántos meses?</div>
+    <div class="nha-mp-chips">${REGLAS.PAUSA_MESES.map(k=>chip(k+(k===1?" mes":" meses"),n===k,`NHA.mpMeses=${k};NHA.mpArm=null;render()`)).join("")}</div>
+    <div class="nha-card-tit" style="margin-top:10px">¿Desde cuándo?</div>
+    <div class="nha-mp-chips">${[rep+1,rep+2].map(i=>chip(escH(_txtIdx(i)),desde===i,`NHA.mpDesde=${i};NHA.mpArm=null;render()`)).join("")}</div>
+    ${_nhaMpFila("Sin aportar",escH(n===1?_txtIdx(desde):_mesSolo(desde)+" – "+_txtIdx(desde+n-1)))}
+    ${_nhaMpFila("Vuelves a aportar",escH(_txtIdx(desde+n)))}
+    ${fin!=null?_nhaMpFila("Tu último aporte",`${escH(_txtIdx(fin))} → <span class="nha-mp-up">${escH(_txtIdx(fin+n))}</span>`):""}</div>
+  <div class="nha-card"><div class="nha-card-tit">Condiciones</div><ul class="nha-mp-ul">
+    <li>Esos meses no aportas y no ganan beneficio.</li>
+    <li>Sigues siendo asociado y no pierdes lo que llevas (no es un impago).</li>
+    <li>Mientras dure, no puedes pedir ayudas nuevas. Si avalas a alguien, lo sigues avalando.</li>
+    <li>${m.ciclo===0?"Con la indefinida, una pausa cada 12 meses.":"Solo una pausa en cada permanencia."}</li>
+    <li>Tienes que estar al día hasta el mes anterior a la pausa.</li>
+    <li>Si no vuelves en ${escH(_txtIdx(desde+n))}, sales como si tu último aporte fuera el de ${escH(_txtIdx(desde-1))}.</li></ul></div>`;
+  h+=r.ok?`<div class="nha-mp-ok">✓ Puedes pedirla.${r.aviso?" "+escH(r.aviso):""}</div>`:`<div class="nha-mp-stop">${escH(r.motivo)}</div>`;
+  return h+_nhaMpEnviarHTML(m,"pausa",`Pedir pausa de ${n} ${n===1?"mes":"meses"}`,"",!r.ok);
+}
+function nhaMpTerminarHTML(m){
+  let h=nhaTitulo(m,"Terminar mi permanencia","","hand");
+  const t=terminarDatos(m,Date.now()), hoy=new Date(), aval=m.avalaActiva, fin=t.tipo==="fin";
+  if(!fin)h+=`<div class="nha-mp-alt"><b>¿Es algo pasajero?</b> Puedes <b>pausar tus aportes de 1 a 3 meses</b> y seguir siendo asociado, sin perder lo que llevas. <button class="nha-mp-link" onclick="nhaMpVer('pausa')">Ver la pausa ›</button></div>`;
+  else h+=`<div class="nha-mp-alt"><b>Este es el último mes de tu permanencia.</b> Si quieres seguir, puedes <button class="nha-mp-link" onclick="nhaMpVer('perm2')">ampliarla ›</button></div>`;
+  if(aval)h+=`<div class="nha-mp-stop"><b>Ahora no puedes terminar:</b> avalas la ayuda de otra persona y todavía la está devolviendo (última cuota prevista: ${escH(_txtIdx(aval.hasta))}). Cuando termine, podrás pedirlo. Si lo necesitas antes, habla con el coordinador.</div>`;
+  h+=`<div class="nha-card"><div class="nha-card-tit">${aval?"Lo que cobrarías cuando puedas":`Si lo pides hoy (${hoy.getDate()} de ${MONTHS_FULL[hoy.getMonth()].toLowerCase()})`}</div>
+    ${fin?`<div class="nha-mp-tipo">🏁 Terminas tu permanencia de ${m.ciclo} meses: recibes tus aportes y <b>todo tu beneficio</b>.</div>`:""}
+    ${_nhaMpFila("Tu último aporte",escH(_txtIdx(t.ultimoIdx)))}
+    ${_nhaMpFila("Cobras",`entre el 5 y el 10 de ${escH(_txtIdx(t.pagoIdx))}`)}
+    ${_nhaMpFila(`Tus aportes (${t.n})`,_nhaE(t.capital))}
+    ${_nhaMpFila(fin?"Tu beneficio":t.anios?`Beneficio que conservas (${t.anios} ${t.anios===1?"año":"años"})`:"Beneficio que conservas",_nhaE(t.conservado))}
+    ${t.retirado>0?_nhaMpFila("Beneficio ya retirado","− "+_nhaE(t.retirado)):""}
+    ${t.ayuda.n>0?`${_nhaMpFila("<b>Te corresponde</b>",_nhaE(t.corresponde))}${_nhaMpFila("Se descuenta lo que te queda de tu ayuda (capital + 5 %)","− "+_nhaE(t.ayuda.importe))}`:""}
+    <div class="nha-mp-fila total"><span>Cobrarías, aproximadamente</span><b>${_nhaE(Math.max(0,t.cobra))}</b></div></div>`;
+  if(t.perdido>0)h+=`<div class="nha-mp-aviso">${t.anios===0?"Con menos de 12 aportes pagados solo se devuelven los aportes":"Saliendo antes de terminar, solo conservas el beneficio de los años completos (12 aportes cada uno)"}: <b>perderías ${_nhaE(t.perdido)} de beneficio</b>.${t.espera?` Si sigues hasta ${escH(_txtIdx(t.espera.idx))} (${t.espera.anios*12} aportes), conservas ${_nhaE(t.espera.conservado)}.`:""}</div>`;
+  if(t.ayuda.n>0)h+=`<div class="nha-mp-aviso">Tienes una ayuda sin terminar de devolver. Antes de salir, el coordinador te ofrecerá otras opciones (aplazar una cuota, pagarla con tu beneficio…). Si sales, lo que te queda se descuenta de lo que cobras.${t.cobra<0?" Tus aportes y tu beneficio no alcanzan: lo que falte lo hablas con el coordinador.":""}</div>`;
+  h+=`<div class="nha-mp-nota">${fin?"":`Si lo pides a partir del día ${REGLAS.AVISO_DIA_CORTE+1}, tu último aporte sería el del mes siguiente. `}Es una cifra aproximada: la cierra el coordinador.</div>`;
+  return h+_nhaMpEnviarHTML(m,"salida","Pedir terminar mi permanencia","nha-mp-btn-disc",!!aval);
+}
+let _nhaMpT=null;
+async function nhaMpEnviar(t){
+  const m=NHA.m; if(!m||NHA.enviando)return;
+  if(NHA_ADM){ toast("Es la vista del administrador: desde aquí no se envían peticiones",4000); return; }
+  if(NHA.mpArm!==t){ NHA.mpArm=t; render(); clearTimeout(_nhaMpT); _nhaMpT=setTimeout(()=>{ if(NHA.mpArm===t){ NHA.mpArm=null; render(); } },5000); return; }
+  clearTimeout(_nhaMpT); NHA.mpArm=null;
+  const ts=Date.now(); let obj, det;
+  if(t==="perm2"){ const d=ampliarDatos(m); if(!d)return; obj={c:NHA.codigo,tipo:"perm2",perm:String(d.a),creada:ts}; det=`Ampliar a ${d.a} meses`; }
+  else if(t==="pausa"){ const r=pausaPeticionPosible(m,NHA.mpDesde); if(!r.ok){ toast(r.motivo,5000); return; }
+    const n=NHA.mpMeses, d=NHA.mpDesde; obj={c:NHA.codigo,tipo:"pausa",meses:n,desde:_keyDeIdx(d),creada:ts};
+    det=`Pausa de ${n} ${n===1?"mes":"meses"} (${n===1?_txtIdx(d):_mesSolo(d)+" – "+_txtIdx(d+n-1)})`; }
+  else { if(m.avalaActiva)return; obj={c:NHA.codigo,tipo:"salida",creada:ts}; det="Terminar mi permanencia"; }
+  NHA.enviando=true; render();
+  try{
+    const ok=await window._fbFichas.pedir(NHA.codigo+"_"+t,obj); if(!ok)throw new Error("sin conexión");
+    const o=_nhaMpLocal(); o[t]={ts,detalle:det}; _nhaMpLocalSet(o);
+    if(NHA.mpPend)NHA.mpPend[t]=obj;
+    NHA.enviando=false; NHA.mpVista=null; render(); window.scrollTo(0,0); toast("✓ Enviado. El coordinador lo revisará.",5000);
+  }catch(e){ console.error("[NH app] petición:",e); NHA.enviando=false; render();
+    toast(e&&e.code==="permission-denied"?"Ya tienes una petición igual esperando respuesta, o no se ha podido enviar: avisa al coordinador":_nhaErrEnvio(e),6000); }
 }
 // v46.9: lo que lleva en el fondo, como una suma (mismas cifras que su ficha)
 function nhaLlevasHTML(m,f){
@@ -608,6 +754,7 @@ function nhaMasHTML(m){
   const esTerc=m.type==="tercero", aval=esTerc?"":avalFichaHTML(m);
   let h=nhaTitulo(m,"Más",esTerc?"Tu aval, preguntas frecuentes y cómo instalarla.":"Tu persona autorizada, tu aval y preguntas frecuentes.","settings");
   h+=nhaConfianzaHTML(m); // v46.45 · SA-11
+  if(nhaMpPuede(m))h+=`<button class="nha-invitar" onclick="nhaMpAbrir()"><span class="nha-acc-ic">${_icSVG("sprout")}</span><span><b>Mi permanencia</b><small>Ampliar, pausar o terminar</small></span><span class="nha-fl-c">›</span></button>`; // v46.83 · GE-9
   if(aval)h+=`<div class="ft-card"><div class="ft-card-title">🤝 Aval</div>${aval}</div>`;
   if(!esTerc&&m.joinMonth&&NHA_PRUEBA_INV)h+=`<button class="nha-invitar" onclick="nhaIr('invitar')"><span class="nha-acc-ic">${_icSVG("share")}</span><span><b>Invitar a alguien</b><small>Mándale la información por WhatsApp</small></span><span class="nha-fl-c">›</span></button>`; // v46.18
   h+=`<div class="nha-sec">Preguntas frecuentes</div>`+nhaFaqHTML();
