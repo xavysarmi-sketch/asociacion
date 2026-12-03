@@ -452,8 +452,17 @@ function nhaImportanteHTML(m,g){
   if(g){ const ms=[g.principalId,...(g.miembros||[])].map(id=>DATA.members.find(x=>x.id===id)).filter(x=>x&&activoEnReporte(x));
     const tot=_r2(ms.reduce((s,x)=>s+totalDelMes(x,DATA.reportMonth,DATA.reportYear).total,0)), pend=_r2(ms.reduce((s,x)=>s+totalDelMes(x,DATA.reportMonth,DATA.reportYear).pendiente,0));
     items.push([_icSVG("users"),pend>0?`Tu grupo: cobrado ${fmtEur(_r2(tot-pend))} de ${fmtEur(tot)} €`:`Tu grupo: todo cobrado (${fmtEur(tot)} €)`,pend>0?"Toca para ver quién falta":"Toca para verlo",`grupo`]); } // v46.9: la cifra una sola vez
-  { const av=(typeof avisosPermanencia==="function"?avisosPermanencia(DATA.reportMonth,DATA.reportYear):[]).find(a=>a.m.id===m.id&&(a.tipo==="fin"||a.tipo==="pasada"));
-    if(av){ const tp=salidaPrevistaFin(m,av.fin).total; /* v46.74: la misma cifra que ve el coordinador en Avisos y Permanencias */ items.unshift([_icSVG("sprout"),`Tu permanencia termina en ${_txtIdx(av.fin)}`,`Si no la amplías, cobras en ${_txtIdx(av.fin+1)} unos ${fmtEur(tp)} €. Mira cuánto ganarías si la amplías.`,"sim-ben"]); } } // v46.9
+  { const av=(typeof avisosPermanencia==="function"?avisosPermanencia(DATA.reportMonth,DATA.reportYear):[]).find(a=>a.m.id===m.id&&(a.tipo==="fin"||a.tipo==="pasada"||a.tipo==="vuelta"));
+    // v46.82 (Maestro PE-5): con 12 o 24 meses, si no dice nada, la permanencia se amplía sola y tiene el primer mes ampliado para decir que termina, sin perder beneficio; con 36 meses no sigue sola. Sin fecha de cobro a propósito: si lo dice en el último mes cobra el mes siguiente, y si lo dice en el primer mes ampliado, el otro (PE-5, ejemplo de Rosa). «tipo vuelta» solo existe tras «✓ Ampliar a N meses» (ampliarSola, sin decisión); la ampliación que pide la persona se anota en ⚙️ y no deja aviso
+    if(av){ const sig=av.tipo==="vuelta"?m.ampliaSola.a:permSiguiente(m.ciclo), idxR=_idxMes(DATA.reportMonth,DATA.reportYear); let t,s;
+      if(av.tipo==="fin"){ const tp=salidaPrevistaFin(m,av.fin).total; /* v46.74: la misma cifra que ve el coordinador en Avisos y Permanencias */
+        t=`Tu permanencia termina en ${_txtIdx(av.fin)}`;
+        s=sig?`Si no dices nada, tu permanencia pasa sola a ${sig} meses. Si prefieres terminar, díselo al coordinador antes de que acabe ${_txtIdx(av.fin+1)} y cobras unos ${fmtEur(tp)} €. No pierdes beneficio.`
+             :`Con ${m.ciclo} meses no sigue sola: habla con el coordinador para decidir si sigues (sin fecha de fin) o terminas. Si terminas, cobras en ${_txtIdx(av.fin+1)} unos ${fmtEur(tp)} €.`; }
+      else if(sig){ t=`Tu permanencia se ha ampliado a ${sig} meses`;
+        s=`Terminó en ${_txtIdx(av.fin)} y no dijiste nada, así que sigue sola.`+(idxR===av.fin+1?` Si prefieres terminar, díselo al coordinador antes de que acabe ${_txtIdx(idxR)}: no pierdes beneficio.`:` Mira cuánto ganas ahora.`); }
+      else { t=`Tu permanencia terminó en ${_txtIdx(av.fin)}`; s=`Con ${m.ciclo} meses no sigue sola: habla con el coordinador para decidir si sigues (sin fecha de fin) o terminas.`; }
+      items.unshift([_icSVG("sprout"),t,s,"sim-ben"]); } } // v46.9
   if(!items.length)return ""; // v46.9: sin avisos, no se pinta la caja
   let h=`<div class="nha-card"><div class="nha-card-tit">Tus avisos</div>`;
   items.forEach(([ic,t,s,ir])=>{ t=t.replace(/ €/g,"&nbsp;€"); s=s.replace(/ €/g,"&nbsp;€"); h+=`<button class="nha-item" onclick="${ir==="sim-ben"?`abrirSimulador('${esc(m.id)}','ben')`:`nhaIr('${ir}')`}"><span class="nha-item-ic">${ic}</span><span class="nha-item-txt"><b>${t}</b><span>${s}</span></span><span class="nha-item-fl">›</span></button>`; });
@@ -748,7 +757,7 @@ function nhaFaq(){
       +tabla(["Si te vas…","Recibes"],[["Antes de pagar 12 meses","Todo lo que aportaste"],["Con 12 a 23 meses pagados","Lo aportado + el beneficio de los meses 1 a 12"],["Con 24 a 35 meses pagados","Lo aportado + el beneficio de los meses 1 a 24"]])
       +(hoy?`<b>Con tus datos de hoy:</b><div style="margin-top:8px">${hoy}</div>`:`<b>Ejemplo:</b> Lucía eligió 36 meses, pone ${R.BLOQUE_APORTE} € al mes y se va en el mes 29:`
       +tabla(["Concepto","Importe","¿Se lo lleva?"],[["Sus aportes (29 × "+R.BLOQUE_APORTE+" €)",fmtEur(lucia.ap)+" €","Sí"],["Beneficio meses 1 a 12",lucia.b1+" €","Sí"],["Beneficio meses 13 a 24",lucia.b2+" €","Sí"],["Beneficio meses 25 a 29",lucia.b3+" €","No, quedó a medias"],["<b>Recibe</b>","<b>"+fmtEur(lucia.ap+lucia.b1+lucia.b2)+" €</b>",""]]))],
-    ["¿Qué gano si traigo a alguien?",`Si eres asociado y traes a una persona nueva al fondo, te descontamos <b>${R.BONO_REFERIDO} €</b> de tu aporte de ese mes por cada una (como mucho ${R.REFERIDOS_MAX_MES} al mes).`],
+    ["¿Qué gano si traigo a alguien?",`Si eres asociado y traes a una persona nueva al fondo, te descontamos <b>${R.BONO_REFERIDO} €</b> de tu aporte de ese mes por cada una (como mucho ${R.REFERIDOS_MAX_MES} al mes).<br><br>Además, quien recomienda a alguien es <b>su aval</b>: si esa persona no paga, respondes por ella, y no puedes irte mientras tenga una ayuda activa.`], // v46.82: GE-1, SA-6, SA-10
     ["¿Quién ve mis datos?",`Solo tú, con tu enlace, y el coordinador. Si eres responsable de un grupo, ves también lo del mes de las personas de tu grupo.`],
   ];
 }
