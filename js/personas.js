@@ -179,13 +179,14 @@ function addMemberSubmit(convertir,vuelve){ // v46.57: vuelve = dar de alta de n
   const nuevo={id:"m"+Date.now(),name,type,ref,joinMonth:type==="asociado"?DATA.reportMonth:null,joinYear:type==="asociado"?DATA.reportYear:null,history:[],loans:[],phone:telVuelta,origen:"app"};
   if(type==="asociado"){nuevo.ciclo=cicloAlta;nuevo.aporte=aporteAlta;} // v45 (PE-1, AP-4)
   if(co)nuevo.vuelta={de:co.m.id,incidencias:co.inc.length>0,decision:decV||(co.inc.length?null:"sinIncidencias")}; // v46.73: de qué ficha viene (solo informativo)
+  if(co&&co.antes!=null)nuevo.vuelta.antes={aprobada:_hoyDMA(),por:"coordinador",podiaDesde:_txtIdx(co.antes)}; // v46.84 (SA-8): vuelta antes de los 3 meses, aprobada por el coordinador
   DATA.members.push(nuevo);
   let k=null;
   if(refdoId&&bonoYa){ nuevo.referidoPor=refdoId; aplicarReferidoAlta.yaExistia=true; k=bonoYa; }
   else if(refdoId)k=aplicarReferidoAlta(nuevo,refdoId,bonoMes);
   const gTxt=_altaAplicarGrupo(nuevo,gSel); // v45.42
   const solN=MODAL&&MODAL.sol; // v45.14
-  ALTA_VUELVE_ARM=null; ALTA_VUELVE_DEC=null;
+  ALTA_VUELVE_ARM=null; ALTA_VUELVE_DEC=null; ALTA_VUELTA_ANTES=null; ALTA_ANTES_ARM=null;
   closeModal();save();toast((co?`✓ ${name} vuelve a estar dado de alta (su ficha anterior: «${co.m.name}»)`:"Miembro añadido ✓")+gTxt+msgBono(k),co?6000:3000);
   if(solN)_solTrasAlta(solN,nuevo); else abrirBienvenida(nuevo.id,true); // v45.21
 }
@@ -205,7 +206,11 @@ function _altaCoincide(nombre,tipo){
   }
   const b=igual[0]; if(!_bajaPagada(b.baja))return {caso:"salidaPend",m:b};
   const desde=_mesCobroSalida(b)+REGLAS.VUELTA_MESES; // v46.73 (SA-8): pasados al menos 3 meses desde el mes en que cobró su salida
-  if(_idxMes(DATA.reportMonth,DATA.reportYear)<desde)return {caso:"vuelvePronto",m:b,desde};
+  if(_idxMes(DATA.reportMonth,DATA.reportYear)<desde){
+    // v46.84 (Maestro v19.11 · SA-8): antes de los 3 meses, solo si el coordinador lo aprueba («Aprobar la vuelta ahora», dos toques)
+    if(ALTA_VUELTA_ANTES===b.id)return {caso:"vuelve",m:b,inc:_incidenciasSalida(b),antes:desde};
+    return {caso:"vuelvePronto",m:b,desde};
+  }
   return {caso:"vuelve",m:b,inc:_incidenciasSalida(b)};
 }
 // v46.73 (SA-8): mes en que cobró su salida: el de la fecha en que se marcó pagada; si no la hay (salidas antiguas), el mes de pago
@@ -254,11 +259,18 @@ function _altaConvHTML(nombre,tipo){
   if(co.caso==="asociadoTer")return _altaCaja(`⚠️ ${n} ya es asociado.<div style="margin-top:4px">Su ayuda se pide como asociado, desde su ficha.</div>${otra}`);
   if(co.caso==="salidaPend")return _altaCaja(`⚠️ ${n} tiene su salida anotada (último aporte en ${_txtSalida(t)}) y aún no la ha cobrado.<div style="margin-top:4px">Mientras su salida no esté pagada no se le puede dar de alta otra vez.</div>${otra}`);
   // v46.73 (SA-8): aún no han pasado 3 meses desde que cobró su salida
-  if(co.caso==="vuelvePronto")return _altaCaja(`⏳ ${n} salió en ${_txtSalida(t)} y cobró su salida en ${_txtIdx(_mesCobroSalida(t))}.
-    <div style="margin-top:4px">Puede volver pasados al menos ${REGLAS.VUELTA_MESES} meses desde que cobró: <b>desde ${_txtIdx(co.desde)}</b> (SA-8).</div>${otra}`);
+  // v46.84 (Maestro v19.11 · SA-8): antes, solo con la aprobación del coordinador, mirando la caja del mes (dos toques)
+  if(co.caso==="vuelvePronto"){
+    const armA=ALTA_ANTES_ARM===t.id;
+    return _altaCaja(`⏳ ${n} salió en ${_txtSalida(t)} y cobró su salida en ${_txtIdx(_mesCobroSalida(t))}.
+    <div style="margin-top:4px">Sin más, puede volver pasados al menos ${REGLAS.VUELTA_MESES} meses desde que cobró: <b>desde ${_txtIdx(co.desde)}</b>. Antes, solo si tú lo apruebas (SA-8).</div>
+    ${_altaCajaMesHTML()}
+    <button onclick="altaAntesToque('${esc(t.id)}')" style="width:100%;margin-top:8px;padding:11px;border:none;border-radius:10px;background:${armA?"#1B4332":"#2D6A4F"};color:#fff;font-size:14px;font-weight:800;cursor:pointer">${armA?"Toca otra vez para aprobar la vuelta":"Aprobar la vuelta ahora"}</button>${otra}`);
+  }
   const arm=ALTA_VUELVE_ARM===t.id, dec=ALTA_VUELVE_DEC&&ALTA_VUELVE_DEC.mid===t.id?ALTA_VUELVE_DEC.dec:null;
   const btnAlta=`<button onclick="altaVuelveToque('${esc(t.id)}')" style="width:100%;margin-top:8px;padding:11px;border:none;border-radius:10px;background:${arm?"#1B4332":"#2D6A4F"};color:#fff;font-size:14px;font-weight:800;cursor:pointer">${arm?"Toca otra vez para darle de alta":"Darle de alta de nuevo"}</button>`;
-  const intro=`<div style="margin-top:4px">Si vuelve, empieza de cero, como alguien nuevo: sin su permanencia, su antigüedad ni nada de antes${esFundador(t)?" (tampoco como fundador)":""}. De su ficha anterior solo se usa su teléfono. Esa ficha se guarda con su historial y pasa a llamarse «${escH(_nombreSalio(t))}».</div>`;
+  const intro=`<div style="margin-top:4px">Si vuelve, empieza de cero, como alguien nuevo: sin su permanencia, su antigüedad ni nada de antes${esFundador(t)?" (tampoco como fundador)":""}. De su ficha anterior solo se usa su teléfono. Esa ficha se guarda con su historial y pasa a llamarse «${escH(_nombreSalio(t))}».</div>`+
+    (co.antes!=null?`<div style="margin-top:6px;padding:7px 9px;border-radius:9px;background:#E3F1E7;color:#1B4332"><b>✅ Vuelta aprobada por ti</b> antes de ${_txtIdx(co.antes)} (SA-8). Se anota con la fecha de hoy.</div>`:""); // v46.84
   if(!co.inc.length)return _altaCaja(`👋 ${n} salió en ${_txtSalida(t)} sin incidencias y ya cobró su salida.${intro}
     <div style="margin-top:4px">Salió sin incidencias: no necesita aval (SA-8).</div>${btnAlta}${otra}`);
   // Con incidencias: no hay alta directa, decide el coordinador (con aval, sin aval o no entra)
@@ -275,6 +287,20 @@ function altaVuelveDecidir(mid,dec){ ALTA_VUELVE_DEC={mid,dec}; ALTA_VUELVE_ARM=
 function altaVuelveNoEntra(mid){
   const m=DATA.members.find(x=>x.id===mid); ALTA_VUELVE_DEC=null; ALTA_VUELVE_ARM=null;
   closeModal(); toast(`No se da de alta${m?" a "+m.name.split(" ")[0]:""}: no se ha creado nada`,4000);
+}
+// v46.84 (Maestro v19.11 · SA-8): la caja del mes a la vista para decidir una vuelta antes de los 3 meses (solo lectura)
+function _altaCajaMesHTML(){
+  let d=null; try{ d=dineroAyudasMes(); }catch(e){ return ""; }
+  if(!d||typeof d.disponible!=="number")return "";
+  const mes=MONTHS_FULL[MONTHS.indexOf(DATA.reportMonth)].toLowerCase();
+  const pend=_r2((DATA.solicitudes||[]).filter(x=>x.estado==="pendiente"&&_solEsAhora(x)).reduce((a,x)=>a+(x.capital||0),0));
+  return `<div style="margin-top:6px;padding:7px 9px;border-radius:9px;background:#fff;border:1px solid #E6D3B0">💰 Caja de ${mes}: <b>${fmtEur(d.disponible)} €</b> para ayudas${pend?` · ayudas pedidas: <b>${fmtEur(pend)} €</b>`:""}.</div>`;
+}
+function altaAntesToque(mid){ // v46.84 (SA-8): «Aprobar la vuelta ahora», dos toques (regla 5: sin confirm())
+  if(ALTA_ANTES_ARM!==mid){ ALTA_ANTES_ARM=mid; altaNombreCambio(); clearTimeout(_altaVuelveT);
+    _altaVuelveT=setTimeout(()=>{ if(ALTA_ANTES_ARM===mid){ ALTA_ANTES_ARM=null; altaNombreCambio(); } },5000); return; }
+  clearTimeout(_altaVuelveT); ALTA_ANTES_ARM=null; ALTA_VUELTA_ANTES=mid; altaNombreCambio();
+  toast("✅ Vuelta aprobada: ahora toca «Darle de alta de nuevo»",4000);
 }
 function altaVuelveToque(mid){ // dos toques (regla 5: sin confirm())
   if(ALTA_VUELVE_ARM!==mid){ ALTA_VUELVE_ARM=mid; altaNombreCambio(); clearTimeout(_altaVuelveT);
