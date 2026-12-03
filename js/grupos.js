@@ -156,48 +156,65 @@ function cgEnvioEnviar(modo){
 }
 // v45.15: enviar el estado real de la cuenta del grupo por WhatsApp
 function cgEnviarCuenta(gid){ const g=gruposCierre().find(x=>x.id===gid), p=g&&DATA.members.find(m=>m.id===g.principalId); const t=_cgCuentaTexto(gid); if(t)_cgAbrirWA(t,p?_telWA(p.phone):null); }
+// v46.87 (Ángel 03/12/2026): UNA SOLA CUENTA PARA EL MENSAJE Y LA TARJETA. _cgCuentaLineas da las líneas en orden (signo, cifra y textos);
+// el mensaje de WhatsApp (_cgCuentaTexto) y la tarjeta (cuentaGrupoHTML) solo las pintan, así nunca dicen cosas distintas. Orden:
+// + pendientes de meses anteriores (y lo pasado a mano) · + grupo del mes · = Total (solo si hubo pendiente) · − lo que pagó o le pagaron
+// (ayudas, salidas…) · − Ya entregado · = lo que falta. Detrás, si alguien paga más tarde: − Más tarde · = FALTA AHORA.
+// Solo calcula: las cifras salen de _cgCascada como antes (no cambia ningún cálculo). Caso real: el mensaje de diciembre de Gabriel no
+// llevaba el pendiente de noviembre (223 €) porque la ayuda de Carolina ya lo cubría, y «+1.314 − 500 = 1.037» no cuadraba.
+const CG_WA_ANCHO=25; // letras por línea del bloque de WhatsApp que caben en un móvil de 320 px (medido en una simulación); si la línea no cabe, va el texto corto (waC)
+function _cgCuentaLineas(g,idx){
+  const c=_cgCascada(g,idx), p=DATA.members.find(m=>m.id===g.principalId), nom=p?p.name.split(" ")[0]:"";
+  const mesL=i=>MONTHS_FULL[((i%12)+12)%12].toLowerCase(), mesC=i=>{ const t=mesL(i); return t.length>5?t.slice(0,3)+".":t; };
+  const mesDe=k=>{ const i=k?_idxDeKey(k):NaN; return isNaN(i)?null:i; }, pn=n=>String(n||"").split(" ")[0], falta=c.falta;
+  const L=[], mas=[], add=(o)=>{ L.push(o); return o; };
+  _cgLineasAntes(c.inicio).forEach(x=>{ const ac=x.tipo==="acordado";
+    add({k:ac?"acordado":"antes",s:"+",v:x.v,wa:ac?"Pendiente anterior acordado":"Pendiente de "+mesL(x.mes),waC:ac?"Acordado antes":"Pendiente "+mesC(x.mes),
+      card:ac?"Pendiente anterior acordado":"Pendiente de "+mesL(x.mes),sub:x.sub||"",acu:ac&&x.mes===idx}); });
+  c.movs.filter(x=>x.tipo==="arrastre").forEach(x=>{ const i=mesDe(x.de), t=i==null?"Pendiente anterior":"Pendiente de "+mesL(i);
+    add({k:"arrastre",s:"+",v:x.importe,wa:t,waC:i==null?"Pendiente":"Pendiente "+mesC(i),card:t,mov:x}); });
+  const hayAntes=L.length>0;
+  add({k:"grupo",s:"+",v:c.total,wa:"Grupo de "+mesL(idx),waC:"Grupo de "+mesC(idx),card:"Grupo de "+mesL(idx)});
+  if(hayAntes)add({k:"total",s:"=",v:_r2(L.reduce((a,x)=>a+x.v,0)),wa:"Total",waC:"Total",card:"Total",sumaParcial:true});
+  if(c.directo)add({k:"directo",s:"-",v:c.directo,wa:"Me pagaron a mí",waC:"Pagado a mí",card:"Te pagaron a ti",sub:"no pasa por "+nom});
+  c.movs.forEach(x=>{
+    if(x.tipo==="ayuda")add({k:"ayuda",s:"-",v:x.importe,wa:"Ayuda a "+pn(x.nombre),waC:"Ayuda "+pn(x.nombre),card:"Ayuda a "+pn(x.nombre),sub:"la pagó "+nom+" con lo cobrado",mov:x});
+    else if(x.tipo==="salida")add({k:"salida",s:"-",v:x.importe,wa:"Salida de "+pn(x.nombre),waC:"Salida "+pn(x.nombre),card:"Salida de "+pn(x.nombre),sub:"la pagó "+nom+" con lo cobrado",mov:x});
+  });
+  if(c.sinEntrega)add({k:"sinEntrega",s:"-",v:c.sinEntrega,wa:"Pagados sin entrega anotada",waC:"Ya pagados",card:"Pagados sin entrega anotada",sub:"personas marcadas como pagadas"});
+  c.movs.forEach(x=>{
+    if(x.tipo==="pago")add({k:"pago",s:"+",v:x.importe,wa:"Te pasé"+(x.fecha?" "+x.fecha:""),waC:"Te pasé",card:"Le has pagado tú",sub:x.fecha||"",mov:x});
+    else if(x.tipo==="pasado"){ const i=mesDe(x.a), t=i==null?"Pasado al mes siguiente":"Pasado a "+mesL(i); add({k:"pasado",s:"-",v:x.importe,wa:t,waC:i==null?"Pasado a otro mes":"Pasado a "+mesC(i),card:t,mov:x,sinX:true}); }
+  });
+  c.movs.filter(x=>x.tipo==="entrega").forEach(x=>{ add({k:"entrega",s:"-",v:x.importe,wa:"Ya entregado"+(x.fecha?" "+x.fecha:""),waC:"Ya entregado",card:"Ya entregado",sub:x.fecha||"",mov:x}); });
+  const conPagos=c.movs.some(x=>x.tipo==="ayuda"||x.tipo==="salida"), cerrada=_cgCerrada(g);
+  const fin={k:"final",s:"=",v:Math.abs(falta),falta,wa:falta>0?"FALTA POR ENTREGAR":falta<0?(conPagos?"LO PONE LA ASOCIACIÓN":"A TU FAVOR"):"CUADRADO",
+    waC:falta>0?"FALTA ENTREGAR":falta<0?(conPagos?"LO PONGO YO":"A TU FAVOR"):"CUADRADO",card:falta>0?"falta que te entregue":falta<0?"le debes a "+nom:cerrada?"no falta nada":"cuenta cuadrada",fin:true};
+  L.push(fin);
+  const td=falta>0?_cgTarde(g,idx):[];
+  if(td.length){ const tt=_r2(td.reduce((a,x)=>a+x.v,0));
+    td.forEach(x=>mas.push({k:"tarde",s:"-",v:x.v,wa:"Más tarde: "+pn(x.nombre),waC:"Más tarde "+pn(x.nombre),card:"🕒 Paga más tarde: "+pn(x.nombre),sub:x.dia?"día "+x.dia:"",tarde:x}));
+    mas.push({k:"ahora",s:"=",v:Math.max(0,_r2(falta-tt)),wa:"FALTA AHORA",waC:"FALTA AHORA",card:"te da ahora",fin:true}); }
+  return {c,lineas:L,despues:mas,falta,conPagos,nom,todas:L.concat(mas)};
+}
+// El bloque de ancho fijo de WhatsApp (entre ```): signo, cifra alineada a la derecha, dos espacios y el texto (el corto si no cabe)
+function _cgBloqueWA(todas){
+  const cifra=v=>fmtEur(Math.abs(v))+" €", W=Math.max(...todas.map(x=>cifra(x.v).length));
+  const pre=x=>x.s+" "+cifra(x.v).padStart(W)+"  ", corto=new Set(todas.filter(x=>(pre(x)+x.wa).length>CG_WA_ANCHO).map(x=>x.k)); // las del mismo tipo, todas igual
+  return todas.map(x=>pre(x)+(corto.has(x.k)?x.waC:x.wa));
+}
 function _cgCuentaTexto(gid){
   const g=gruposCierre().find(x=>x.id===gid); if(!g)return "";
   const p=DATA.members.find(m=>m.id===g.principalId); if(!p)return "";
-  const idx=_idxMes(DATA.reportMonth,DATA.reportYear), cc=_cgCascada(g,idx), movs=cc.movs, falta=cc.falta; // v46.67: la cuenta en cascada
-  const nom=p.name.split(" ")[0], mes=MONTHS_FULL[MONTHS.indexOf(DATA.reportMonth)].toLowerCase(), e=v=>fmtEur(v)+" €";
-  const mesDe=k=>MONTHS_FULL[+k.slice(5)-1].toLowerCase();
-  // v46.69 (Maestro v18.91 · GE-7, formato de Ángel del 26/11/2026): si hay algo de meses anteriores sin entregar o personas de este mes
-  // en «lo tiene», la cuenta va en este formato corto. Si no, el ticket de siempre.
-  { const pend=_cgRetPendiente(g,idx), pendRest=_r2(pend.reduce((a,l)=>a+l.resta,0));
-    if((pendRest>0||cc.ret>0)&&falta>0){
-      const hoy=new Date(), f2=n=>String(n).padStart(2,"0"), fecha=f2(hoy.getDate())+"/"+f2(hoy.getMonth()+1)+"/"+hoy.getFullYear();
-      let t=`Hola, ${nom} 👋 Cuenta de tu grupo a ${fecha}:\n`;
-      _cgLineasAntes(pend).forEach(L=>{ t+=`• ${L.titulo}: ${e(L.v)} (${L.tipo==="acordado"?(L.sub||"acordado"):L.personas.join(", ")})\n`; });
-      const N=_r2(cc.total-cc.directo), mesPart=_r2(falta-pendRest);
-      t+=`• ${mes.charAt(0).toUpperCase()+mes.slice(1)}: ${e(N)}, entregado ${e(_r2(N-mesPart))}\n*Falta por entregar: ${e(falta)}*\nGracias 🙌 Nuevos Horizontes · Construyendo un nuevo sistema`;
-      return t;
-    } }
-  // v45.73: ticket; el encabezado y el final dicen en qué punto está la cuenta (pendiente, hecha y por pasarle, cerrada)
-  const fil=[["Total del mes",cc.total]], pn=n=>String(n||"").split(" ")[0];
-  movs.forEach(x=>{ if(x.tipo==="arrastre")fil.push(["Pendiente de "+mesDe(x.de),x.importe]); });
-  if(cc.directo)fil.push(["Me pagaron a mí",-cc.directo]);
-  movs.forEach(x=>{ // v46.68: la misma suma que en la app, línea a línea
-    if(x.tipo==="entrega")fil.push(["Entregado a cuenta"+(x.fecha?" "+x.fecha:""),-x.importe]);
-    else if(x.tipo==="ayuda")fil.push(["Ayuda a "+pn(x.nombre),-x.importe]);
-    else if(x.tipo==="salida")fil.push(["Salida de "+pn(x.nombre),-x.importe]);
-  });
-  if(cc.sinEntrega)fil.push(["Pagados sin entrega anotada",-cc.sinEntrega]);
-  movs.forEach(x=>{
-    if(x.tipo==="pago")fil.push(["Te pasé"+(x.fecha?" "+x.fecha:""),x.importe]);
-    else if(x.tipo==="pasado")fil.push(["Pasado a "+mesDe(x.a),-x.importe]);
-  });
-  const conPago=movs.some(x=>x.tipo==="pago"), conPagos=movs.some(x=>x.tipo==="ayuda"||x.tipo==="salida");
+  const idx=_idxMes(DATA.reportMonth,DATA.reportYear), C=_cgCuentaLineas(g,idx), movs=C.c.movs, falta=C.falta, e=v=>fmtEur(v)+" €";
+  const nom=p.name.split(" ")[0], mes=MONTHS_FULL[MONTHS.indexOf(DATA.reportMonth)].toLowerCase();
+  const conPago=movs.some(x=>x.tipo==="pago"), conPagos=C.conPagos;
   const cab=falta<0?`✅ Hecho. Tus cuentas de *${mes}*:`:falta===0&&(conPago||conPagos)?`✅ Cuenta de *${mes}* cerrada:`:`Tus cuentas de *${mes}*:`;
   const pq=_cgParaQue(movs.filter(x=>x.tipo==="ayuda").map(x=>x.nombre).filter(Boolean),movs.filter(x=>x.tipo==="salida").map(x=>x.nombre).filter(Boolean)); // v46.8
-  let t=`Hola ${nom} 👋\n${cab}\n\n`+_cgTicket(fil,falta,conPagos?"LO PONE LA ASOCIACIÓN":"A TU FAVOR");
-  { const td=falta>0?_cgTarde(g,idx):[]; if(td.length){ // v46.38: lo que paga más tarde se resta aparte y se dice lo que falta ahora
-    const tt=_r2(td.reduce((a,x)=>a+x.v,0)), cif=v=>fmtEur(Math.abs(v))+" €", W=Math.max(cif(falta).length,...fil.map(f=>cif(f[1]).length));
-    const cj=(s,v)=>"`"+s+" ".repeat(W-cif(v).length+1)+cif(v)+"`";
-    t+=td.map(x=>cj("-",x.v)+" Paga más tarde: "+pn(x.nombre)+(x.dia?" (día "+x.dia+")":"")).join("\n")+"\n━━━━━━━━\n"+cj("=",Math.max(0,_r2(falta-tt)))+" *FALTA AHORA*\n"; } }
-  t+= falta>0?"" /* v45.76: «FALTA POR ENTREGAR» ya lo dice la tabla */:falta<0?(conPagos?`\n💚 *${pq?"Para completar "+pq+" faltan":"Faltan"} ${e(-falta)}: te los paso yo*`:`\n👉 *Me has entregado ${e(-falta)} de más: te los devuelvo*`):`\n✅ *Todo cuadrado. ¡Gracias!*`;
+  let t=`Hola ${nom} 👋\n${cab}\n\n`+"```"+_cgBloqueWA(C.todas).join("\n")+"```\n";
+  t+= falta>0?"":falta<0?(conPagos?`\n💚 *${pq?"Para completar "+pq+" faltan":"Faltan"} ${e(-falta)}: te los paso yo*`:`\n👉 *Me has entregado ${e(-falta)} de más: te los devuelvo*`):`\n✅ *Todo cuadrado. ¡Gracias!*`;
   t+=`\n\nNuevos Horizontes · Construyendo un nuevo sistema`;
-  return t.replace(/\n{3,}/g,"\n\n"); // v45.76: sin líneas vacías de más
+  return t.replace(/\n{3,}/g,"\n\n");
 }
 // ══ v45.43 · ENVIAR LAS CUENTAS A LOS RESPONSABLES, UNA TRAS OTRA ══════════════════════════════
 // Un botón en Cobros abre esta ventana: WhatsApp se abre con la cuenta del primero; al volver a la
@@ -571,25 +588,20 @@ function cuentaGrupoHTML(g,principal){
   // Pendiente del mes anterior que no pasa solo (se pasa a mano)
   const pk=_keyDeIdx(idx-1), pf=_cgMovs(pk,g.id).length?_cgPendManual(g,idx-1):0;
   if(pf>0)h+=`<div class="cgc2-aviso"><span style="flex:1 1 10rem;min-width:0">⚠️ En ${prevTxt} quedaron pendientes <b>${fmtEur(pf)} €</b></span><button onclick="cgArrastrar(${P})">Pasar a ${mesTxt}</button></div>`;
-  // Las líneas de la cuenta (la misma suma de la v46.68: cada apunte en su línea, con su ✕)
+  // v46.87 (Ángel 03/12/2026): las líneas de la cuenta salen de _cgCuentaLineas, las mismas y en el mismo orden que el mensaje de WhatsApp:
+  // signo, cifra alineada a la derecha y texto, en una tabla (.cgc3); la ✕ de cada apunte va en su propia columna (antes, en un móvil
+  // estrecho, bajaba sola debajo de la línea). La última línea dice lo que falta («= 1.037 € falta que te entregue»).
   const borrar=x=>{ if(x.tipo==="pasado"||cerrada)return ""; const k="cgdel-"+x.id, arm=!!DESP[k];
     return `<button class="cgc-x${arm?" arm":""}" onclick="${arm?`cgBorrar(${P},'${x.id}')`:`DESP['${k}']=true;render()`}" aria-label="Borrar este apunte">${arm?"¿Borrar?":"✕"}</button>`; };
-  const fr=(l,v,sub)=>`<div class="cgc-fila"><span class="cgc-l">${l}${sub?`<small>${sub}</small>`:""}</span><b class="cgc-v">${v}</b></div>`, mn=v=>(v?"−":"")+fmtEur(v)+" €";
-  const frm=(l,v,x,sub)=>`<div class="cgc-fila"><span class="cgc-l">${l}${sub?`<small>${sub}</small>`:""}</span><b class="cgc-v">${v}</b>${borrar(x)}</div>`;
-  h+=`<div class="cgc-cuenta cgc2-lineas">`;
-  _cgLineasAntes(c.inicio).forEach(L=>{ const miAcu=L.tipo==="acordado"&&L.mes===idx&&!cerrada, k="cgacu-"+g.id, arm=!!DESP[k];
-    h+=`<div class="cgc-fila"><span class="cgc-l">${escH(L.titulo)}<small>${escH(L.sub)}</small></span><b class="cgc-v">+${fmtEur(L.v)} €</b>${miAcu?`<button class="cgc-x${arm?" arm":""}" onclick="${arm?`cgAcordadoBorrar(${P})`:`DESP['${k}']=true;render()`}" aria-label="Borrar el pendiente acordado">${arm?"¿Borrar?":"✕"}</button>`:""}</div>`; });
-  h+=fr("Total del grupo este mes",fmtEur(total)+" €");
-  c.movs.filter(x=>x.tipo==="arrastre").forEach(x=>{ h+=frm("Pendiente del mes anterior","+"+fmtEur(x.importe)+" €",x); });
-  if(c.directo)h+=fr("Te pagaron a ti directamente",mn(c.directo),"no pasa por "+nom);
-  c.movs.filter(x=>x.tipo==="entrega").forEach(x=>{ h+=frm("Entregado a cuenta",mn(x.importe),x,x.fecha?escH(x.fecha):""); });
-  c.movs.filter(x=>x.tipo==="ayuda").forEach(x=>{ h+=frm(`Ayuda a ${pn(x.nombre)}`,mn(x.importe),x,"la pagó "+nom+" con lo cobrado"); });
-  c.movs.filter(x=>x.tipo==="salida").forEach(x=>{ h+=frm(`Salida de ${pn(x.nombre)}`,mn(x.importe),x,"la pagó "+nom+" con lo cobrado"); });
-  if(c.sinEntrega)h+=fr("Pagados sin entrega anotada",mn(c.sinEntrega),"personas marcadas como pagadas");
-  c.movs.filter(x=>x.tipo==="pago").forEach(x=>{ h+=frm("Le has pagado tú","+"+fmtEur(x.importe)+" €",x,x.fecha?escH(x.fecha):""); });
-  c.movs.filter(x=>x.tipo==="pasado").forEach(x=>{ h+=frm("Pasado al mes siguiente",mn(x.importe),x); });
-  td.forEach(x=>{ const k="cgtd-"+g.id+"-"+x.mid, arm=!!DESP[k]; // v46.38: lo que paga más tarde se aparta de lo que te da ahora
-    h+=`<div class="cgc-fila"><span class="cgc-l">🕒 Paga más tarde: ${escH(x.nombre)}${x.dia?`<small>día ${x.dia}</small>`:""}</span><b class="cgc-v">−${fmtEur(x.v)} €</b><button class="cgc-x${arm?" arm":""}" onclick="${arm?`cgTardeQuitar(${P},'${esc(x.mid)}')`:`DESP['${esc(k)}']=true;render()`}" aria-label="Quitar">${arm?"¿Quitar?":"✕"}</button></div>`; });
+  const CL=_cgCuentaLineas(g,idx), signo=s=>s==="-"?"−":s;
+  const xDe=L=>{ if(L.mov&&!L.sinX)return borrar(L.mov);
+    if(L.acu&&!cerrada){ const k="cgacu-"+g.id, arm=!!DESP[k]; return `<button class="cgc-x${arm?" arm":""}" onclick="${arm?`cgAcordadoBorrar(${P})`:`DESP['${k}']=true;render()`}" aria-label="Borrar el pendiente acordado">${arm?"¿Borrar?":"✕"}</button>`; }
+    if(L.tarde){ const k="cgtd-"+g.id+"-"+L.tarde.mid, arm=!!DESP[k]; return `<button class="cgc-x${arm?" arm":""}" onclick="${arm?`cgTardeQuitar(${P},'${esc(L.tarde.mid)}')`:`DESP['${esc(k)}']=true;render()`}" aria-label="Quitar">${arm?"¿Quitar?":"✕"}</button>`; }
+    return ""; };
+  h+=`<div class="cgc-cuenta cgc2-lineas"><div class="cgc3" role="table" aria-label="Cuenta con ${nom}">`;
+  CL.todas.forEach(L=>{ const cl=L.fin?" fin":L.sumaParcial?" sub":"";
+    h+=`<div class="cgc3-f${cl}" role="row" data-k="${L.k}"><span class="cgc3-s" role="cell">${signo(L.s)}</span><b class="cgc3-v" role="cell">${fmtEur(L.v)} €</b><span class="cgc3-l" role="cell"><span class="cgc3-t">${escH(L.card)}${L.sub?`<small>${escH(L.sub)}</small>`:""}</span>${xDe(L)}</span></div>`; });
+  h+=`</div>`;
   // v46.69 (GE-7): lo retenido («lo tiene el responsable»), en naranja. Ya está dentro de la cifra de arriba: estas líneas no suman otra vez.
   const perL=ps.filter(l=>l.tipo!=="sin"), sinL=ps.find(l=>l.tipo==="sin"), kr="cgret-"+g.id, abR=!!DESP[kr];
   const subF=fe?"acordado para el "+_fechaCortaTxt(fe):"sin fecha acordada";
@@ -604,7 +616,10 @@ function cuentaGrupoHTML(g,principal){
       ${ts0&&ts0.importe>0&&!mc?`<div class="cgc2-ficha-b"><button onclick="DESP['${kr}']=false;cgAbrir(${P},'tienesin')">✏️ Editar «sin persona»</button><button class="${armS?"arm":""}" onclick="${armS?`cgTieneSinBorrar(${P})`:`DESP['${ksin}']=true;render()`}">${armS?`¿Quitar los ${fmtEur(ts0.importe)} €? Toca otra vez`:"✕ Quitar «sin persona»"}</button></div>`:""}</div>`; }
   if(c.ret>0&&!c.propios.some(l=>l.resta>0)){ const cm=Math.max(...c.propios.map(l=>l.cubierto==null?idx:l.cubierto)); // v46.69: ya lo entregó en un mes posterior
     h+=`<div class="cgc-cub">✅ Los ${fmtEur(c.ret)} € que tenía ${nom} de este mes los entregó${cm>idx?" en "+_txtIdx(cm).split(" ")[0]:""}.</div>`; }
-  if(c.covAnt>0)h+=`<div class="cgc-cub">✅ ${fmtEur(c.covAnt)} € de lo entregado cubren lo pendiente de meses anteriores.</div>`;
+  if(c.covAnt>0){ // v46.87: decía «de lo entregado» aunque no hubiera entregas (lo cubría una ayuda); ahora dice con qué se cubrió
+    const LA=_cgLineasAntes(c.inicio), deQ=LA.length===1?(LA[0].tipo==="acordado"?"el pendiente anterior acordado":"lo pendiente de "+_txtIdx(LA[0].mes).split(" ")[0]):"lo pendiente de meses anteriores";
+    const conQ=c.entregas>0?(c.ayudas+c.salidas>0?"lo entregado y lo que pagó "+nom:"lo entregado"):c.ayudas>0&&c.salidas>0?"lo que pagó "+nom+" en ayudas y salidas":c.ayudas>0?(c.movs.filter(x=>x.tipo==="ayuda").length>1?"las ayudas":"la ayuda")+" que pagó "+nom:"la salida que pagó "+nom;
+    h+=`<div class="cgc-cub">✅ ${fmtEur(c.covAnt)} € de ${deQ} ya están cubiertos con ${conQ}.</div>`; }
   h+=`</div>`;
   // Formularios que se abren desde los botones («Anotar entrega» o desde «Más acciones»)
   const caja=x=>`<div style="background:#fff;border-radius:12px;padding:2px 14px 12px;margin-top:8px">${x}</div>`;

@@ -1706,6 +1706,20 @@ i.cgp-dot.ok::after{content:none}
 .cgp-panel.cgc-via{margin-left:10px}
 .cgp-ley{display:flex;flex-wrap:wrap;gap:4px 14px;margin:8px 2px 4px;font-size:.78rem;color:var(--muted)}
 .cgc2-lineas .cgc-l,.cgc2-ret .cgc-l{flex-basis:8rem}
+/* v46.87: la cuenta con el responsable en tabla (signo · cifra alineada a la derecha · texto · ✕), igual que el mensaje de WhatsApp */
+.cgc3{display:grid;grid-template-columns:auto max-content minmax(0,1fr);column-gap:7px;align-items:baseline;font-size:.92rem}
+.cgc3-f{display:contents}
+.cgc3-f>span,.cgc3-f>b{padding:5px 0;border-bottom:1px solid #EEF3EF}
+.cgc3-s{font-weight:800;color:#6E6048;text-align:center;min-width:.8em}
+.cgc3-v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cgc3-l{min-width:0;display:flex;align-items:flex-start;gap:4px}
+.cgc3-t{flex:1 1 auto;min-width:0;overflow-wrap:break-word}
+.cgc3-t small{display:block;color:var(--muted);font-size:.8rem;font-weight:600;line-height:1.3}
+.cgc3-l .cgc-x{flex:none;margin:-4px -4px -4px 0;min-width:32px;min-height:32px}
+.cgc3-f.sub>span,.cgc3-f.sub>b{border-top:1.5px solid #CFC3B0;font-weight:800}
+.cgc3-f.fin>span,.cgc3-f.fin>b{border-top:2px solid #1B4332;border-bottom:none;font-weight:800;color:#1B4332;font-size:1rem}
+.cgc3-f.fin .cgc3-l{font-weight:800}
+.cgc2.debe .cgc3-f.fin>span,.cgc2.debe .cgc3-f.fin>b{color:#A63A20;border-top-color:#A63A20}
 @media (max-width:400px){.cgc2{padding:10px 8px}.cgc2-lineas{padding:4px 8px}.cgc2-ret{padding:6px 7px}.cgc2-ficha{padding:8px 8px}.cgp-det{padding-left:0}.cgp-bts,.cgp-panel{margin-left:4px}}
 /* v46.71: el «↩ Deshacer» de los avisos se puede tocar (antes todo el aviso tenía pointer-events:none) solo mientras se ve; el del círculo de Cobros sale abajo */
 .toast:not(.hidden) .toast-undo{pointer-events:auto;display:inline-block;padding:8px 6px;margin:-8px -2px}
