@@ -15,6 +15,7 @@ const _copia=o=>o==null?o:JSON.parse(JSON.stringify(o));
 // Lo mínimo de otra persona: su nombre, tipo, quién la trajo y si tiene una ayuda en curso (pestaña Aval)
 function _personaMinima(o){
   const x={id:o.id,name:o.name,type:o.type,joinMonth:o.joinMonth,joinYear:o.joinYear};
+  if(o.nombreCorto)x.nombreCorto=o.nombreCorto; // v46.85: para que la app de asociados use el nombre corto corregido a mano
   if(o.ref)x.ref=o.ref; if(o.referidoPor)x.referidoPor=o.referidoPor;
   if(o.baja)x.baja={month:o.baja.month,year:o.baja.year,pagada:!!o.baja.pagada};
   x.loans=(o.loans||[]).map(l=>({id:l.id,pays:(l.pays||[]).map(p=>({m:p.m,y:p.y,paid:!!p.paid}))}));
@@ -651,7 +652,8 @@ function tarjetaAppCanvas(m){ // 1080 px de ancho; el alto se ajusta al texto
   c.fillStyle="#1B4332"; c.font=`bold 60px ${SERIF}`; c.textAlign="center"; c.textBaseline="middle"; c.fillText("NH",W/2,132);
   c.fillStyle="#fff"; c.font=`bold 58px ${SERIF}`; c.fillText("Nuevos Horizontes",W/2,258);
   c.fillStyle="rgba(255,255,255,.8)"; c.font=`500 34px ${SANS}`; c.fillText("Tu app de asociado",W/2,312);
-  c.fillStyle="#1B4332"; c.font=`bold 64px ${SERIF}`; c.fillText(String(m.name||"").trim(),W/2,430,W-120);
+  { const nc=nombreCorto(m); let t=64; c.font=`bold ${t}px ${SERIF}`; while(t>24&&c.measureText(nc).width>W-120){ t-=2; c.font=`bold ${t}px ${SERIF}`; } // v46.85: nombre corto; la letra baja si no cabe
+    c.fillStyle="#1B4332"; c.fillText(nc,W/2,430); }
   // QR
   const q=qrcode(0,"M"); q.addData(enlaceAppDe(m)); q.make(); const n=q.getModuleCount(), lado=560, mod=Math.floor(lado/(n+8)), tam=mod*(n+8), x0=(W-tam)/2, y0=490;
   c.fillStyle="#fff"; _rRect(c,x0-20,y0-20,tam+40,tam+40,36); c.fill(); c.strokeStyle="#D9E2DB"; c.lineWidth=3; c.stroke();

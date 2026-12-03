@@ -32,6 +32,28 @@ function nombreBonito(t){
     if(i>0&&pq.has(l))return l;
     return l.split("-").map(s=>s?s.charAt(0).toLocaleUpperCase("es")+s.slice(1):s).join("-"); }).join(" ");
 }
+// v46.85: «Nombre corto» (nombre de pila + primer apellido) para las tarjetas que se comparten.
+// La app lo calcula sola; si Ángel lo corrige a mano, se guarda en m.nombreCorto (solo entonces).
+// «de», «del», «la», «los», «las» van unidos a la palabra siguiente («del Carmen», «de la Cruz»).
+// 4 o más palabras: la primera + la penúltima (nombre + primer apellido, si hay dos apellidos).
+// 3 palabras: si la 2.ª es un nombre de pila («María José López») o «del …»/«de los …» → la 1.ª + la 3.ª; si no, la 1.ª + la 2.ª.
+const _NC_PILA=new Set(("jose maria juan luis carlos andres antonio manuel miguel angel fernando alberto alejandro eduardo javier "+
+ "daniel david pablo jesus francisco rafael enrique ricardo roberto sebastian felipe esteban mauricio fabian camilo alexander "+
+ "andrea isabel fernanda alejandra gabriela elena lucia carolina patricia paola cristina beatriz teresa alexandra valentina "+
+ "sofia victoria pilar carmen rosa ana eugenia guadalupe del").split(" "));
+function nombreCortoAuto(nombre){
+  const pq=new Set(["de","del","la","las","los","y","e","da","do","dos","van","von"]), sin=s=>s.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();
+  const ws=String(nombre||"").replace(/\(.*?\)/g," ").replace(/\s+/g," ").trim().split(" ").filter(Boolean), t=[]; let pre="";
+  ws.forEach(w=>{ if(pq.has(sin(w))&&t.length){ pre+=(pre?" ":"")+w; return; } t.push(pre?pre+" "+w:w); pre=""; });
+  if(pre)t.push(pre);
+  if(t.length<=2)return t.join(" ");
+  if(t.length===3){ const m=sin(t[1]), pila=_NC_PILA.has(m)||/^del /.test(m)||/^de l[oa]s /.test(m); return t[0]+" "+(pila?t[2]:t[1]); }
+  return t[0]+" "+t[t.length-2];
+}
+function nombreCorto(m){ const v=m&&m.nombreCorto&&String(m.nombreCorto).trim(); return v||nombreCortoAuto(m&&m.name); }
+// Lista de nombres escritos («Ana Pérez García, Luis Gómez») → nombres cortos (el de la ficha si la persona está en DATA)
+function nombresCortosTxt(t){ const nn=s=>typeof _normNombre==="function"?_normNombre(s):String(s).toLowerCase().trim();
+  return String(t||"").split(",").map(x=>x.trim()).filter(Boolean).map(x=>{ const o=typeof DATA!=="undefined"&&DATA&&(DATA.members||[]).find(z=>nn(z.name)===nn(x)); return o?nombreCorto(o):nombreCortoAuto(x); }).join(", "); }
 // v45.51: tildes en los nombres — la app SUGIERE (nunca cambia sola): «¿Quieres decir Jessica Sánchez?».
 // Lista de nombres y apellidos habituales que casi siempre llevan tilde. Si la palabra ya lleva tilde, no se toca.
 const _TILDES=("Sánchez García Rodríguez Pérez Martínez López González Hernández Gómez Díaz Fernández Jiménez Álvarez Ramírez "+

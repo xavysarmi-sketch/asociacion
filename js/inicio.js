@@ -166,7 +166,7 @@ function _ayudaOkTarjetaHTML(m,l,cu){
       <div style="font-size:12px;opacity:.85;margin-top:2px">${escH(m.name.split(" ")[0])}, así la devuelves</div></div>
     <div style="padding:11px 13px">
       <div style="${st}">💶 Recibes: <b>${_eurM(l.capital)} €</b></div>
-      <div style="${st}">📅 Devuelves: <b>${l.pays.length} ${l.pays.length===1?"cuota":"cuotas"}</b>, total <b>${_eurM(l.total)} €</b></div>
+      <div style="${st}">📅 Devuelves: <b>${l.pays.length} ${l.pays.length===1?"cuota":"cuotas"}</b></div><!-- v46.85: sin «total X €» -->
       <div style="margin-top:8px">${meses}</div>
     </div></div>`;
 }

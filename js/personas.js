@@ -343,7 +343,7 @@ function salidaResumenHTML(m,ancho,sinNombre){
       :`Te quedaba${b.ayudaCuotas===1?" 1 cuota":"n "+b.ayudaCuotas+" cuotas"} de tu ayuda (${e(d.ayuda)}). Lo que tienes en el fondo no llega para pagarla entera: faltan <b>${e(d.total)}</b>.`):"";
   return `<div style="${ancho?"width:"+ancho+"px;":""}background:#fff;border-radius:14px;overflow:hidden;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#1f2a24;border:1px solid #E3DED3">
     <div style="background:#1B4332;color:#fff;padding:14px 15px"><div style="font-size:18px;font-weight:800">🚪 Resumen de tu salida</div>
-      ${sinNombre?"":`<div style="font-size:12.5px;opacity:.85;margin-top:2px">${escH(m.name)} · Nuevos Horizontes</div>`}</div>
+      ${sinNombre?"":`<div style="font-size:12.5px;opacity:.85;margin-top:2px">${escH(nombreCorto(m))} · Nuevos Horizontes</div>`}</div>
     <div style="${sec}"><div style="${tit}">Tu permanencia</div>
       ${d.ini!=null?fila("📅","Entraste en",_txtIdx(d.ini)):""}
       ${fila("⏳","Permanencia",perm+(b.tipo==="fin"?" · completada ✓":""))}
@@ -381,17 +381,26 @@ function _renombrar(m,n){
 function nombreModalHTML(){
   const m=DATA.members.find(x=>x.id===MODAL.mid); if(!m)return "";
   return `<div class="modal-title">✏️ Nombre de ${escH(m.name.split(" ")[0])}</div>
-<input id="nm-in" class="m-input" type="text" value="${escH(m.name)}" autocomplete="off" style="font-size:17px" oninput="tildeSugerir('nm-in','nm-tilde')">
+<input id="nm-in" class="m-input" type="text" value="${escH(m.name)}" autocomplete="off" style="font-size:17px" oninput="tildeSugerir('nm-in','nm-tilde');ncAuto()">
 <div id="nm-tilde">${(()=>{const s=sugerenciaTildes(m.name);return s?`<div class="tilde-sug"><span>¿Quieres decir <b>${escH(s)}</b>?</span><button type="button" onclick="tildeAplicar('nm-in','nm-tilde')">Sí, corregir</button></div>`:"";})()}</div>
 <div style="font-size:13px;color:var(--muted);margin:-4px 0 14px;line-height:1.4">Las mayúsculas se ponen solas; las tildes, escríbelas tú. Su enlace no cambia (va por número, no por nombre).</div>
+<div class="m-label" style="margin-bottom:4px">Nombre corto (para las tarjetas)</div>
+<input id="nc-in" class="m-input" type="text" value="${escH(nombreCorto(m))}" data-manual="${m.nombreCorto?"1":""}" autocomplete="off" style="font-size:17px" oninput="this.dataset.manual='1'">
+<div style="font-size:13px;color:var(--muted);margin:-4px 0 14px;line-height:1.4">Nombre de pila + primer apellido. La app lo pone sola; si no acierta, corrígelo aquí. Sale en la tarjeta de bienvenida y en las demás tarjetas para compartir.</div>
 <button class="m-primary" onclick="guardarNombre('${esc(m.id)}')">Guardar</button>`;
 }
+// v46.85: mientras se escribe el nombre, el nombre corto se recalcula solo (salvo que se haya corregido a mano)
+function ncAuto(){ const c=document.getElementById("nc-in"), n=document.getElementById("nm-in"); if(c&&n&&c.dataset.manual!=="1")c.value=nombreCortoAuto(nombreBonito(n.value)); }
 function guardarNombre(mid){
   const m=DATA.members.find(x=>x.id===mid); if(!m)return;
   const n=nombreBonito((document.getElementById("nm-in")||{}).value); if(!n){toast("Escribe el nombre");return;}
-  if(n===m.name){closeModal();return;}
+  // v46.85: nombre corto: solo se guarda si es distinto del que pone la app sola
+  const ncIn=nombreBonito((document.getElementById("nc-in")||{}).value), nc=ncIn&&ncIn!==nombreCortoAuto(n)?ncIn:"";
+  if(n===m.name&&nc===(m.nombreCorto||"")){closeModal();return;}
   const otro=DATA.members.find(x=>x.id!==mid&&_normNombre(x.name)===_normNombre(n)); if(otro){toast("⚠️ Ya hay otra persona con ese nombre: "+otro.name,4000);return;}
-  UNDO_SNAPSHOT=JSON.stringify(DATA); _renombrar(m,n); MODAL=null; save(); render(); _avisoDeshacer("Nombre cambiado: "+n);
+  UNDO_SNAPSHOT=JSON.stringify(DATA); const cambia=n!==m.name; if(cambia)_renombrar(m,n);
+  if(nc)m.nombreCorto=nc; else delete m.nombreCorto;
+  MODAL=null; save(); render(); _avisoDeshacer(cambia?"Nombre cambiado: "+n:"Nombre corto: "+nombreCorto(m));
 }
 function corregirNombres(){
   const l=_nombresMal(); if(!l.length)return;
@@ -549,7 +558,7 @@ function pausaResumenHTML(m,ancho,sinNombre){
   const fila=(ic,l,v)=>`<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:6px 0;border-bottom:1px dashed #E6E1D6;font-size:14px"><span>${ic} ${l}</span><b style="white-space:nowrap">${v}</b></div>`;
   return `<div style="${ancho?"width:"+ancho+"px;":""}background:#fff;border-radius:14px;overflow:hidden;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#1f2a24;border:1px solid #E3DED3">
     <div style="background:#1B4332;color:#fff;padding:14px 15px"><div style="font-size:18px;font-weight:800">⏸ Tu pausa de aportes</div>
-      ${sinNombre?"":`<div style="font-size:12.5px;opacity:.85;margin-top:2px">${escH(m.name)} · Nuevos Horizontes</div>`}</div>
+      ${sinNombre?"":`<div style="font-size:12.5px;opacity:.85;margin-top:2px">${escH(nombreCorto(m))} · Nuevos Horizontes</div>`}</div>
     <div style="padding:12px 14px;border-bottom:1px solid #EEE9DF">
       ${fila("⏸","Sin aportar",p.meses===1?_txtIdx(p.desde):`${_mesSolo(p.desde).slice(0,3)} ${Math.floor(p.desde/12)} – ${_mesSolo(p.desde+p.meses-1).slice(0,3)} ${Math.floor((p.desde+p.meses-1)/12)}`)}
       ${p.ayudaImp>0?fila("🤝","Tu ayuda",`pagas ${e(p.ayudaImp)} en ${_txtIdx(p.desde)}`):""}
@@ -688,7 +697,8 @@ function _tbDatos(m,sexo){
   const ref=m.referidoPor?DATA.members.find(x=>x.id===m.referidoPor):null;
   // v45.86: «Ya somos N miembros»: asociados sin salida + terceros con alguna ayuda activa (los que tienen app)
   const n=DATA.members.filter(x=>x.type==="asociado"&&!x.baja).length+DATA.members.filter(x=>x.type==="tercero"&&(x.loans||[]).length&&!(x.baja&&x.baja.pagada)).length;
-  return {f:sexo==="f",nombre:String(m.name||"").trim(),ref:ref?ref.name:"",bono:ref?REGLAS.BONO_REFERIDO:0,
+  return {f:sexo==="f",nombre:nombreCorto(m),ref:ref?nombreCorto(ref):"", // v46.85: nombre corto (nombre + primer apellido)
+   bono:ref?REGLAS.BONO_REFERIDO:0,
     desde:m.joinMonth?MONTHS_FULL[MONTHS.indexOf(m.joinMonth)]+" "+m.joinYear:"",n};
 }
 function _tbLineas(ctx,txt,max){ const ws=String(txt).split(/\s+/), out=[]; let l="";
@@ -710,8 +720,9 @@ function tarjetaBienvenidaCanvas(m,sexo){
   txt("★   ★   ★",368,"60px "+SANS,"#E9C46A");
   txt(d.f?"¡BIENVENIDA!":"¡BIENVENIDO!",446,"900 58px "+SANS,"#FFFFFF",2);
   const ps=d.nombre.toUpperCase().split(/\s+/), lin=[ps[0],ps.slice(1).join(" ")].filter(Boolean); let tam=150;
-  const cabe=t=>{ x.font="900 "+t+"px "+SANS; return lin.every(l=>x.measureText(l).width<=880); };
-  while(tam>70&&!cabe(tam))tam-=4;
+  // v46.85: la letra baja solo si no cabe, sin tope abajo, para que el nombre nunca se salga del marco (antes paraba en 70 px)
+  const cabe=t=>{ x.font="900 "+t+"px "+SANS; ls(-1); const ok=lin.every(l=>x.measureText(l).width<=860); ls(0); return ok; };
+  while(tam>20&&!cabe(tam))tam-=2;
   let y=486+tam*0.85; lin.forEach((l,i)=>{ txt(l,y,"900 "+tam+"px "+SANS,"#E9C46A",-1); if(i<lin.length-1)y+=tam*0.95; });
   y+=80;
   const et=d.f?"NUEVA ASOCIADA":"NUEVO ASOCIADO"; x.font="900 38px "+SANS; ls(4); const we=x.measureText(et).width; ls(0);
@@ -721,9 +732,12 @@ function tarjetaBienvenidaCanvas(m,sexo){
   const caja=(bx,by,bw,bh,l,v,sub)=>{ rr(bx,by,bw,bh,26); x.fillStyle="rgba(255,255,255,.1)"; x.fill(); x.lineWidth=2; x.strokeStyle="rgba(233,196,106,.45)"; x.stroke();
     x.textAlign="center"; let fl=34; x.font="800 "+fl+"px "+SANS; while(fl>28&&x.measureText(l).width>bw-24){ fl-=1; x.font="800 "+fl+"px "+SANS; } // v45.86: etiquetas más grandes (antes 26) y en blanco
     x.fillStyle="#FFFFFF"; x.fillText(l,bx+bw/2,by+46);
-    x.font="900 44px "+SANS; const vl=_tbLineas(x,v,bw-30).slice(0,2); x.fillStyle="#FFFFFF";
-    const y0=by+(sub?92:(vl.length===1?108:96)); vl.forEach((t,k)=>x.fillText(t,bx+bw/2,y0+k*46));
-    if(sub){ x.font="700 28px "+SANS; x.fillStyle="#E9C46A"; x.fillText(sub,bx+bw/2,y0+(vl.length-1)*46+40); } };
+    // v46.85: el dato (p. ej. el nombre de quien invitó) baja de tamaño si no cabe en 2 líneas dentro del cuadro
+    // (primero en 1 línea, de 44 a 34 px; si no, en 2 líneas centradas dentro del cuadro, de 34 px hacia abajo)
+    let fv=44, vl; const ajusta=n=>{ x.font="900 "+fv+"px "+SANS; vl=_tbLineas(x,v,bw-30); return vl.length<=n&&vl.every(t=>x.measureText(t).width<=bw-30); };
+    while(fv>34&&!ajusta(1))fv-=2; if(!ajusta(1)){ fv=34; while(fv>20&&!ajusta(2))fv-=2; } vl=vl.slice(0,2); const lh=Math.round(fv*1.05); x.fillStyle="#FFFFFF";
+    const y0=sub?by+92:vl.length===1?by+108:by+58+Math.round((bh-68-2*lh)/2+fv*0.85); vl.forEach((t,k)=>x.fillText(t,bx+bw/2,y0+k*lh));
+    if(sub){ x.font="700 28px "+SANS; x.fillStyle="#E9C46A"; x.fillText(sub,bx+bw/2,y0+(vl.length-1)*lh+40); } };
   const g=18, X0=W/2-440, bh=140, refN=d.ref?d.ref.split(" ")[0]:"";
   if(d.ref){ const w2=(880-g)/2;
     caja(X0,y,w2,bh,"🤝 "+(d.f?"LA HA INVITADO":"LO HA INVITADO"),d.ref);
@@ -823,7 +837,7 @@ function _fichaResumenHTMLbase(m){
   // Cabecera — nombre más grande
   h+=`<div class="card-head">
     <div>
-      <div class="card-name" style="font-size:21px">${escH(m.name)}</div>
+      <div class="card-name" style="font-size:21px">${escH(window.NH_ES_APP_ASOCIADOS?nombreCorto(m):m.name)}</div>
       ${m.joinMonth?`<div class="member-info" style="font-size:13.5px"><span>📅 Miembro desde ${MF[MS.indexOf(m.joinMonth)]} ${m.joinYear}</span></div>`:`<div style="font-size:13.5px;color:var(--muted);margin-top:2px">${isTerc?"🤝 Tercero · Ref: "+escH(avalistaNombre(m)||"—"):""}</div>`}
     </div>
   </div>`;
@@ -1316,7 +1330,7 @@ function _fichaHTMLbase(m,readonly=false){
       claves.forEach(k=>{
         const [yy,mm]=k.split("-"); const mesNom=MF[parseInt(mm)-1]+" "+yy;
         if(refMap[k]&&refMap[k].n>0)
-          h+=`<div class="ft-row"><span class="ft-lbl">🎁 Bono referido · ${mesNom} (${refMap[k].n})${refMap[k].nombres?" — "+escH(refMap[k].nombres):""}</span><span class="ft-val" style="color:#A63A20">− ${refMap[k].n*10} €</span></div>`;
+          h+=`<div class="ft-row"><span class="ft-lbl">🎁 Bono referido · ${mesNom} (${refMap[k].n})${refMap[k].nombres?" — "+escH(window.NH_ES_APP_ASOCIADOS?nombresCortosTxt(refMap[k].nombres):refMap[k].nombres):""}</span><span class="ft-val" style="color:#A63A20">− ${refMap[k].n*10} €</span></div>`;
       });
       h+=`</div>`;
     }

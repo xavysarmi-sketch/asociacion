@@ -1058,7 +1058,7 @@ function cardHTML(m,isT,tappable){
   const esFundador=(m.type==="asociado"&&m.joinMonth==="Ago"&&m.joinYear===2025);
   let h=`<div id="card-capture-${m.id}" style="background:#F5F0EB;padding:4px 0 8px">`;
   const tapAttr=tappable?` onclick="openFicha('${esc(m.id)}')" style="cursor:pointer${esFundador?';border-left:3px solid #C9A227':''}"`:(esFundador?' style="border-left:3px solid #C9A227"':"");
-  h+=`<div class="card ${isT?"terc":""}"${tapAttr}><div class="card-head" style="display:block"><div class="card-name" style="font-size:23px">${escH(m.name)}</div>${esFundador?`<span style="display:inline-block;margin-top:4px;font-size:11px;font-weight:700;color:#9A7B1A;background:#FBF3DC;border:1px solid #EAD9A0;border-radius:20px;padding:2px 10px;letter-spacing:.3px">⭐ Fundador</span>`:""}${avalistaNombre(m)?`<div class="card-ref">Referido por ${escH(avalistaNombre(m))}</div>`:""}`;
+  h+=`<div class="card ${isT?"terc":""}"${tapAttr}><div class="card-head" style="display:block"><div class="card-name" style="font-size:23px">${escH(window.NH_ES_APP_ASOCIADOS?nombreCorto(m):m.name)}</div>${esFundador?`<span style="display:inline-block;margin-top:4px;font-size:11px;font-weight:700;color:#9A7B1A;background:#FBF3DC;border:1px solid #EAD9A0;border-radius:20px;padding:2px 10px;letter-spacing:.3px">⭐ Fundador</span>`:""}${avalistaNombre(m)?`<div class="card-ref">Referido por ${escH(avalistaNombre(m))}</div>`:""}`;
   if(m.joinMonth){
     const lv=memberLevel(m);
     const months=memberMonths(m);

@@ -168,7 +168,7 @@ function _nhaToca(m){
 }
 function nhaGrupo(m){ return (DATA.gruposCierre||[]).find(g=>g&&g.principalId===m.id)||null; }
 function nhaPrimerNombre(m){ return escH(String(m.name||"").trim().split(/\s+/)[0]||""); }
-function nhaIniciales(m){ return escH(String(m.name||"").trim().split(/\s+/).slice(0,2).map(w=>w[0]||"").join("").toUpperCase()); }
+function nhaIniciales(m){ return escH(String(nombreCorto(m)||"").trim().split(/\s+/).slice(0,2).map(w=>w[0]||"").join("").toUpperCase()); } // v46.85: del nombre corto
 function nhaIr(p){ if(p!==NHA.pant&&NHA.pant!=="simular")NHA.prev=NHA.pant; NHA.pant=p; MODAL=null; render(); window.scrollTo(0,0); }
 // v45.59: «‹ Atrás» arriba en cualquier pantalla que no sea Inicio (vuelve a la anterior o a Inicio)
 function nhaAtras(){ if(NHA.pant==="permanencia"&&NHA.mpVista){ nhaMpVer(null); return; } // v46.83: de Ampliar/Pausar/Terminar, a Mi permanencia
@@ -589,7 +589,7 @@ function nhaImportanteHTML(m,g){
   });
   // v46.18: bono por referido (lo apunta el administrador al dar de alta a la persona que trajo)
   if(NHA_PRUEBA_INV){ const r=(DATA.referidos&&DATA.referidos[m.id])||{}, kRep=getMesKey(DATA.reportMonth,DATA.reportYear);
-    Object.keys(r).sort().forEach(k=>{ if(k<kRep)return; const v=r[k]||{}, ns=String(v.nombres||"").split(",").map(x=>x.trim()).filter(Boolean), n=v.n||ns.length||1;
+    Object.keys(r).sort().forEach(k=>{ if(k<kRep)return; const v=r[k]||{}, ns=nombresCortosTxt(v.nombres).split(",").map(x=>x.trim()).filter(Boolean), n=v.n||ns.length||1; /* v46.85: nombres cortos */
       const mes=MONTHS_FULL[parseInt(k.slice(5))-1].toLowerCase()+" "+k.slice(0,4), y=a=>a.length<2?a.join(""):a.slice(0,-1).join(", ")+" y "+a[a.length-1];
       items.push([_icSVG("gift"),`${escH(y(ns))} ${ns.length>1?"se han dado":"se ha dado"} de alta gracias a ti`,k===kRep?`Tu bono de ${fmtEur(REGLAS.BONO_REFERIDO*n)} € ya está en «Lo que te toca» de este mes.`:`Recibirás tu bono de ${fmtEur(REGLAS.BONO_REFERIDO*n)} € en el aporte de ${mes}.`,"inicio"]); }); }
   const pe=nhaPeticionLocal();
@@ -675,7 +675,7 @@ function nhaGrupoHTML(m,g){
       if(lin.length>1)lin.push(`<div class="nha-gl2 nha-gt"><span>Total</span><b>${fmtEur(t.pendiente)}&nbsp;€</b></div>`);
     }
     const der=t.alDia?`<span class="nha-gtag">${t.total>0?`Pagó ${fmtEur(t.total)}&nbsp;€`:"Al día"}</span>`:marca!=null?`<span class="nha-gtag">Te dio ${fmtEur(marca)}&nbsp;€</span>`:"";
-    let f=`<div class="nha-gf ${cls}">${circ}<div class="nha-gb"><div class="nha-gtop"><button class="nha-gnom" ${abrir}>${escH(x.name)}${x.id===m.id?" (tú)":""}</button>${der}</div>${lin.join("")}</div><button class="nha-gfl" ${abrir} aria-label="Ver detalle"><span class="nha-item-fl" style="transform:rotate(${ab?90:0}deg)">›</span></button></div>`;
+    let f=`<div class="nha-gf ${cls}">${circ}<div class="nha-gb"><div class="nha-gtop"><button class="nha-gnom" ${abrir}>${escH(nombreCorto(x))}${x.id===m.id?" (tú)":""}</button>${der}</div>${lin.join("")}</div><button class="nha-gfl" ${abrir} aria-label="Ver detalle"><span class="nha-item-fl" style="transform:rotate(${ab?90:0}deg)">›</span></button></div>`;
     if(NHA.ctlPreg===x.id)f+=nhaCtlPreguntaHTML(x,t);
     if(ab)f+=`<div class="nha-gdet">${fichaResumenHTML(x)}${t.alDia?"":`<button class="nha-btn nha-wa" onclick="nhaCtlWaPersona('${esc(x.id)}')">💬 Enviar a ${nhaPrimerNombre(x)} lo que le queda</button>`}<button class="nha-gdet-cerrar" onclick="nhaGFila('${esc(x.id)}')">Cerrar ✕</button></div>`;
     (t.alDia||marca!=null?listos:falta).push(f); });
@@ -743,7 +743,7 @@ function nhaCtlWaAdmin(){
   const m=NHA.m, g=nhaGrupo(m); if(!g)return; const rm=DATA.reportMonth, ry=DATA.reportYear, ctl=nhaCtlLeer();
   const ms=[g.principalId,...(g.miembros||[])].map(id=>DATA.members.find(x=>x.id===id)).filter(Boolean).filter(activoEnReporte);
   const pag=[], fal=[]; let tot=0;
-  ms.forEach(x=>{ const t=totalDelMes(x,rm,ry); if(t.alDia)return; if(ctl[x.id]!=null){ pag.push(`• ${x.name}: ${fmtEur(ctl[x.id])} €`); tot+=ctl[x.id]; } else fal.push(`• ${x.name}: ${fmtEur(t.pendiente)} €`); });
+  ms.forEach(x=>{ const t=totalDelMes(x,rm,ry); if(t.alDia)return; if(ctl[x.id]!=null){ pag.push(`• ${nombreCorto(x)}: ${fmtEur(ctl[x.id])} €`); tot+=ctl[x.id]; } else fal.push(`• ${nombreCorto(x)}: ${fmtEur(t.pendiente)} €`); });
   const L=[`Grupo de ${String(m.name||"").trim().split(/\s+/)[0]} · ${_nhaMesTxt()}`];
   if(pag.length)L.push("","Me han pagado:",...pag,`Total recogido: ${fmtEur(_r2(tot))} €`); else L.push("","Todavía no me ha pagado nadie.");
   if(fal.length)L.push("","Faltan:",...fal);
