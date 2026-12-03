@@ -1717,3 +1717,6 @@ i.cgp-dot.ok::after{content:none}
 .cgc2-plegada .cgc2-chip{margin-left:auto}
 .cgc2-plegada .mg-acc-fl,button.cgc2-tit .mg-acc-fl{flex:none}
 button.cgc2-tit{width:100%;display:flex;align-items:flex-start;gap:8px;padding:0;border:none;background:none;text-align:left;cursor:pointer;font-family:inherit}
+/* v46.86: «✕ Cerrar» fijo arriba en las ventanas desde las que se comparte (siempre a la vista) */
+.modal-cerrar-fila{position:sticky;top:-24px;z-index:3;display:flex;justify-content:flex-end;margin:-14px -6px 6px;padding:6px 0;background:#fff}
+.modal-cerrar{min-height:40px;padding:8px 14px;border-radius:12px;border:1.5px solid #1B4332;background:#fff;color:#1B4332;font-size:15px;font-weight:800;cursor:pointer}

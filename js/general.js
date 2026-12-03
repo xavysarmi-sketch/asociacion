@@ -168,6 +168,31 @@ function openPreview(mid){previewMiembro(mid);}
 function setReportMonth(val){DATA.reportMonth=val;save();}
 function setReportYear(val){DATA.reportYear=parseInt(val);save();}
 function openModal(type,extra){MODAL={type,...extra};render();}
+// ══ v46.86 · AL VOLVER DE COMPARTIR (iPhone) ═══════════════════════════════════════════════════════
+// Fallo real (Ángel, 03/12/2026, v46.85): tras compartir la tarjeta de bienvenida por WhatsApp, al volver la app quedaba
+// congelada. La ventana seguía abierta encima de todo (capa oscura a pantalla completa) y el iPhone la dejaba sin poder
+// moverse, con «Ahora no» fuera de la vista; en la app instalada, además, navigator.share a veces no responde nunca.
+// Arreglo: al compartir se anota (nhSaleACompartir, lo llama arranque.js) y al volver —acabe bien, se cancele o el iPhone no
+// conteste— se quitan las capas que hayan quedado, se cierra la ventana desde la que se compartió y se vuelve a pintar.
+// Al volver de un enlace de WhatsApp (wa.me) solo se limpia y se vuelve a pintar, sin cerrar la ventana.
+let _NH_FUERA=null; // {ts, modal, cerrar, oculta} mientras la app está en la hoja de compartir o en WhatsApp
+const _NH_MODAL_COMPARTIR=new Set(["bienvenida","ayuda_ok","salida_ok","salida_opciones","pausa_ok","sim","app_tarjeta"]);
+function nhSaleACompartir(cerrar){ _NH_FUERA={ts:Date.now(),modal:MODAL?MODAL.type:null,cerrar:cerrar!==false,oculta:false}; }
+function _nhLimpiarCapas(){
+  BUSY=false;
+  document.querySelectorAll(".modal-bg.nh-sale,iframe.html2canvas-container").forEach(e=>{ try{ e.remove(); }catch(x){} });
+  document.querySelectorAll("body > div").forEach(d=>{ if(d.id!=="app"&&/-9999px/.test(d.style.left||"")){ try{ d.remove(); }catch(x){} } }); // copias para hacer la imagen
+  [document.body,document.documentElement].forEach(e=>{ if(!e)return; e.style.overflow=""; e.style.position=""; e.style.top=""; e.style.pointerEvents=""; e.style.touchAction=""; });
+}
+function nhVueltaDeCompartir(){
+  if(!_NH_FUERA)return; const f=_NH_FUERA; _NH_FUERA=null;
+  try{ _nhLimpiarCapas(); }catch(e){}
+  if(f.cerrar&&MODAL&&MODAL.type===f.modal&&_NH_MODAL_COMPARTIR.has(MODAL.type)){ if(MODAL.type==="sim"&&typeof _simDejar==="function")_simDejar(); else closeModal(); }
+  else render();
+}
+// Botón «✕ Cerrar» fijo arriba en las ventanas desde las que se comparte: siempre a la vista, aunque la ventana sea larga
+// (el simulador no: ya tiene «← Volver» arriba)
+function _nhCerrarFijoHTML(){ return MODAL&&MODAL.type!=="sim"&&_NH_MODAL_COMPARTIR.has(MODAL.type)?`<div class="modal-cerrar-fila"><button type="button" class="modal-cerrar" onclick="closeModal()">✕ Cerrar</button></div>`:""; }
 function closeModal(){MODAL=null;if(typeof ALTA_VUELVE_DEC!=="undefined")ALTA_VUELVE_DEC=null;if(typeof ALTA_VUELTA_ANTES!=="undefined"){ALTA_VUELTA_ANTES=null;ALTA_ANTES_ARM=null;}render();} // v46.84: la aprobación de la vuelta (SA-8) tampoco // v46.73: la decisión del alta (SA-8) no sobrevive al cerrar
 
 // FIX IPHONE: shareImg también carga html2canvas lazy
@@ -960,7 +985,7 @@ function _renderPantalla(){
 
   if(MODAL){
     const dismissable=MODAL.type!=="wa_queue"&&MODAL.type!=="sync_conflict";
-    h+=`<div class="modal-bg" ${dismissable?`onclick="closeModal()"`:""} ><div class="modal-sheet" onclick="event.stopPropagation()"><div class="modal-handle"></div>`;
+    h+=`<div class="modal-bg" ${dismissable?`onclick="closeModal()"`:""} ><div class="modal-sheet" onclick="event.stopPropagation()"><div class="modal-handle"></div>${_nhCerrarFijoHTML()}`; // v46.86: «✕ Cerrar» fijo
     if(MODAL.type==="member")h+=memberFormHTML();
     if(MODAL.type==="loan")h+=loanFormHTML();
     if(MODAL.type==="cierreloan")h+=cierreLoanFormHTML();

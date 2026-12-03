@@ -161,6 +161,18 @@ if(!window.NH_APP_ASOCIADOS){
   document.addEventListener("visibilitychange",()=>{ if(document.hidden)_usoCerrarYSubir(); });
   // v46.68: el gesto o botón «atrás» del iPhone cierra el simulador y deja donde estabas (simAtrasNavegador, js/ayudas.js)
   window.addEventListener("popstate",()=>{ if(typeof simAtrasNavegador==="function")simAtrasNavegador(); });
+  // v46.86: al volver de compartir (hoja de compartir del iPhone) o de WhatsApp, la página queda normal (nhVueltaDeCompartir, js/general.js)
+  try{
+    if(navigator.share){ const _shOrig=navigator.share.bind(navigator);
+      Object.defineProperty(navigator,"share",{configurable:true,writable:true,value:function(d){ nhSaleACompartir(true); let p;
+        try{ p=_shOrig(d); }catch(e){ setTimeout(nhVueltaDeCompartir,0); throw e; }
+        Promise.resolve(p).then(()=>setTimeout(nhVueltaDeCompartir,60),()=>setTimeout(nhVueltaDeCompartir,60)); return p; }}); }
+    const _woOrig=window.open;
+    window.open=function(u){ if(/wa\.me|whatsapp/i.test(String(u||"")))nhSaleACompartir(false); return _woOrig.apply(window,arguments); };
+    const _nhVuelve=()=>{ if(document.visibilityState==="visible"&&_NH_FUERA&&_NH_FUERA.oculta)setTimeout(nhVueltaDeCompartir,300); };
+    document.addEventListener("visibilitychange",()=>{ if(document.hidden){ if(_NH_FUERA)_NH_FUERA.oculta=true; } else _nhVuelve(); });
+    window.addEventListener("pageshow",_nhVuelve); window.addEventListener("focus",_nhVuelve);
+  }catch(e){}
 }
 
 
