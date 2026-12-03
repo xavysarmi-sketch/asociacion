@@ -197,6 +197,18 @@ Estaban dentro de notas de versión (ahora en `docs/HISTORIAL.md`); comprobadas 
   cifra de `js/maestro.js` (REGLAS) que escribirla a mano, y comprobar que se lee el dato que toca (en la v46.75, «Invitar a
   alguien» leía el límite sin aprobación, 1.000 €, en vez del máximo). El revisor (v2.8, bloque 13 «Textos para asociados»)
   genera esos textos cada noche y comprueba sus cifras contra `js/maestro.js`.
+- **Reglas de Firebase: las publica Claude desde el Chrome de Ángel** (decisión permanente de Ángel, 03/12/2026; excepción a
+  «NH: no toques Firebase/Firestore»). Con Claude in Chrome, en la consola de Firebase con la sesión que Ángel ya tiene iniciada,
+  como el 25/11 (v46.64), y en el mismo paso que la app. Condiciones:
+  (1) solo reglas ya probadas en el emulador (`NH Oficial\pruebas_app\reglas_firebase\probar_reglas_*.js`, 0 mal) y con el OK de
+  Ángel para esa versión;
+  (2) orden: primero, copia de las reglas vigentes en
+  `NH Oficial\respaldos\firestore_reglas_PRODUCCION_<fecha>_antes-de-v<versión>.rules`; después, las reglas; y por último, la app;
+  (3) antes de pegar, comprobar en la consola qué versión hay publicada (2.ª línea) y que coincide con la copia; después,
+  comprobar que ya sale la nueva;
+  (4) solo las reglas: nunca leer ni cambiar datos reales de Firestore;
+  (5) nunca usar la llave de `NH Oficial\credenciales` ni ninguna contraseña; si la consola pide iniciar sesión, lo hace Ángel.
+  Para volver atrás: pegar la copia de `respaldos\` y pulsar Publicar.
 
 ## Terminología obligatoria (textos visibles y documentos)
 - Usar: asociados, aportes, ayudas, retorno, permanencia, devoluciones/cuotas, aval.
