@@ -133,11 +133,25 @@ function _cgAbrirWA(t,tel){
 }
 // v46.7 (Ángel 07/11/2026): antes de enviar, ver el mensaje y poder mandarlo a otro chat (el suyo) para comprobarlo
 function cgEnvioAbrir(gid,tipo){ openModal('cg_envio',{gid,tipo}); }
-function _cgEnvioTexto(){ return MODAL.tipo==="plan"?_cgPlanTexto(MODAL.gid):_cgCuentaTexto(MODAL.gid); }
-function _waVista(t){ return escH(t).replace(/`([^`]*)`/g,'<span style="font-family:ui-monospace,Menlo,Consolas,monospace;white-space:pre">$1</span>').replace(/\*([^*\n]+)\*/g,"<b>$1</b>").replace(/\n/g,"<br>"); }
+function _waVista(t){
+  return String(t).split(/(```[\s\S]*?```|`[^`\n]+`)/g).map((parte,i)=>{
+    if(i%2===0)return escH(parte).replace(/\*([^*\n]+)\*/g,"<b>$1</b>").replace(/\n/g,"<br>");
+    const marca=parte.startsWith("```")?3:1;
+    const texto=parte.slice(marca,-marca).replace(/^\n|\n$/g,"");
+    return '<span style="font-family:ui-monospace,Menlo,Consolas,monospace;white-space:pre">'+escH(texto)+'</span>';
+  }).join("");
+}
 function cgEnvioModalHTML(){
   const g=gruposCierre().find(x=>x.id===MODAL.gid), p=g&&DATA.members.find(m=>m.id===g.principalId); if(!p)return "";
-  const nom=p.name.split(" ")[0], t=_cgEnvioTexto(), tel=_telWA(p.phone);
+  if(MODAL.tipo!=="plan"){
+    const recibo=_cgReciboImagen(g,p);
+    return `<div class="modal-title">Cuenta de ${escH(p.name.split(" ")[0])}</div>
+      <img src="${recibo.url}" alt="Recibo de la cuenta de ${escH(p.name)}" style="display:block;width:100%;height:auto;border-radius:10px">
+      <button class="m-primary" style="margin-top:12px;background:#15803D" onclick="cgEnvioEnviar('resp')">Compartir imagen por WhatsApp</button>
+      <button class="m-sec" style="margin-top:8px" onclick="cgEnvioEnviar('descargar')">Descargar imagen</button>
+      <button class="m-sec" style="margin-top:8px" onclick="closeModal()">Cancelar</button>`;
+  }
+  const nom=p.name.split(" ")[0], t=_cgPlanTexto(g.id), tel=_telWA(p.phone);
   return `<div class="modal-title">💬 ${MODAL.tipo==="plan"?"Propuesta para":"Cuenta de"} ${escH(nom)}</div>
     <div style="font-size:13px;color:var(--muted);margin-bottom:8px">Así le llegará:</div>
     <div style="background:#DCF8C6;border-radius:10px;padding:10px 12px;font-size:14px;line-height:1.45;color:#111;margin-bottom:12px;overflow-x:auto">${_waVista(t)}</div>
@@ -148,14 +162,44 @@ function cgEnvioModalHTML(){
 }
 function cgEnvioEnviar(modo){
   const g=gruposCierre().find(x=>x.id===MODAL.gid), p=g&&DATA.members.find(m=>m.id===g.principalId); if(!p)return;
-  const t=_cgEnvioTexto();
+  if(MODAL.tipo!=="plan"){
+    if(modo==="descargar"){ _cgDescargarRecibo(_cgReciboImagen(g,p)); return; }
+    const modal=MODAL;
+    cgEnviarCuenta(g.id).then(ok=>{ if(ok&&MODAL===modal)closeModal(); });
+    return;
+  }
+  const t=_cgPlanTexto(g.id);
   if(modo==="copiar"){ if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(()=>toast("📋 Texto copiado ✓")).catch(()=>toast("No se pudo copiar")); else toast("No se pudo copiar"); return; }
   if(modo==="otro")window.open("https://wa.me/?text="+encodeURIComponent(t),"_blank"); // WhatsApp deja elegir cualquier chat
   else _cgAbrirWA(t,_telWA(p.phone)); // v46.8: la propuesta también va directa a su chat si hay teléfono
   closeModal();
 }
-// v45.15: enviar el estado real de la cuenta del grupo por WhatsApp
-function cgEnviarCuenta(gid){ const g=gruposCierre().find(x=>x.id===gid), p=g&&DATA.members.find(m=>m.id===g.principalId); const t=_cgCuentaTexto(gid); if(t)_cgAbrirWA(t,p?_telWA(p.phone):null); }
+function _cgDescargarRecibo(recibo){
+  const enlace=document.createElement("a");
+  enlace.href=recibo.url;
+  enlace.download=recibo.archivo;
+  enlace.click();
+  toast("Imagen descargada",3500);
+}
+async function cgEnviarCuenta(gid){
+  const g=gruposCierre().find(x=>x.id===gid), p=g&&DATA.members.find(m=>m.id===g.principalId);
+  if(!p)return false;
+  const recibo=_cgReciboImagen(g,p);
+  const bytes=Uint8Array.from(atob(recibo.url.split(",")[1]),c=>c.charCodeAt(0));
+  const file=new File([bytes],recibo.archivo,{type:"image/png"});
+  if(navigator.share&&navigator.canShare?.({files:[file]})){
+    try{
+      await navigator.share({files:[file]});
+      return true;
+    }catch(error){
+      if(error.name==="AbortError")return false;
+    }
+  }
+  _cgDescargarRecibo(recibo);
+  window.open("https://wa.me/"+(_telWA(p.phone)||""),"_blank");
+  toast("Adjunta la imagen descargada en el chat de WhatsApp",5000);
+  return true;
+}
 // v46.87 (Ángel 03/12/2026): UNA SOLA CUENTA PARA EL MENSAJE Y LA TARJETA. _cgCuentaLineas da las líneas en orden (signo, cifra y textos);
 // el mensaje de WhatsApp (_cgCuentaTexto) y la tarjeta (cuentaGrupoHTML) solo las pintan, así nunca dicen cosas distintas. Orden:
 // + pendientes de meses anteriores (y lo pasado a mano) · + grupo del mes · = Total (solo si hubo pendiente) · − lo que pagó o le pagaron
@@ -164,40 +208,39 @@ function cgEnviarCuenta(gid){ const g=gruposCierre().find(x=>x.id===gid), p=g&&D
 // llevaba el pendiente de noviembre (223 €) porque la ayuda de Carolina ya lo cubría, y «+1.314 − 500 = 1.037» no cuadraba.
 // v46.88: el nombre corto de quien sale en la cuenta (por su id; si la ficha no tiene a esa persona, el nombre corto de su nombre guardado)
 function _cgNomC(mid,nombre){ const m=mid!=null&&(DATA.members||[]).find(z=>String(z.id)===String(mid)); return m?nombreCorto(m):nombreCortoAuto(String(nombre||"")); }
-const CG_WA_ANCHO=25; // letras por línea del bloque de WhatsApp que caben en un móvil de 320 px (medido en una simulación); si la línea no cabe, va el texto corto (waC)
 function _cgCuentaLineas(g,idx){
   const c=_cgCascada(g,idx), p=DATA.members.find(m=>m.id===g.principalId), nom=p?p.name.split(" ")[0]:"";
-  const mesL=i=>MONTHS_FULL[((i%12)+12)%12].toLowerCase(), mesC=i=>{ const t=mesL(i); return t.length>5?t.slice(0,3)+".":t; };
-  const mesDe=k=>{ const i=k?_idxDeKey(k):NaN; return isNaN(i)?null:i; }, pn=n=>String(n||"").split(" ")[0], falta=c.falta;
+  const mesL=i=>MONTHS_FULL[((i%12)+12)%12].toLowerCase();
+  const mesDe=k=>{ const i=k?_idxDeKey(k):NaN; return isNaN(i)?null:i; }, falta=c.falta;
   const nc=x=>_cgNomC(x.mid,x.nombre); // v46.88 (Ángel 03/12/2026): nombre corto, para no confundir a dos personas con el mismo nombre
   const L=[], mas=[], add=(o)=>{ L.push(o); return o; };
   _cgLineasAntes(c.inicio).forEach(x=>{ const ac=x.tipo==="acordado";
-    add({k:ac?"acordado":"antes",s:"+",v:x.v,wa:ac?"Pendiente anterior acordado":"Pendiente de "+mesL(x.mes),waC:ac?"Acordado antes":"Pendiente "+mesC(x.mes),
+    add({k:ac?"acordado":"antes",s:"+",v:x.v,wa:ac?"Pendiente anterior acordado":"Pendiente de "+mesL(x.mes),
       card:ac?"Pendiente anterior acordado":"Pendiente de "+mesL(x.mes),sub:x.sub||"",acu:ac&&x.mes===idx}); });
   c.movs.filter(x=>x.tipo==="arrastre").forEach(x=>{ const i=mesDe(x.de), t=i==null?"Pendiente anterior":"Pendiente de "+mesL(i);
-    add({k:"arrastre",s:"+",v:x.importe,wa:t,waC:i==null?"Pendiente":"Pendiente "+mesC(i),card:t,mov:x}); });
+    add({k:"arrastre",s:"+",v:x.importe,wa:t,card:t,mov:x}); });
   const hayAntes=L.length>0;
-  add({k:"grupo",s:"+",v:c.total,wa:"Grupo de "+mesL(idx),waC:"Grupo de "+mesC(idx),card:"Cuenta del grupo de "+mesL(idx)});
-  if(hayAntes)add({k:"total",s:"=",v:_r2(L.reduce((a,x)=>a+x.v,0)),wa:"Subtotal",waC:"Subtotal",card:"Subtotal",sumaParcial:true});
-  if(c.directo)add({k:"directo",s:"-",v:c.directo,wa:"Me pagaron a mí",waC:"Pagado a mí",card:"Te pagaron a ti",sub:"no pasa por "+nom});
+  add({k:"grupo",s:"+",v:c.total,wa:"Cuenta del grupo de "+mesL(idx),card:"Cuenta del grupo de "+mesL(idx)});
+  if(hayAntes)add({k:"total",s:"=",v:_r2(L.reduce((a,x)=>a+x.v,0)),wa:"Subtotal",card:"Subtotal",sumaParcial:true});
+  if(c.directo)add({k:"directo",s:"-",v:c.directo,wa:"Me pagaron a mí",card:"Te pagaron a ti",sub:"no pasa por "+nom});
   c.movs.forEach(x=>{
-    if(x.tipo==="ayuda")add({k:"ayuda",s:"-",v:x.importe,wa:"Ayuda a "+nc(x),waC:"Ayuda "+nc(x),waL:["Ayuda a",nc(x)],card:"Ayuda a "+nc(x),sub:"la pagó "+nom+" con lo cobrado",jsub:"la pagaste con lo cobrado",mov:x});
-    else if(x.tipo==="salida")add({k:"salida",s:"-",v:x.importe,wa:"Salida de "+nc(x),waC:"Salida "+nc(x),waL:["Salida de",nc(x)],card:"Salida de "+nc(x),sub:"la pagó "+nom+" con lo cobrado",jsub:"la pagaste con lo cobrado",mov:x});
+    if(x.tipo==="ayuda")add({k:"ayuda",s:"-",v:x.importe,wa:"Ayuda a "+nc(x),card:"Ayuda a "+nc(x),sub:"la pagó "+nom+" con lo cobrado",jsub:"la pagaste con lo cobrado",mov:x});
+    else if(x.tipo==="salida")add({k:"salida",s:"-",v:x.importe,wa:"Salida de "+nc(x),card:"Salida de "+nc(x),sub:"la pagó "+nom+" con lo cobrado",jsub:"la pagaste con lo cobrado",mov:x});
   });
-  if(c.sinEntrega)add({k:"sinEntrega",s:"-",v:c.sinEntrega,wa:"Pagados sin entrega anotada",waC:"Ya pagados",card:"Pagados sin entrega anotada",sub:"personas marcadas como pagadas"});
+  if(c.sinEntrega)add({k:"sinEntrega",s:"-",v:c.sinEntrega,wa:"Pagados sin entrega anotada",card:"Pagados sin entrega anotada",sub:"personas marcadas como pagadas"});
   c.movs.forEach(x=>{
-    if(x.tipo==="pago")add({k:"pago",s:"+",v:x.importe,wa:"Te pasé"+(x.fecha?" "+x.fecha:""),waC:"Te pasé",card:"Le has pagado tú",sub:x.fecha||"",mov:x});
-    else if(x.tipo==="pasado"){ const i=mesDe(x.a), t=i==null?"Pasado al mes siguiente":"Pasado a "+mesL(i); add({k:"pasado",s:"-",v:x.importe,wa:t,waC:i==null?"Pasado a otro mes":"Pasado a "+mesC(i),card:t,mov:x,sinX:true}); }
+    if(x.tipo==="pago")add({k:"pago",s:"+",v:x.importe,wa:"Te pasé"+(x.fecha?" "+x.fecha:""),card:"Le has pagado tú",sub:x.fecha||"",mov:x});
+    else if(x.tipo==="pasado"){ const i=mesDe(x.a), t=i==null?"Pasado al mes siguiente":"Pasado a "+mesL(i); add({k:"pasado",s:"-",v:x.importe,wa:t,card:t,mov:x,sinX:true}); }
   });
-  c.movs.filter(x=>x.tipo==="entrega").forEach(x=>{ add({k:"entrega",s:"-",v:x.importe,wa:"Ya entregado"+(x.fecha?" "+x.fecha:""),waC:"Ya entregado",card:"Ya entregado",sub:x.fecha||"",mov:x}); });
+  c.movs.filter(x=>x.tipo==="entrega").forEach(x=>{ add({k:"entrega",s:"-",v:x.importe,wa:"Ya entregado"+(x.fecha?" "+x.fecha:""),card:"Ya entregado",sub:x.fecha||"",mov:x}); });
   const conPagos=c.movs.some(x=>x.tipo==="ayuda"||x.tipo==="salida"), cerrada=_cgCerrada(g);
   const fin={k:"final",s:"=",v:Math.abs(falta),falta,wa:falta>0?"FALTA POR ENTREGAR":falta<0?(conPagos?"LO PONE LA ASOCIACIÓN":"A TU FAVOR"):"CUADRADO",
-    waC:falta>0?"FALTA ENTREGAR":falta<0?(conPagos?"LO PONGO YO":"A TU FAVOR"):"CUADRADO",card:falta>0?"Falta por entregar":falta<0?"le debes a "+nom:cerrada?"no falta nada":"cuenta cuadrada",fin:true};
+    card:falta>0?"Falta por entregar":falta<0?"le debes a "+nom:cerrada?"no falta nada":"cuenta cuadrada",fin:true};
   L.push(fin);
   const td=falta>0?_cgTarde(g,idx):[];
   if(td.length){ const tt=_r2(td.reduce((a,x)=>a+x.v,0));
-    td.forEach(x=>mas.push({k:"tarde",s:"-",v:x.v,wa:"Más tarde: "+nc(x),waC:"Más tarde "+nc(x),waL:["Más tarde:",nc(x)],card:"🕒 Paga más tarde: "+nc(x),sub:x.dia?"día "+x.dia:"",tarde:x}));
-    mas.push({k:"ahora",s:"=",v:Math.max(0,_r2(falta-tt)),wa:"FALTA AHORA",waC:"FALTA AHORA",card:"te da ahora",fin:true}); }
+    td.forEach(x=>mas.push({k:"tarde",s:"-",v:x.v,wa:"Más tarde: "+nc(x),card:"🕒 Paga más tarde: "+nc(x),sub:x.dia?"día "+x.dia:"",tarde:x}));
+    mas.push({k:"ahora",s:"=",v:Math.max(0,_r2(falta-tt)),wa:"FALTA AHORA",card:"te da ahora",fin:true}); }
   return {c,lineas:L,despues:mas,falta,conPagos,nom,todas:L.concat(mas)};
 }
 // v46.88 (Maestro v19.16 · GE-7): la misma línea, contada al responsable en su app (Mi grupo): mismas cifras, orden y signo; solo cambia
@@ -211,33 +254,82 @@ function _cgJefeTxt(L){
   if(L.k==="acordado")return [L.card,""]; // su nota es del coordinador: no se enseña
   return [L.card,L.sub||""];
 }
-// El bloque de ancho fijo de WhatsApp (entre ```): signo, cifra alineada a la derecha, dos espacios y el texto (el corto si no cabe)
-function _cgBloqueWA(todas){
-  const cifra=v=>fmtEur(Math.abs(v))+" €", W=Math.max(...todas.map(x=>cifra(x.v).length));
-  const pre=x=>x.s+" "+cifra(x.v).padStart(W)+"  ", cabe=t=>t.length<=CG_WA_ANCHO;
-  const corto=new Set(todas.filter(x=>!cabe(pre(x)+x.wa)).map(x=>x.k)); // las del mismo tipo, todas igual
-  // v46.88 (Ángel 03/12/2026): con el nombre corto («Ayuda a Carolina Poveda») muchas no caben; si tampoco cabe el texto corto,
-  // el nombre baja a la línea siguiente, alineado con el texto (waL = [texto, nombre]). Las cifras no se mueven.
-  const dos=new Set(todas.filter(x=>x.waL&&corto.has(x.k)&&!cabe(pre(x)+x.waC)).map(x=>x.k));
-  // Si el nombre tampoco cabe en su línea, se reparte por palabras (nunca se recorta: dos Carolinas P. serían iguales);
-  // una palabra que no quepa ni sola va con 2 espacios de sangría.
-  const nomL=(ind,n)=>{ const out=[]; let cur=""; String(n).split(/\s+/).filter(Boolean).forEach(w=>{ const t=cur?cur+" "+w:w;
-      if(cabe(ind+t)){cur=t;return;} if(cur)out.push(ind+cur); cur=w; }); if(cur)out.push(ind+cur);
-    return out.map(l=>cabe(l)?l:"  "+l.trim()); };
-  return todas.flatMap(x=>dos.has(x.k)&&x.waL?[pre(x)+x.waL[0],...nomL(" ".repeat(pre(x).length),x.waL[1])]:[pre(x)+(corto.has(x.k)?x.waC:x.wa)]);
-}
-function _cgCuentaTexto(gid){
-  const g=gruposCierre().find(x=>x.id===gid); if(!g)return "";
-  const p=DATA.members.find(m=>m.id===g.principalId); if(!p)return "";
-  const idx=_idxMes(DATA.reportMonth,DATA.reportYear), C=_cgCuentaLineas(g,idx), movs=C.c.movs, falta=C.falta, e=v=>fmtEur(v)+" €";
-  const nom=p.name.split(" ")[0], mes=MONTHS_FULL[MONTHS.indexOf(DATA.reportMonth)].toLowerCase();
-  const conPago=movs.some(x=>x.tipo==="pago"), conPagos=C.conPagos;
-  const cab=falta<0?`✅ Hecho. Tus cuentas de *${mes}*:`:falta===0&&(conPago||conPagos)?`✅ Cuenta de *${mes}* cerrada:`:`Tus cuentas de *${mes}*:`;
-  const pq=_cgParaQue(movs.filter(x=>x.tipo==="ayuda").map(x=>x.nombre).filter(Boolean),movs.filter(x=>x.tipo==="salida").map(x=>x.nombre).filter(Boolean)); // v46.8
-  let t=`Hola ${nom} 👋\n${cab}\n\n`+"```"+_cgBloqueWA(C.todas).join("\n")+"```\n";
-  t+= falta>0?"":falta<0?(conPagos?`\n💚 *${pq?"Para completar "+pq+" faltan":"Faltan"} ${e(-falta)}: te los paso yo*`:`\n👉 *Me has entregado ${e(-falta)} de más: te los devuelvo*`):`\n✅ *Todo cuadrado. ¡Gracias!*`;
-  t+=`\n\nNuevos Horizontes · Construyendo un nuevo sistema`;
-  return t.replace(/\n{3,}/g,"\n\n");
+// Recibo dibujado con columnas fijas. El mismo archivo se previsualiza y se comparte.
+function _cgReciboImagen(g,p){
+  const idx=_idxMes(DATA.reportMonth,DATA.reportYear), C=_cgCuentaLineas(g,idx);
+  const mes=MONTHS_FULL[MONTHS.indexOf(DATA.reportMonth)].toLowerCase();
+  const ancho=375, relleno=22, cifraX=329, euroX=340, altoLinea=23, escala=3;
+  const canvas=document.createElement("canvas"), ctx=canvas.getContext("2d");
+  const fuente=(px,peso=400)=>peso+" "+px+"px system-ui, sans-serif";
+  const cifra=L=>fmtEur(Math.abs(L.v));
+  const fuenteCifra="700 17px ui-monospace, monospace";
+  ctx.font=fuenteCifra;
+  const anchoCifra=Math.max(52,...C.todas.map(L=>ctx.measureText(cifra(L)).width));
+  const signoX=cifraX-anchoCifra-15, anchoConcepto=signoX-relleno-15;
+  function envolver(texto){
+    const lineas=[];
+    let linea="";
+    for(const palabra of texto.trim().split(/\s+/)){
+      const nueva=linea?linea+" "+palabra:palabra;
+      if(ctx.measureText(nueva).width<=anchoConcepto){ linea=nueva; continue; }
+      if(linea)lineas.push(linea);
+      linea="";
+      for(const caracter of palabra){
+        if(linea&&ctx.measureText(linea+caracter).width>anchoConcepto){ lineas.push(linea); linea=""; }
+        linea+=caracter;
+      }
+    }
+    if(linea)lineas.push(linea);
+    return lineas;
+  }
+  const filas=C.todas.map(L=>{
+    ctx.font=fuente(16,L.fin||L.sumaParcial?700:400);
+    const titulo=L.k==="ayuda"?L.wa.slice("Ayuda a ".length)
+      :L.k==="grupo"?"Grupo de "+mes
+      :L.k==="final"&&L.falta>0?"Por entregar"
+      :L.fin?L.wa.charAt(0)+L.wa.slice(1).toLowerCase():L.wa;
+    return {L,lineas:envolver(titulo),ayuda:L.k==="ayuda"};
+  });
+  const alto=90+relleno+filas.reduce((s,F)=>s+altoLinea*F.lineas.length+(F.ayuda?19:0)+(F.L.fin||F.L.sumaParcial?7:0),0);
+  canvas.width=ancho*escala;
+  canvas.height=alto*escala;
+  ctx.scale(escala,escala);
+  ctx.fillStyle="#D9FDD3";
+  ctx.fillRect(0,0,ancho,alto);
+  ctx.fillStyle="#17221B";
+  ctx.font=fuente(21,750);
+  ctx.fillText("Cuenta de "+mes,relleno,36);
+  ctx.font=fuente(15);
+  ctx.fillText(nombreCorto(p),relleno,61);
+  let y=92;
+  for(const {L,lineas,ayuda} of filas){
+    if(L.fin||L.sumaParcial){
+      ctx.beginPath();
+      ctx.strokeStyle="#9AB59A";
+      ctx.moveTo(relleno,y-17);
+      ctx.lineTo(ancho-relleno,y-17);
+      ctx.stroke();
+      y+=7;
+    }
+    if(ayuda){
+      ctx.font=fuente(14);
+      ctx.fillStyle="#395544";
+      ctx.fillText("Ayuda a",relleno,y);
+      y+=19;
+    }
+    ctx.fillStyle="#17221B";
+    ctx.font=fuente(16,L.fin||L.sumaParcial?700:400);
+    lineas.forEach((linea,i)=>ctx.fillText(linea,relleno,y+i*altoLinea));
+    ctx.textAlign="center";
+    ctx.fillText(L.s==="-"?"−":L.s,signoX,y);
+    ctx.textAlign="right";
+    ctx.font=fuenteCifra;
+    ctx.fillText(cifra(L),cifraX,y);
+    ctx.textAlign="left";
+    ctx.fillText("€",euroX,y);
+    y+=altoLinea*lineas.length;
+  }
+  return {url:canvas.toDataURL("image/png"),archivo:"Cuenta-"+getMesKey(DATA.reportMonth,DATA.reportYear)+".png"};
 }
 // ══ v45.43 · ENVIAR LAS CUENTAS A LOS RESPONSABLES, UNA TRAS OTRA ══════════════════════════════
 // Un botón en Cobros abre esta ventana: WhatsApp se abre con la cuenta del primero; al volver a la
@@ -249,9 +341,10 @@ function _cgColaLista(todos){
     .filter(x=>x.d.items.length&&(todos||(!x.d.cerrada&&!x.d.cuadrada&&x.d.falta>0)));
 }
 function abrirColaCuentas(){ const deben=_cgColaLista(false).length; openModal('cg_cola',{todos:deben===0,hechos:[]}); }
-function cgColaEnviar(gid){
-  cgEnviarCuenta(gid); // primero WhatsApp (en el iPhone tiene que ir dentro del mismo toque)
-  if(MODAL&&MODAL.type==="cg_cola"&&!MODAL.hechos.includes(gid)){ MODAL.hechos.push(gid); render(); }
+async function cgColaEnviar(gid){
+  const cola=MODAL;
+  const preparado=await cgEnviarCuenta(gid);
+  if(preparado&&MODAL===cola&&cola?.type==="cg_cola"&&!cola.hechos.includes(gid)){ cola.hechos.push(gid); render(); }
 }
 function cgColaModalHTML(){
   const todos=!!MODAL.todos, lista=_cgColaLista(todos), nDeben=_cgColaLista(false).length, nTodos=_cgColaLista(true).length;
@@ -261,15 +354,15 @@ function cgColaModalHTML(){
   let h=`<div class="modal-title">💬 Cuentas de ${mes} a los responsables</div>
     <div class="cgt-btns" style="margin:0 0 10px">${chip(false,`Los que deben (${nDeben})`)}${chip(true,`Todos (${nTodos})`)}</div>`;
   if(!lista.length)return h+`<div class="ini-sin" style="margin:6px 0 14px">Nadie te debe nada este mes. Si quieres mandar la cuenta igualmente, elige «Todos».</div><button class="m-sec" onclick="closeModal()">Cerrar</button>`;
-  h+=`<div style="font-size:13.5px;color:var(--muted);margin-bottom:10px;line-height:1.4">Se abre WhatsApp con su cuenta ya escrita. Envíala y vuelve aquí: te saldrá el siguiente.</div>`;
+  h+=`<div style="font-size:13.5px;color:var(--muted);margin-bottom:10px;line-height:1.4">Comparte el recibo como imagen en WhatsApp. Vuelve aquí para preparar el siguiente.</div>`;
   lista.forEach(({g,p,d})=>{ const ok=MODAL.hechos.includes(g.id);
     h+=`<div style="display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border)">
       <div style="flex:1;min-width:0"><div style="font-size:16px;font-weight:800;color:var(--dark)">${escH(p.name)}</div>
       <div style="font-size:13px;color:var(--muted)">${d.cerrada?"✅ Liquidado":d.cuadrada?"Cuenta cuadrada · faltan "+d.sinMarcar+" por cobrar":d.falta>0?"Faltan "+fmtEur(d.falta)+" €":"Revisar"}</div></div>
-      ${ok?`<span style="font-size:13.5px;font-weight:800;color:#1B7A3D;white-space:nowrap">✓ Enviada</span>`:""}
+      ${ok?`<span style="font-size:13.5px;font-weight:800;color:#1B7A3D;white-space:nowrap">✓ Preparada</span>`:""}
       <button class="cgt-b ${ok?"":"sec"}" style="flex:0 0 auto;min-width:84px" onclick="cgColaEnviar('${g.id}')">${ok?"Otra vez":"Enviar"}</button></div>`; });
   h+=sig?`<button class="cgt-b pri" style="width:100%;min-height:52px;margin-top:14px;font-size:16px;background:#15803D;border-color:#15803D" onclick="cgColaEnviar('${sig.g.id}')">💬 ${MODAL.hechos.length?"Siguiente: ":"Enviar a "}${escH(sig.p.name.split(" ")[0])} (${pos} de ${lista.length})</button>`
-    :`<div style="margin-top:14px;padding:11px;border-radius:12px;background:#E3F1E7;color:#1B7A3D;font-weight:800;text-align:center">✅ Enviadas todas</div>`;
+    :`<div style="margin-top:14px;padding:11px;border-radius:12px;background:#E3F1E7;color:#1B7A3D;font-weight:800;text-align:center">✅ Todas preparadas</div>`;
   return h+`<button class="m-sec" style="margin-top:8px" onclick="closeModal()">Cerrar</button>`;
 }
 function cgSimQuitar(gid,i){ if(i==null){ const g=gruposCierre().find(x=>x.id===gid); delete CG_SIM[gid];delete CG_SIM_MES[gid];delete CG_SIM_ON[gid];delete CG_SIM_REAL[gid];
@@ -606,7 +699,7 @@ function cuentaGrupoHTML(g,principal){
   // Pendiente del mes anterior que no pasa solo (se pasa a mano)
   const pk=_keyDeIdx(idx-1), pf=_cgMovs(pk,g.id).length?_cgPendManual(g,idx-1):0;
   if(pf>0)h+=`<div class="cgc2-aviso"><span style="flex:1 1 10rem;min-width:0">⚠️ En ${prevTxt} quedaron pendientes <b>${fmtEur(pf)} €</b></span><button onclick="cgArrastrar(${P})">Pasar a ${mesTxt}</button></div>`;
-  // La tarjeta comparte el orden y los importes con el mensaje de WhatsApp.
+  // La tarjeta comparte el orden y los importes con el recibo de WhatsApp.
   const borrar=x=>{ if(x.tipo==="pasado"||cerrada)return ""; const k="cgdel-"+x.id, arm=!!DESP[k];
     return `<button class="cgc-x${arm?" arm":""}" onclick="${arm?`cgBorrar(${P},'${x.id}')`:`DESP['${k}']=true;render()`}" aria-label="Borrar este apunte">${arm?"¿Borrar?":"✕"}</button>`; };
   const CL=_cgCuentaLineas(g,idx), signo=s=>s==="-"?"−":s;
