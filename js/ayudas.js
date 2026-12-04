@@ -314,7 +314,7 @@ function ayudasTabHTML(){
   h+=peticionesAppHTML(); // v45.52: pedidas desde la app de asociados
   h+=solCambiosHTML(); // v46.55 · AY-9: cambiar o anular una solicitud, pedido desde la app
   // Solicitudes
-  h+=`<div class="mes-card"><div class="mes-title" style="margin-bottom:6px">📝 Solicitudes de ayuda ${pend.length?`<span style="font-size:12px;font-weight:800;padding:3px 9px;border-radius:20px;background:#FFF4E5;color:#8A4F12;vertical-align:middle;white-space:nowrap">${pend.length} pendiente${pend.length>1?"s":""}</span>`:""}</div>`;
+  h+=`<div class="mes-card"><div class="mes-title" style="margin-bottom:6px;flex-wrap:wrap">📝 Solicitudes de ayuda ${pend.length?`<span style="font-size:12px;font-weight:800;padding:3px 9px;border-radius:20px;background:#FFF4E5;color:#8A4F12;vertical-align:middle;white-space:nowrap">${pend.length} pendiente${pend.length>1?"s":""}</span>`:""}</div>`;
   if(!pend.length&&!SOL_FORM)h+=`<div style="color:var(--muted);font-size:13px;padding:6px 0">No hay solicitudes pendientes para ${mesTxt}.</div>`;
   const repA=_solReparto(pend,d.disponible); // v45.17: el dinero de la asociación, en orden de preferencia
   if(pend.length)h+=solVariasBotonHTML(); // v46.54 · AY-9: «Otorgar las N que alcanzan»
@@ -326,7 +326,7 @@ function ayudasTabHTML(){
     h+=`<div style="display:flex;gap:10px;align-items:flex-start;border:1px solid var(--border);border-radius:12px;padding:10px;margin-top:8px;background:#fff">
       <div style="flex-shrink:0;display:flex;flex-direction:column;align-items:center"><span style="width:26px;height:26px;border-radius:50%;background:#1B4332;color:#fff;font-size:13px;font-weight:800;display:flex;align-items:center;justify-content:center">${i+1}</span>${_solFlechas(so,pend.filter(x=>_solTipo(x)===_solTipo(so)))}</div>
       <div style="flex:1;min-width:0">
-        <div style="display:flex;justify-content:space-between;gap:8px"><b style="font-size:15px">${escH(so.nombre)}</b><b style="font-size:15.5px;color:#94571A;white-space:nowrap">${fmtEur(so.capital)} €</b></div>
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 8px"><b style="font-size:15px;min-width:0">${escH(so.nombre)}</b><b style="font-size:15.5px;color:#94571A;white-space:nowrap;margin-left:auto">${fmtEur(so.capital)} €</b></div>
         <div style="font-size:12px;color:var(--muted);margin-top:2px">${_solEtqTipo(so,m)} · ${escH(so.fecha||"")} · ${so.cuotas} ${so.cuotas===1?"cuota":"cuotas"} de ${fmtEur(cuotas[0])} €</div>
         ${(()=>{ const av=so.avalId&&DATA.members.find(x=>x.id===so.avalId), gg=so.grupoGid&&gruposCierre().find(x=>x.id===so.grupoGid), gp=gg&&DATA.members.find(x=>x.id===gg.principalId);
           return (av||gp)?`<div style="font-size:12px;color:#1B4332;margin-top:2px">${av?`🛡️ Aval: ${escH(av.name.split(" ")[0])}`:""}${av&&gp?" · ":""}${gp?`👥 Grupo de ${escH(gp.name.split(" ")[0])}`:""}</div>`:""; })()}
@@ -361,7 +361,7 @@ function ayudasTabHTML(){
       h+=`<div style="display:flex;gap:10px;align-items:flex-start;border:1px dashed #C9D9CE;border-radius:12px;padding:10px;margin-top:8px;background:#FBFDFB">
         <div style="flex-shrink:0;display:flex;flex-direction:column;align-items:center"><span style="width:26px;height:26px;border-radius:50%;background:#7FA48D;color:#fff;font-size:13px;font-weight:800;display:flex;align-items:center;justify-content:center">${i+1}</span>${_solFlechas(so,lista.filter(x=>_solTipo(x)===_solTipo(so)))}</div>
         <div style="flex:1;min-width:0">
-        <div style="display:flex;justify-content:space-between;gap:8px"><b style="font-size:15px">${escH(so.nombre)}</b><b style="font-size:15.5px;color:#94571A;white-space:nowrap">${fmtEur(so.capital)} €</b></div>
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 8px"><b style="font-size:15px;min-width:0">${escH(so.nombre)}</b><b style="font-size:15.5px;color:#94571A;white-space:nowrap;margin-left:auto">${fmtEur(so.capital)} €</b></div>
         <div style="font-size:12px;color:var(--muted);margin-top:2px">${_solEtqTipo(so,m)} · ${escH(so.fecha||"")} · ${so.cuotas} ${so.cuotas===1?"cuota":"cuotas"} de ${fmtEur(cuotas[0])} €</div>
         ${(av||gp)?`<div style="font-size:12px;color:#1B4332;margin-top:2px">${av?`🛡️ Aval: ${escH(av.name.split(" ")[0])}`:""}${av&&gp?" · ":""}${gp?`👥 Grupo de ${escH(gp.name.split(" ")[0])}`:""}</div>`:""}
         ${_solHistHTML(so)}

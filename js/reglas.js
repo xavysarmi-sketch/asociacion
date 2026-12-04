@@ -1807,6 +1807,19 @@ function cuentaComoActivo(m, mesKey){
 function activoEnReporte(m){
   return cuentaComoActivo(m, DATA.reportYear + "-" + String(MONTHS.indexOf(DATA.reportMonth)+1).padStart(2,"0"));
 }
+// v46.88 (Maestro v19.16 · GE-10, Ángel 03/12/2026): ¿sale esta persona en su grupo en el mes rm/ry? Los asociados, siempre
+// (lo de si están activos lo sigue diciendo activoEnReporte). Un tercero, solo si le quedan cuotas sin pagar o tiene una cuota
+// ese mes (así, el mes de su última cuota sale con «Pagó…» y la suma del grupo cuadra). Si no, pasa al «Historial» de Personas.
+// SOLO VISTA: la lista guardada del grupo (g.miembros) no se toca; si recibe otra ayuda, vuelve sola a su grupo. Caso real:
+// Nicolas Rodriguez y Carolina Páez salían «Al día» en el grupo de Gabriel en diciembre sin ninguna ayuda activa.
+function enGrupoMes(m,rm,ry){
+  if(!m)return false;
+  if(m.type!=="tercero")return true;
+  rm=rm||DATA.reportMonth; ry=ry||DATA.reportYear;
+  const ls=m.loans||[];
+  if(ls.some(l=>(l.pays||[]).some(p=>!p.paid)))return true;
+  return ls.concat(m.closedLoans||[]).some(l=>(l.pays||[]).some(p=>p.m===rm&&p.y===ry));
+}
 function getMesData(m,y){
   if(!DATA.monthlyData)DATA.monthlyData={};
   const k=getMesKey(m,y);

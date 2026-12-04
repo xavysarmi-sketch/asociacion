@@ -162,11 +162,14 @@ function cgEnviarCuenta(gid){ const g=gruposCierre().find(x=>x.id===gid), p=g&&D
 // (ayudas, salidas…) · − Ya entregado · = lo que falta. Detrás, si alguien paga más tarde: − Más tarde · = FALTA AHORA.
 // Solo calcula: las cifras salen de _cgCascada como antes (no cambia ningún cálculo). Caso real: el mensaje de diciembre de Gabriel no
 // llevaba el pendiente de noviembre (223 €) porque la ayuda de Carolina ya lo cubría, y «+1.314 − 500 = 1.037» no cuadraba.
+// v46.88: el nombre corto de quien sale en la cuenta (por su id; si la ficha no tiene a esa persona, el nombre corto de su nombre guardado)
+function _cgNomC(mid,nombre){ const m=mid!=null&&(DATA.members||[]).find(z=>String(z.id)===String(mid)); return m?nombreCorto(m):nombreCortoAuto(String(nombre||"")); }
 const CG_WA_ANCHO=25; // letras por línea del bloque de WhatsApp que caben en un móvil de 320 px (medido en una simulación); si la línea no cabe, va el texto corto (waC)
 function _cgCuentaLineas(g,idx){
   const c=_cgCascada(g,idx), p=DATA.members.find(m=>m.id===g.principalId), nom=p?p.name.split(" ")[0]:"";
   const mesL=i=>MONTHS_FULL[((i%12)+12)%12].toLowerCase(), mesC=i=>{ const t=mesL(i); return t.length>5?t.slice(0,3)+".":t; };
   const mesDe=k=>{ const i=k?_idxDeKey(k):NaN; return isNaN(i)?null:i; }, pn=n=>String(n||"").split(" ")[0], falta=c.falta;
+  const nc=x=>_cgNomC(x.mid,x.nombre); // v46.88 (Ángel 03/12/2026): nombre corto, para no confundir a dos personas con el mismo nombre
   const L=[], mas=[], add=(o)=>{ L.push(o); return o; };
   _cgLineasAntes(c.inicio).forEach(x=>{ const ac=x.tipo==="acordado";
     add({k:ac?"acordado":"antes",s:"+",v:x.v,wa:ac?"Pendiente anterior acordado":"Pendiente de "+mesL(x.mes),waC:ac?"Acordado antes":"Pendiente "+mesC(x.mes),
@@ -178,8 +181,8 @@ function _cgCuentaLineas(g,idx){
   if(hayAntes)add({k:"total",s:"=",v:_r2(L.reduce((a,x)=>a+x.v,0)),wa:"Total",waC:"Total",card:"Total",sumaParcial:true});
   if(c.directo)add({k:"directo",s:"-",v:c.directo,wa:"Me pagaron a mí",waC:"Pagado a mí",card:"Te pagaron a ti",sub:"no pasa por "+nom});
   c.movs.forEach(x=>{
-    if(x.tipo==="ayuda")add({k:"ayuda",s:"-",v:x.importe,wa:"Ayuda a "+pn(x.nombre),waC:"Ayuda "+pn(x.nombre),card:"Ayuda a "+pn(x.nombre),sub:"la pagó "+nom+" con lo cobrado",mov:x});
-    else if(x.tipo==="salida")add({k:"salida",s:"-",v:x.importe,wa:"Salida de "+pn(x.nombre),waC:"Salida "+pn(x.nombre),card:"Salida de "+pn(x.nombre),sub:"la pagó "+nom+" con lo cobrado",mov:x});
+    if(x.tipo==="ayuda")add({k:"ayuda",s:"-",v:x.importe,wa:"Ayuda a "+nc(x),waC:"Ayuda "+nc(x),waL:["Ayuda a",nc(x)],card:"Ayuda a "+nc(x),sub:"la pagó "+nom+" con lo cobrado",jsub:"la pagaste con lo cobrado",mov:x});
+    else if(x.tipo==="salida")add({k:"salida",s:"-",v:x.importe,wa:"Salida de "+nc(x),waC:"Salida "+nc(x),waL:["Salida de",nc(x)],card:"Salida de "+nc(x),sub:"la pagó "+nom+" con lo cobrado",jsub:"la pagaste con lo cobrado",mov:x});
   });
   if(c.sinEntrega)add({k:"sinEntrega",s:"-",v:c.sinEntrega,wa:"Pagados sin entrega anotada",waC:"Ya pagados",card:"Pagados sin entrega anotada",sub:"personas marcadas como pagadas"});
   c.movs.forEach(x=>{
@@ -193,15 +196,35 @@ function _cgCuentaLineas(g,idx){
   L.push(fin);
   const td=falta>0?_cgTarde(g,idx):[];
   if(td.length){ const tt=_r2(td.reduce((a,x)=>a+x.v,0));
-    td.forEach(x=>mas.push({k:"tarde",s:"-",v:x.v,wa:"Más tarde: "+pn(x.nombre),waC:"Más tarde "+pn(x.nombre),card:"🕒 Paga más tarde: "+pn(x.nombre),sub:x.dia?"día "+x.dia:"",tarde:x}));
+    td.forEach(x=>mas.push({k:"tarde",s:"-",v:x.v,wa:"Más tarde: "+nc(x),waC:"Más tarde "+nc(x),waL:["Más tarde:",nc(x)],card:"🕒 Paga más tarde: "+nc(x),sub:x.dia?"día "+x.dia:"",tarde:x}));
     mas.push({k:"ahora",s:"=",v:Math.max(0,_r2(falta-tt)),wa:"FALTA AHORA",waC:"FALTA AHORA",card:"te da ahora",fin:true}); }
   return {c,lineas:L,despues:mas,falta,conPagos,nom,todas:L.concat(mas)};
+}
+// v46.88 (Maestro v19.16 · GE-7): la misma línea, contada al responsable en su app (Mi grupo): mismas cifras, orden y signo; solo cambia
+// el punto de vista del texto («la pagaste», «te los pasa el coordinador»). Nunca lleva notas del coordinador (GE-8).
+function _cgJefeTxt(L){
+  if(L.k==="directo")return ["Pagado al coordinador","no pasó por ti"];
+  if(L.k==="ayuda"||L.k==="salida")return [L.card,L.jsub||""];
+  if(L.k==="pago")return ["Te pasó el coordinador",L.sub||""];
+  if(L.k==="final")return [L.falta>0?"falta por entregar":L.falta<0?"te los pasa el coordinador":L.card,""];
+  if(L.k==="ahora")return ["a entregar ahora",""];
+  if(L.k==="acordado")return [L.card,""]; // su nota es del coordinador: no se enseña
+  return [L.card,L.sub||""];
 }
 // El bloque de ancho fijo de WhatsApp (entre ```): signo, cifra alineada a la derecha, dos espacios y el texto (el corto si no cabe)
 function _cgBloqueWA(todas){
   const cifra=v=>fmtEur(Math.abs(v))+" €", W=Math.max(...todas.map(x=>cifra(x.v).length));
-  const pre=x=>x.s+" "+cifra(x.v).padStart(W)+"  ", corto=new Set(todas.filter(x=>(pre(x)+x.wa).length>CG_WA_ANCHO).map(x=>x.k)); // las del mismo tipo, todas igual
-  return todas.map(x=>pre(x)+(corto.has(x.k)?x.waC:x.wa));
+  const pre=x=>x.s+" "+cifra(x.v).padStart(W)+"  ", cabe=t=>t.length<=CG_WA_ANCHO;
+  const corto=new Set(todas.filter(x=>!cabe(pre(x)+x.wa)).map(x=>x.k)); // las del mismo tipo, todas igual
+  // v46.88 (Ángel 03/12/2026): con el nombre corto («Ayuda a Carolina Poveda») muchas no caben; si tampoco cabe el texto corto,
+  // el nombre baja a la línea siguiente, alineado con el texto (waL = [texto, nombre]). Las cifras no se mueven.
+  const dos=new Set(todas.filter(x=>x.waL&&corto.has(x.k)&&!cabe(pre(x)+x.waC)).map(x=>x.k));
+  // Si el nombre tampoco cabe en su línea, se reparte por palabras (nunca se recorta: dos Carolinas P. serían iguales);
+  // una palabra que no quepa ni sola va con 2 espacios de sangría.
+  const nomL=(ind,n)=>{ const out=[]; let cur=""; String(n).split(/\s+/).filter(Boolean).forEach(w=>{ const t=cur?cur+" "+w:w;
+      if(cabe(ind+t)){cur=t;return;} if(cur)out.push(ind+cur); cur=w; }); if(cur)out.push(ind+cur);
+    return out.map(l=>cabe(l)?l:"  "+l.trim()); };
+  return todas.flatMap(x=>dos.has(x.k)&&x.waL?[pre(x)+x.waL[0],...nomL(" ".repeat(pre(x).length),x.waL[1])]:[pre(x)+(corto.has(x.k)?x.waC:x.wa)]);
 }
 function _cgCuentaTexto(gid){
   const g=gruposCierre().find(x=>x.id===gid); if(!g)return "";
@@ -333,7 +356,7 @@ function _cgLineasAntes(inicio){
   (inicio||[]).forEach(l=>{ if(!(l.resta>0))return;
     if(l.tipo==="acordado"){ out.push({tipo:"acordado",mes:l.mes,titulo:"Pendiente anterior acordado",sub:l.nota||"sin nota",v:l.resta,personas:[]}); return; }
     let L=porMes[l.mes]; if(!L){ L=porMes[l.mes]={tipo:"mes",mes:l.mes,titulo:"Pendiente de "+_txtIdx(l.mes).split(" ")[0],v:0,personas:[],fecha:l.fecha||""}; }
-    L.v=_r2(L.v+l.resta); L.personas.push(l.tipo==="sin"?(l.nota||"sin persona"):String(l.nombre||"").split(" ")[0]); });
+    L.v=_r2(L.v+l.resta); L.personas.push(l.tipo==="sin"?(l.nota||"sin persona"):_cgNomC(l.mid,l.nombre)); }); // v46.88: nombre corto
   Object.keys(porMes).map(Number).sort((a,b)=>a-b).forEach(i=>{ const L=porMes[i]; L.sub=L.personas.join(", ")+(L.fecha?" · acordado para el "+_fechaAcordadaTxt(L.fecha):""); out.push(L); });
   return out;
 }
@@ -605,7 +628,7 @@ function cuentaGrupoHTML(g,principal){
   // v46.69 (GE-7): lo retenido («lo tiene el responsable»), en naranja. Ya está dentro de la cifra de arriba: estas líneas no suman otra vez.
   const perL=ps.filter(l=>l.tipo!=="sin"), sinL=ps.find(l=>l.tipo==="sin"), kr="cgret-"+g.id, abR=!!DESP[kr];
   const subF=fe?"acordado para el "+_fechaCortaTxt(fe):"sin fecha acordada";
-  if(perL.length)h+=`<button class="cgc2-ret" onclick="DESP['${kr}']=!DESP['${kr}'];render()"><span class="cgc-l">👜 Lo tiene ${nom}: ${perL.map(l=>pn(l.nombre)).join(", ")}<small>${subF}</small></span><b class="cgc-v">${fmtEur(_r2(perL.reduce((a,l)=>a+l.resta,0)))} €</b><span class="cgc2-fl" aria-hidden="true">›</span></button>`;
+  if(perL.length)h+=`<button class="cgc2-ret" onclick="DESP['${kr}']=!DESP['${kr}'];render()"><span class="cgc-l">👜 Lo tiene ${nom}: ${perL.map(l=>escH(_cgNomC(l.mid,l.nombre))).join(", ")}<small>${subF}</small></span><b class="cgc-v">${fmtEur(_r2(perL.reduce((a,l)=>a+l.resta,0)))} €</b><span class="cgc2-fl" aria-hidden="true">›</span></button>`;
   if(sinL)h+=`<button class="cgc2-ret" onclick="DESP['${kr}']=!DESP['${kr}'];render()"><span class="cgc-l">👜 Lo tiene ${nom}, sin persona<small>${sinL.nota?escH(sinL.nota)+" · ":""}${subF}</small></span><b class="cgc-v">${fmtEur(sinL.resta)} €</b><span class="cgc2-fl" aria-hidden="true">›</span></button>`;
   else if(ts0&&ts0.importe>0&&!mc)h+=`<button class="cgc2-ret ok" onclick="DESP['${kr}']=!DESP['${kr}'];render()"><span class="cgc-l">👜 Sin persona: ${fmtEur(ts0.importe)} €<small>ya entregado</small></span><span class="cgc2-fl" aria-hidden="true">›</span></button>`;
   if(abR&&(ps.length||(ts0&&ts0.importe>0))){ // ficha de lo retenido: fecha acordada, editar o quitar
@@ -704,7 +727,7 @@ function cgListaEnviar(gid,mid){
 }
 function cgListaModalHTML(){
   const g=gruposCierre().find(x=>x.id===MODAL.gid); if(!g)return "";
-  const ids=[g.principalId,...(g.miembros||[])].filter(id=>DATA.members.some(m=>m.id===id));
+  const ids=[g.principalId,...(g.miembros||[])].filter(id=>{ const m=DATA.members.find(x=>x.id===id); return m&&enGrupoMes(m); }); // v46.88 · GE-10
   return `<div class="modal-title">💬 Enviar lo que toca pagar</div>
     <div style="font-size:13.5px;color:var(--muted);line-height:1.4;margin-bottom:10px">Le llega lo que paga cada persona del grupo este mes y el total. Elige a quién se lo envías (quien recoge el dinero).</div>
     ${ids.map(id=>{ const m=DATA.members.find(x=>x.id===id); return `<button class="m-sec" style="margin-bottom:8px;text-align:left" onclick="cgListaEnviar('${esc(g.id)}','${esc(id)}')">${escH(m.name)}${id===g.principalId?" <span style=\"font-weight:600;opacity:.75\">(responsable)</span>":""}${_telWA(m.phone)?"":" <span style=\"font-weight:500;font-size:12.5px;opacity:.7\">· sin teléfono: eliges el chat</span>"}</button>`; }).join("")}

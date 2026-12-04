@@ -595,7 +595,7 @@ function nhaImportanteHTML(m,g){
   const pe=nhaPeticionLocal();
   if(pe&&!(DATA.solicitudes||[]).some(s=>s.origen==="app"&&s.estado!=="no"&&Math.abs((s.capital||0)-pe.capital)<0.01))
     items.push([_icSVG("mobile"),`Has pedido una ayuda de ${fmtEur(pe.capital)} €`,`El ${new Date(pe.ts).toLocaleDateString("es-ES",{day:"numeric",month:"long"})}. El coordinador lo revisará y te avisará.`,"ayudas"]);
-  if(g){ const ms=[g.principalId,...(g.miembros||[])].map(id=>DATA.members.find(x=>x.id===id)).filter(x=>x&&activoEnReporte(x));
+  if(g){ const ms=[g.principalId,...(g.miembros||[])].map(id=>DATA.members.find(x=>x.id===id)).filter(x=>x&&activoEnReporte(x)&&enGrupoMes(x)); // v46.88 · GE-10
     const tot=_r2(ms.reduce((s,x)=>s+totalDelMes(x,DATA.reportMonth,DATA.reportYear).total,0)), pend=_r2(ms.reduce((s,x)=>s+totalDelMes(x,DATA.reportMonth,DATA.reportYear).pendiente,0));
     items.push([_icSVG("users"),pend>0?`Tu grupo: cobrado ${fmtEur(_r2(tot-pend))} de ${fmtEur(tot)} €`:`Tu grupo: todo cobrado (${fmtEur(tot)} €)`,pend>0?"Toca para ver quién falta":"Toca para verlo",`grupo`]); } // v46.9: la cifra una sola vez
   { const av=(typeof avisosPermanencia==="function"?avisosPermanencia(DATA.reportMonth,DATA.reportYear):[]).find(a=>a.m.id===m.id&&(a.tipo==="fin"||a.tipo==="pasada"||a.tipo==="vuelta"));
@@ -644,7 +644,7 @@ function nhaAyudasHTML(m){
 // ── Mi grupo (solo el responsable) ──
 function nhaGrupoHTML(m,g){
   const rm=DATA.reportMonth, ry=DATA.reportYear, ids=[g.principalId,...(g.miembros||[])];
-  const ms=ids.map(id=>DATA.members.find(x=>x.id===id)).filter(Boolean), act=ms.filter(activoEnReporte);
+  const ms=ids.map(id=>DATA.members.find(x=>x.id===id)).filter(x=>x&&enGrupoMes(x,rm,ry)), act=ms.filter(activoEnReporte); // v46.88 · GE-10: sin los terceros que ya terminaron
   const tot=_r2(act.reduce((s,x)=>s+totalDelMes(x,rm,ry).total,0)), pend=_r2(act.reduce((s,x)=>s+totalDelMes(x,rm,ry).pendiente,0)), abiertos=_nAbiertosG(ms,rm,ry);
   let h=nhaTitulo(m,"Mi grupo","Lo de este mes de cada persona de tu grupo.","users");
   const nOk=act.filter(x=>totalDelMes(x,rm,ry).alDia).length, pct=tot>0?Math.round((tot-pend)/tot*100):100;
@@ -653,6 +653,7 @@ function nhaGrupoHTML(m,g){
     <div class="nha-grupo-barra"><div style="width:${pct}%"></div></div>
     <div class="nha-grupo-2"><div><small>Anotado por el coordinador</small><b>${fmtEur(_r2(tot-pend))}&nbsp;€</b></div><div class="${pend>0?"falta":""}"><small>Falta por anotar</small><b>${fmtEur(pend)}&nbsp;€</b></div></div>
 </div>`; // v46.1: sin «N al día · N pendientes» (lo dicen «Quién falta» y «Al día»)
+  h+=nhaCuentaJefeHTML(g); // v46.88 · GE-7: la cuenta con el coordinador, solo para leer
   if(_nBaseG(ms,rm,ry)>0)h+=`<div class="nha-nota">Los aportes aún sin pagar se cuentan con 50 €: cada uno puede aportar 50, 100, 150 o 200 €.</div>`;
   h+=nhaCtlResumenHTML(m,act,rm,ry);
   // Estado de cada persona (una fila); al tocarla se abre su detalle, el mismo del reporte de grupo
@@ -683,6 +684,22 @@ function nhaGrupoHTML(m,g){
   h+=`</div>`;
   if(listos.length)h+=`<div class="nha-card nha-gest"><div class="nha-sec-t">Al día <span class="nha-n ok">${listos.length}</span></div>${listos.join("")}</div>`;
   return h;
+}
+// ── v46.88 (Maestro v19.16 · GE-7, Ángel 03/12/2026): «Tu cuenta con el coordinador» en Mi grupo ──
+// SOLO LECTURA. Las líneas salen de _cgCuentaLineas (js/grupos.js), las mismas que la tarjeta de Cobros y el WhatsApp del coordinador;
+// los textos, de _cgJefeTxt. Su ficha trae lo que tiene sin entregar (sin las notas: js/fichas.js). Sin botones.
+function nhaCuentaJefeHTML(g){
+  const idx=_idxMes(DATA.reportMonth,DATA.reportYear), C=_cgCuentaLineas(g,idx), c=C.c, falta=C.falta;
+  if(!c.items.length&&!c.movs.length&&C.lineas.length<=2)return ""; // nada este mes ni de antes
+  const mes=MONTHS_FULL[((idx%12)+12)%12].toLowerCase(), cerrada=_cgCerrada(g), sg=s=>s==="-"?"−":s;
+  const chip=falta>0?["pend","falta por entregar"]:falta<0?["debe","te los pasa el coordinador"]:["ok",cerrada?"cuenta cerrada":"cuenta cuadrada"];
+  const filas=C.todas.map(L=>{ const [tx,sub]=_cgJefeTxt(L), cl=L.fin?" fin":L.sumaParcial?" sub":"";
+    return `<div class="nha-cj-f${cl}" role="row"><span class="nha-cj-s" role="cell">${sg(L.s)}</span><b class="nha-cj-v" role="cell">${fmtEur(L.v)}&nbsp;€</b><span class="nha-cj-l" role="cell">${escH(tx)}${sub?`<small>${escH(sub)}</small>`:""}</span></div>`; }).join("");
+  return `<div class="nha-card nha-cj"><div class="nha-card-tit">💶 Tu cuenta con el coordinador · ${escH(mes)}</div>
+    <div class="nha-cj-sub">Lo que tiene anotado el coordinador. Solo para ver.</div>
+    <div class="nha-cj-res"><b>${fmtEur(Math.abs(falta))}&nbsp;€</b><span class="nha-cj-chip ${chip[0]}">${chip[1]}</span></div>
+    <div class="nha-cj-t" role="table" aria-label="Tu cuenta con el coordinador">${filas}</div>
+    <div class="nha-cj-nota">Si algo no te cuadra, díselo al coordinador. Tus marcas de «Tu control» no cambian esta cuenta.</div></div>`;
 }
 // ── «Tu control» del responsable (v45.56, decisión de Ángel 30/10/2026) ──
 // Marcas SOLO en el móvil del responsable (localStorage, por código y mes). No se escribe nada en
@@ -741,7 +758,7 @@ function nhaCtlWaPersona(id){
 // Al administrador: quién ha pagado y quién falta (según las marcas de este móvil)
 function nhaCtlWaAdmin(){
   const m=NHA.m, g=nhaGrupo(m); if(!g)return; const rm=DATA.reportMonth, ry=DATA.reportYear, ctl=nhaCtlLeer();
-  const ms=[g.principalId,...(g.miembros||[])].map(id=>DATA.members.find(x=>x.id===id)).filter(Boolean).filter(activoEnReporte);
+  const ms=[g.principalId,...(g.miembros||[])].map(id=>DATA.members.find(x=>x.id===id)).filter(Boolean).filter(activoEnReporte).filter(x=>enGrupoMes(x,rm,ry)); // v46.88 · GE-10
   const pag=[], fal=[]; let tot=0;
   ms.forEach(x=>{ const t=totalDelMes(x,rm,ry); if(t.alDia)return; if(ctl[x.id]!=null){ pag.push(`• ${nombreCorto(x)}: ${fmtEur(ctl[x.id])} €`); tot+=ctl[x.id]; } else fal.push(`• ${nombreCorto(x)}: ${fmtEur(t.pendiente)} €`); });
   const L=[`Grupo de ${String(m.name||"").trim().split(/\s+/)[0]} · ${_nhaMesTxt()}`];

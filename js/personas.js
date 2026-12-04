@@ -786,6 +786,9 @@ function enviarBienvenida(){
 function listaPersonasHTML(lista){
   const rm=DATA.reportMonth, ry=DATA.reportYear, pre=cuotasDelMes(rm,ry), usados=new Set(), secs=[];
   const alfa=(a,b)=>a.name.localeCompare(b.name);
+  // v46.88 (Maestro v19.16 · GE-10): los terceros que ya terminaron sus ayudas (sin cuotas pendientes ni cuota este mes) no van en
+  // su grupo ni en «Sin grupo»: van al final, en «Historial», con su ficha entera. Si reciben otra ayuda, vuelven solos (solo vista).
+  const hist=lista.filter(m=>!enGrupoMes(m,rm,ry)).sort(alfa); lista=lista.filter(m=>enGrupoMes(m,rm,ry));
   gruposCierre().forEach(g=>{
     const p=DATA.members.find(m=>m.id===g.principalId); if(!p)return;
     const ids=[g.principalId,...(g.miembros||[])];
@@ -814,7 +817,23 @@ function listaPersonasHTML(lista){
     });
     h+=`</div>`;
   });
+  if(hist.length)h+=historialTercerosHTML(hist);
   return h;
+}
+// v46.88 · GE-10: «🗂️ Historial · terminaron sus ayudas» (plegado). Cada fila abre su ficha, que sigue entera. Solo calcula.
+function historialTercerosHTML(hist){
+  const mesTxt=i=>{ const {mes,anio}=_mesDeIdx(i); return (MONTHS_FULL[MONTHS.indexOf(mes)]||"").toLowerCase()+" "+anio; };
+  const filas=hist.map(m=>{
+    const ls=(m.closedLoans||[]).concat(m.loans||[]), pays=ls.flatMap(l=>(l.pays||[]).filter(p=>p.paid).map(p=>_idxMes(p.m,p.y)));
+    const ult=pays.length?Math.max(...pays):null, caps=ls.map(l=>fmtEur(l.capital)+" €");
+    const capsTxt=caps.length>1?caps.slice(0,-1).join(", ")+" y "+caps[caps.length-1]:caps.join("");
+    const g=gruposCierre().find(x=>(x.miembros||[]).includes(m.id)), p=g&&DATA.members.find(x=>x.id===g.principalId), aval=avalistaNombre(m);
+    const l1=(ult!=null?"Última cuota: "+mesTxt(ult):"Sin cuotas")+(ls.length?` · ${ls.length} ${ls.length===1?"ayuda":"ayudas"} (${capsTxt}), todo pagado`:"");
+    const l2=[p?"Grupo de "+p.name.split(" ")[0]:"",aval?"aval: "+aval:""].filter(Boolean).join(" · ");
+    return `<button class="pl-fila terc pl-hist-f" data-nombre="${escH(m.name)}" onclick="openFicha('${esc(m.id)}')">
+      <span class="pl-txt"><span class="pl-nom">${escH(m.name)}</span><span class="pl-meta">Tercero · ${escH(l1)}</span>${l2?`<span class="pl-meta">${escH(l2)}</span>`:""}</span><span class="pl-fl">›</span></button>`; }).join("");
+  return `<details class="pl-sec pl-hist" data-nombre="${escH(hist.map(m=>m.name).join(" | "))}"><summary class="pl-tit">🗂️ Historial · terminaron sus ayudas <span>· ${hist.length}</span></summary>
+    ${filas}<div class="pl-hist-nota">Su ficha sigue entera. Si vuelve y le das otra ayuda, vuelve sola a su grupo y a la lista.</div></details>`;
 }
 // ── FICHA COMPLETA ASOCIADO ─────────────────────────────────────────────────
 let _Y_LISTA=0; // v46.5: dónde estaba la lista al abrir una ficha

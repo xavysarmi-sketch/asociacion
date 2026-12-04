@@ -241,6 +241,8 @@ function filtrarEnVivo(texto, scopeSelector){
     const n=(el.getAttribute("data-nombre")||"").toLowerCase();
     el.style.display=(!q||n.includes(q))?"":"none";
   });
+  scope.querySelectorAll("details.pl-hist").forEach(d=>{ if(q)d.open=n0(d,q); }); // v46.88 · GE-10: al buscar, el Historial se abre si alguien de dentro coincide
+  function n0(d,q){ return [...d.querySelectorAll(".pl-fila[data-nombre]")].some(e=>(e.getAttribute("data-nombre")||"").toLowerCase().includes(q)); }
 }
 
 // v45.46: mientras se pinta una pantalla los datos no cambian (el render no escribe), así que lo que
