@@ -297,10 +297,12 @@ function _cgReciboImagen(g,p){
   ctx.fillStyle="#D9FDD3";
   ctx.fillRect(0,0,ancho,alto);
   ctx.fillStyle="#17221B";
-  ctx.font=fuente(21,750);
-  ctx.fillText("Cuenta de "+mes,relleno,36);
+  const nombre=String(p.name||"").trim().split(/\s+/)[0];
+  const saludo=nombre?"Hola, "+nombre+". Te comparto tu cuenta.":"Hola. Te comparto tu cuenta.";
   ctx.font=fuente(15);
-  ctx.fillText(nombreCorto(p),relleno,61);
+  ctx.fillText(saludo,relleno,34,ancho-2*relleno);
+  ctx.font=fuente(21,750);
+  ctx.fillText("Cuenta de "+mes,relleno,62);
   let y=92;
   for(const {L,lineas,ayuda} of filas){
     if(L.fin||L.sumaParcial){
