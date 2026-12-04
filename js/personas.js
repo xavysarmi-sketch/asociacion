@@ -1300,6 +1300,11 @@ function _fichaHTMLbase(m,readonly=false){
           }
         });
         c+=`</div>`;
+        if(!readonly){
+          const aval=nombreAvalConcesion(loan);
+          if(aval)c+= '<div class="ft-row"><span class="ft-lbl">Aval al conceder</span><span class="ft-val">'+escH(aval)+"</span></div>";
+          c+=cambiosAyudaHTML(loan);
+        }
         if(!readonly&&!esCerrada){ const armedL=(_delLoanArmed===(m.id+"|"+loan.id)); // v45.23: antes solo en Gestión → Personas y ayudas
           c+=`<div style="display:flex;gap:8px;margin-top:10px"><button class="edit-btn" style="flex:1;padding:8px;font-size:13px" onclick="openModal('editloan',{mid:'${esc(m.id)}',lid:'${esc(loan.id)}'})">✏️ Editar ayuda</button><button class="del-btn ${armedL?"armed":""}" style="flex:1;padding:8px;font-size:13px" onclick="delLoan('${esc(m.id)}','${esc(loan.id)}')">${armedL?"¿Seguro? Toca otra vez":"✕ Eliminar ayuda"}</button></div>`; }
         c+=`</div>`;
@@ -2023,9 +2028,12 @@ function registrarAyudaAprobada(m,cap,nn,gidEnt,so){
   const lid="L"+tl;
   // Condición histórica de la ayuda en el momento de concederla (mismo patrón que addLoanSubmit).
   const tipoEnConcesion=m.type;
-  const avalistaEnConcesion=(m.type==="tercero")?avalistaNombre(m):null; // nombre resuelto desde el id, texto congelado
+  const avalId=m.type==="tercero"?(m.ref||so?.avalId):null;
+  const avalista=avalId?DATA.members.find(x=>x.id===avalId):null;
+  const avalistaEnConcesion=avalista?.name??null;
+  const avalistaIdEnConcesion=avalista?.id??null;
   const cicloEnConcesion=(m.ciclo!=null?m.ciclo:null);
-  m.loans.push({id:lid,gMonth:rm,gYear:ry,capital:cap,total,n:nn,inst,cuotas,rate,pays,tipoEnConcesion,avalistaEnConcesion,cicloEnConcesion,...condicionesConcesion(m,cap,nn)});
+  m.loans.push({id:lid,gMonth:rm,gYear:ry,capital:cap,total,n:nn,inst,cuotas,rate,pays,tipoEnConcesion,avalistaEnConcesion,avalistaIdEnConcesion,cicloEnConcesion,...condicionesConcesion(m,cap,nn)});
   if(!m.history)m.history=[];
   m.history.push({gMonth:rm,gYear:ry,capital:cap,lid});
   // v45.14: viene de una solicitud → queda otorgada; si la entrega el principal de un grupo → cuenta del grupo

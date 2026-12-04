@@ -67,7 +67,10 @@ function mergeTerceroIntoAsociado(name,joinMonth,joinYear){
   if(avalNombre&&avalNombre!=="⚠️ avalista no encontrado"){
     [...(tercero.loans||[]),...(tercero.closedLoans||[])].forEach(l=>{
       if(l.tipoEnConcesion===undefined)l.tipoEnConcesion="tercero";
-      if(l.avalistaEnConcesion===undefined||l.avalistaEnConcesion===null)l.avalistaEnConcesion=avalNombre;
+      if(l.avalistaEnConcesion==null&&l.avalistaIdEnConcesion==null){
+        l.avalistaEnConcesion=avalNombre;
+        l.avalistaIdEnConcesion=tercero.ref;
+      }
     });
   }
   tercero.type="asociado";
@@ -88,7 +91,27 @@ function avalistaNombre(m){
   const a=DATA.members.find(x=>x.id===m.ref);
   return a?a.name:"⚠️ avalista no encontrado";
 }
+// v46.89 (Maestro v19.18 · AY-2, regla crítica 9): cada ayuda guarda el NÚMERO del avalista de la concesión
+// (avalistaIdEnConcesion) junto al nombre de ese día (avalistaEnConcesion, que se queda como foto para leer).
+// avalIdDeConcesion: a quién emparejar una ayuda que solo tiene el nombre (migración v11→v12 y simulacro).
+// Acepta un número antiguo válido o un nombre con una sola coincidencia normalizada.
+function avalIdDeConcesion(l,miembros){
+  const txt=l&&l.avalistaEnConcesion; if(!txt)return {id:null,como:"sin aval"};
+  const ms=miembros||DATA.members;
+  const porId=ms.find(x=>String(x.id)===String(txt));
+  if(porId)return {id:porId.id,como:"ya era un número"};
+  const k=_normNombre(String(txt));
+  const c=ms.filter(x=>_normNombre(x.name)===k);
+  if(c.length===1)return {id:c[0].id,como:"nombre único"};
+  return {id:null,como:c.length?`${c.length} personas con ese nombre`:"nadie con ese nombre"};
+}
 
+
+function nombreAvalConcesion(l){
+  const id=l.avalistaIdEnConcesion??l.avalistaEnConcesion;
+  const aval=id==null?null:DATA.members.find(m=>String(m.id)===String(id));
+  return aval?.name||(l.avalistaEnConcesion==null?"":String(l.avalistaEnConcesion));
+}
 
 function memberMonths(m){
   if(!m.joinMonth||!m.joinYear)return 0;
@@ -612,6 +635,14 @@ function auditarNH(){
   if(sinCondicion.length>0){
     advertencias.push(`${sinCondicion.length} ayuda${sinCondicion.length>1?"s":""} sin condición histórica registrada (tipoEnConcesion/avalistaEnConcesion/cicloEnConcesion) — de antes de esta actualización, no se han migrado`);
   }
+
+  const idsAval=new Set(DATA.members.map(m=>String(m.id)));
+  todasLasAyudas.forEach(({m,l})=>{
+    if((l.tipoEnConcesion==="tercero"||l.avalistaEnConcesion||l.avalistaIdEnConcesion!=null)&&
+       (l.avalistaIdEnConcesion==null||!idsAval.has(String(l.avalistaIdEnConcesion)))){
+      advertencias.push("Aval de la concesión sin número válido: "+m.name+" — ayuda "+l.gMonth+" "+l.gYear+" (AY-2)");
+    }
+  });
 
   // 13: el plazo del apoyo no puede exceder la permanencia comprometida (el apoyo puede
   // obligar a subir de ciclo, pero no al revés). Ciclo 0 (indefinido) nunca se marca —
@@ -1614,7 +1645,7 @@ function motivoBloqueoBaja(m){
       return `No se puede dar de baja a ${m.name}: es avalista de una ayuda activa de ${o.name} (tercero).`;
     }
     // (b) cualquier ayuda activa que registró a m como avalista en su concesión
-    if((o.loans||[]).some(l => l.avalistaEnConcesion === m.id && activa(l))){
+    if((o.loans||[]).some(l => l.avalistaIdEnConcesion === m.id && activa(l))){ // v46.89: antes comparaba con el nombre guardado y nunca saltaba
       return `No se puede dar de baja a ${m.name}: es avalista de una ayuda activa de ${o.name}.`;
     }
     // (c) v45.1 (Maestro v18.3 · GE-1, SA-6): es aval del asociado que recomendó y este tiene una ayuda activa
@@ -2030,6 +2061,6 @@ function avalaHastaIdx(m){
   DATA.members.forEach(o=>{ if(o.id===m.id)return;
     (o.loans||[]).forEach(l=>{ if(!activa(l))return;
       const a=o.type==="asociado"&&!o.baja?avalDe(o):null;
-      if((o.type==="tercero"&&o.ref===m.id)||l.avalistaEnConcesion===m.id||(a&&a.m&&a.m.id===m.id)){ const u=ultimo(l); if(h==null||u>h)h=u; } }); });
+      if((o.type==="tercero"&&o.ref===m.id)||l.avalistaIdEnConcesion===m.id||(a&&a.m&&a.m.id===m.id)){ const u=ultimo(l); if(h==null||u>h)h=u; } }); });
   return h;
 }

@@ -25,7 +25,7 @@ function _personaMinima(o){
 // ¿Quién tiene ficha en la app? Quien está activo, y quien ha salido pero aún no se le ha pagado.
 // Copia de una persona sin lo que es solo para el administrador: teléfono, código y notas internas
 function _limpia(o){ const c=_copia(o); delete c.phone; delete c.codigoApp; delete c.origen; delete c.autorizado; delete c.autorizadoUlt; delete c.petUlt; delete c.avalaActiva; // v46.83: lo de «Mi permanencia», solo para él · v46.45: la persona de confianza solo la ve el propio asociado
-  ["loans","closedLoans"].forEach(k=>(c[k]||[]).forEach(l=>{ delete l._nota; }));
+  ["loans","closedLoans"].forEach(k=>(c[k]||[]).forEach(l=>{ delete l._nota; (l.cambios||[]).forEach(x=>{ delete x.motivo; }); })); // v46.89 · AY-2: el motivo de un cambio es privado
   if(c.baja){ delete c.baja.nota; delete c.baja.motivo; }
   return c; }
 // v45.78: un tercero que ya pagó todas sus ayudas tampoco tiene ficha (pasa a históricos); si vuelve a tener una ayuda, se reabre sola

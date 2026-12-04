@@ -88,12 +88,11 @@ cualquier tamaño de letra del móvil. Vale para TODO cambio nuevo:
    no solo el formulario principal. (Causa raíz real: addCierreLoanSubmit — el botón
    "＋ Registrar ayuda aprobada" de Cierre — reimplementaba el cálculo por su cuenta y
    guardaba la ayuda sin total/cuotas/rate; corregido en v44.3.)
-9. Campos que guardan una referencia a otra persona (avalistaEnConcesion, ref, y
-   similares) SIEMPRE guardan el ID, nunca el nombre. El nombre se resuelve EN EL
-   MOMENTO DE MOSTRAR (pantalla, Excel, mensajes), no al guardar — así, si alguien
-   se renombra (ver ALIAS_NOMBRES), el dato histórico
-   sigue apuntando a la persona correcta en vez de quedar congelado con el nombre
-   antiguo.
+9. Las referencias a personas (por ejemplo, ref y avalistaIdEnConcesion) guardan
+   el ID. Al conceder una ayuda se guarda también avalistaEnConcesion con el nombre
+   de ese día. Pantalla, Excel y mensajes resuelven el nombre por ID y recurren al
+   nombre histórico si el ID no está disponible. Si los datos antiguos no permiten
+   identificar el número con certeza, la auditoría lo avisa (AY-2).
 
 ## Reglas y decisiones vigentes que vienen del historial
 Estaban dentro de notas de versión (ahora en `docs/HISTORIAL.md`); comprobadas en el código el 25/11/2026.

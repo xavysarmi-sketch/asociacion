@@ -146,7 +146,7 @@ function ayudaOkModalHTML(){
   if(!m||!l)return `<div class="modal-title">Ayuda registrada ✓</div><button class="m-submit" onclick="closeModal()">Cerrar</button>`;
   const cu=l.cuotas&&l.cuotas.length===l.pays.length?l.cuotas:ayudaCuotas(l.capital,l.n,l.rate).cuotas;
   const f=(a,b)=>`<div style="display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid #EEE9DF;font-size:15px"><span>${a}</span><b style="text-align:right">${b}</b></div>`;
-  const p0=l.pays[0], pN=l.pays[l.pays.length-1];
+  const p0=l.pays[0], pN=l.pays[l.pays.length-1], aval=nombreAvalConcesion(l);
   return `<div class="modal-title">✅ Ayuda registrada</div>
     <div style="font-size:15px;color:var(--muted);margin:-4px 0 10px">${escH(m.name)}</div>
     ${f("Recibe",_eurM(l.capital)+" €")}
@@ -154,6 +154,7 @@ function ayudaOkModalHTML(){
     ${f("Primera cuota",MONTHS_FULL[MONTHS.indexOf(p0.m)].toLowerCase()+" "+p0.y)}
     ${l.pays.length>1?f("Última cuota",MONTHS_FULL[MONTHS.indexOf(pN.m)].toLowerCase()+" "+pN.y):""}
     ${f("Total a devolver",_eurM(l.total)+" €")}
+    ${aval?f("Aval al conceder",escH(aval)):""}
     <button onclick="ayudaOkEnviarWA()" style="width:100%;margin-top:16px;padding:14px;border-radius:12px;border:none;background:#25D366;color:#fff;font-size:16px;font-weight:800;cursor:pointer">📲 Enviar a ${escH(m.name.split(" ")[0])} por WhatsApp</button>
     <button onclick="const id=MODAL.mid;closeModal();TAB='asociados';FICHA_ID=id;FICHA_TAB='ayudas';render();window.scrollTo(0,0)" class="m-sec" style="margin-top:8px">Ver su ficha</button>
     <button onclick="closeModal()" class="m-sec" style="margin-top:6px">Cerrar</button>`;
@@ -173,8 +174,9 @@ function _ayudaOkTarjetaHTML(m,l,cu){
 function ayudaOkEnviarWA(){
   const m=DATA.members.find(x=>x.id===(MODAL&&MODAL.mid)), l=m&&[...(m.loans||[]),...(m.closedLoans||[])].find(x=>x.id===MODAL.lid); if(!m||!l)return;
   const cu=l.cuotas&&l.cuotas.length===l.pays.length?l.cuotas:ayudaCuotas(l.capital,l.n,l.rate).cuotas;
-  const p0=l.pays[0];
-  const txt=`Hola ${m.name.split(" ")[0]} 👋\nTu ayuda de *${_eurM(l.capital)} €* está aprobada. La devuelves en ${l.pays.length} ${l.pays.length===1?"cuota":"cuotas"}, la primera en ${MONTHS_FULL[MONTHS.indexOf(p0.m)].toLowerCase()} ${p0.y}. Te envío el detalle.\nNuevos Horizontes`;
+  const p0=l.pays[0], aval=nombreAvalConcesion(l);
+  const lineaAval=aval?"\nAval al conceder: "+aval+".":"";
+  const txt=`Hola ${m.name.split(" ")[0]} 👋\nTu ayuda de *${_eurM(l.capital)} €* está aprobada. La devuelves en ${l.pays.length} ${l.pays.length===1?"cuota":"cuotas"}, la primera en ${MONTHS_FULL[MONTHS.indexOf(p0.m)].toLowerCase()} ${p0.y}. Te envío el detalle.${lineaAval}\nNuevos Horizontes`;
   _compartirImagenWA(m,_ayudaOkTarjetaHTML(m,l,cu),txt,`Ayuda_${m.name.split(" ")[0]}.png`);
 }
 

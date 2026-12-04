@@ -1742,3 +1742,6 @@ button.cgc2-tit{width:100%;display:flex;align-items:flex-start;gap:8px;padding:0
 /* v46.86: «✕ Cerrar» fijo arriba en las ventanas desde las que se comparte (siempre a la vista) */
 .modal-cerrar-fila{position:sticky;top:-24px;z-index:3;display:flex;justify-content:flex-end;margin:-14px -6px 6px;padding:6px 0;background:#fff}
 .modal-cerrar{min-height:40px;padding:8px 14px;border-radius:12px;border:1.5px solid #1B4332;background:#fff;color:#1B4332;font-size:15px;font-weight:800;cursor:pointer}
+/* v46.89 · AY-2: cambios anotados en una ayuda ya otorgada (ficha del coordinador y «Editar ayuda») */
+.ay-cambios{margin-top:.6rem;display:flex;flex-direction:column;gap:.3rem}
+.ay-cambio{font-size:.8125rem;line-height:1.35;color:#5A4A3A;background:#F5F0EB;border-radius:.5rem;padding:.4rem .6rem;overflow-wrap:anywhere}

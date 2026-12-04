@@ -564,9 +564,11 @@ function addLoanSubmit(){
   const mOr=DATA.members.find(x=>x.id===MODAL.mid);
   // Condición histórica de la ayuda en el momento de concederla (no se migra a las antiguas).
   const tipoEnConcesion=mOr?mOr.type:"asociado";
-  const avalistaEnConcesion=(mOr&&mOr.type==="tercero")?avalistaNombre(mOr):null; // nombre resuelto desde el id, texto congelado
+  const avalista=(mOr?.type==="tercero"&&mOr.ref)?DATA.members.find(x=>x.id===mOr.ref):null;
+  const avalistaEnConcesion=avalista?.name??null;
+  const avalistaIdEnConcesion=avalista?.id??null;
   const cicloEnConcesion=mOr&&mOr.ciclo!=null?mOr.ciclo:null; // v45: sin inventar (antes 0 = indefinida)
-  DATA.members.forEach(m=>{if(m.id===MODAL.mid){const lid="l"+Date.now();m.loans.push({id:lid,gMonth:gm,gYear:gy,capital:cap,total,n:nn,inst,cuotas,rate,pays,tipoEnConcesion,avalistaEnConcesion,cicloEnConcesion,...condicionesConcesion(mOr,cap,nn)});if(!m.history)m.history=[];m.history.push({gMonth:gm,gYear:gy,capital:cap,lid});}});
+  DATA.members.forEach(m=>{if(m.id===MODAL.mid){const lid="l"+Date.now();m.loans.push({id:lid,gMonth:gm,gYear:gy,capital:cap,total,n:nn,inst,cuotas,rate,pays,tipoEnConcesion,avalistaEnConcesion,avalistaIdEnConcesion,cicloEnConcesion,...condicionesConcesion(mOr,cap,nn)});if(!m.history)m.history=[];m.history.push({gMonth:gm,gYear:gy,capital:cap,lid});}});
   closeModal();toast("Ayuda añadida ✓");save();
 }
 
@@ -622,6 +624,9 @@ function editLoanFormHTML(){
 <div style="flex:1"><label class="m-label">1ª cuota mes</label><select id="el-sm" class="m-select">${MONTHS.map(mm=>`<option${mm===sm?" selected":""}>${mm}</option>`).join("")}</select></div>
 <div style="flex:1"><label class="m-label">Año</label><select id="el-sy" class="m-select">${["2025","2026","2027"].map(y=>`<option${parseInt(y)===sy?" selected":""}>${y}</option>`).join("")}</select></div>
 </div>
+<label class="m-label" for="el-motivo">Motivo del cambio <span style="font-weight:400;color:var(--muted)">(opcional · solo lo ves tú)</span></label>
+<input id="el-motivo" class="m-input" type="text" maxlength="120" placeholder="Ej.: lo pidió por WhatsApp" style="margin-bottom:12px"><!-- v46.89 · AY-2 -->
+${cambiosAyudaHTML(l)}
 <div id="el-preview"></div>
 <div style="border-top:1px dashed var(--muted);margin:16px 0 12px;padding-top:14px">
   <div style="font-weight:700;font-size:14px;color:var(--dark);margin-bottom:4px">⏸️ Aplazar una cuota</div>
@@ -640,6 +645,27 @@ function editLoanFormHTML(){
   ${l.pays.some(p=>p.aplazada)?`<div style="margin-top:12px;padding-top:10px;border-top:1px dashed var(--muted)"><div style="font-weight:700;font-size:13px;color:var(--dark);margin-bottom:6px">Cuotas aplazadas</div>${l.pays.map((p,i)=>p.aplazada?`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px;border:1px solid var(--border);border-radius:8px;margin-bottom:6px"><span style="font-size:13px;color:var(--dark)">${escH(p.m)} ${p.y} · ${(p.instAplazada||recargoPorCuota(l))}€ (solo retorno)</span><button class="edit-btn" style="padding:5px 9px;font-size:11px;background:#D9C7A8" onclick="quitarAplazamiento(${i})">↩︓ Quitar</button></div>`:"").join("")}<p style="font-size:11px;color:var(--muted);margin-top:2px">Al quitar un aplazamiento, esa cuota vuelve a normal y el plazo se reduce en un mes.</p></div>`:""}
 </div>
 <button id="btnSaveEditLoan" class="m-primary" onclick="saveEditLoan()">Guardar cambios</button>`;
+}
+// ══ v46.89 (Maestro v19.18 · AY-2): los cambios de una ayuda ya otorgada quedan anotados en ella ══════════════
+// l.cambios = [{fecha:"03/12/2026", que:"plazo"|"importe"|"primera cuota", antes, despues, motivo?}]. Solo se añade al
+// final; nunca se borra ni se reescribe. El motivo es privado del coordinador: datosPrivadosDe (js/fichas.js) lo quita.
+function _ayudaFoto(l){ const p=(l.pays||[])[0]; return {plazo:(l.pays||[]).length, importe:l.capital, ini:p?p.m+" "+p.y:""}; }
+function anotarCambiosAyuda(l,a,d,motivo){
+  const mot=String(motivo||"").trim().slice(0,120), fecha=_hoyDMA();
+  [["plazo","plazo"],["importe","importe"],["primera cuota","ini"]].forEach(([que,k])=>{
+    if(a[k]===d[k])return;
+    if(!Array.isArray(l.cambios))l.cambios=[];
+    l.cambios.push({fecha,que,antes:a[k],despues:d[k],...(mot?{motivo:mot}:{})});
+  });
+}
+function _cambioAyudaTxt(c){
+  const v=x=>c.que==="importe"?fmtEur(x)+" €":c.que==="plazo"?x+" "+(x===1?"cuota":"cuotas"):escH(String(x));
+  const que=c.que==="plazo"?"Plazo":c.que==="importe"?"Importe":"1.ª cuota";
+  return `${que} cambiado el ${escH(c.fecha)}: ${c.que==="plazo"?escH(String(c.antes)):v(c.antes)} → ${v(c.despues)}${c.motivo?` · ${escH(c.motivo)}`:""}`;
+}
+function cambiosAyudaHTML(l){
+  const cs=(l&&l.cambios)||[]; if(!cs.length)return "";
+  return `<div class="ay-cambios">${cs.map(c=>`<div class="ay-cambio">✏️ ${_cambioAyudaTxt(c)}</div>`).join("")}</div>`;
 }
 function updateEditPreview(){
   const cap=parseInt(document.getElementById("el-cap")?.value)||0;
@@ -716,6 +742,7 @@ function saveEditLoan(){
     if(v.bloqueo){ toast("⛔ "+v.bloqueo.replace(/<[^>]+>/g,""),7000); return; } }
   const gm=document.getElementById("el-gm").value,gy=parseInt(document.getElementById("el-gy").value);
   const sm=document.getElementById("el-sm").value,sy=parseInt(document.getElementById("el-sy").value);
+  const antes=_ayudaFoto(l); // v46.89 · AY-2: para anotar el cambio
   // Preservar estado 'paid' Y 'aplazada' por mes-año al reconstruir
   const prev={};
   l.pays.forEach(p=>{prev[p.m+"-"+p.y]={paid:!!p.paid,aplazada:!!p.aplazada,fecha:p.fecha};}); // v45.37: también la fecha del cobro
@@ -726,9 +753,14 @@ function saveEditLoan(){
     pays.push({m:MONTHS[mi],y:yr,paid:!!st.paid,...(st.aplazada?{aplazada:true}:{}),...(st.paid&&st.fecha?{fecha:st.fecha}:{})});
     mi++;if(mi>=12){mi=0;yr++;}
   }
+  if(l.pays.some(p=>(p.paid||p.aplazada)&&!pays.some(nueva=>nueva.m===p.m&&nueva.y===p.y))){
+    toast("El cambio dejaría fuera una cuota pagada o aplazada. Revisa las fechas y el plazo.",7000);
+    return;
+  }
   l.capital=cap;l.gMonth=gm;l.gYear=gy;l.pays=pays;
   // Recalcular respetando cuotas aplazadas (no reparte parejo si hay aplazadas)
   recalcularApoyo(l);
+  anotarCambiosAyuda(l,antes,_ayudaFoto(l),(document.getElementById("el-motivo")||{}).value);
   closeModal();save();toast("Ayuda actualizada ✓");render();
 }
 const SIM_MAX_AYUDA=REGLAS.SIMULADOR_MAX_AYUDA; // js/maestro.js: la barra del simulador guiado llega al tope AY-5 (2.000 €)
