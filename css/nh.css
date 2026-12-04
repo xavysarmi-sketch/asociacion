@@ -1745,3 +1745,15 @@ button.cgc2-tit{width:100%;display:flex;align-items:flex-start;gap:8px;padding:0
 /* v46.89 · AY-2: cambios anotados en una ayuda ya otorgada (ficha del coordinador y «Editar ayuda») */
 .ay-cambios{margin-top:.6rem;display:flex;flex-direction:column;gap:.3rem}
 .ay-cambio{font-size:.8125rem;line-height:1.35;color:#5A4A3A;background:#F5F0EB;border-radius:.5rem;padding:.4rem .6rem;overflow-wrap:anywhere}
+
+/* Cuenta con el responsable: leer la operación completa y resaltar su resultado. */
+.cgc2-cuenta-clara .cgc2-lineas{margin-top:8px}
+.cgc2-cuenta-clara .cgc3{display:block}
+.cgc2-cuenta-clara .cgc3-f{display:grid;grid-template-columns:minmax(0,1fr) max-content;gap:8px;align-items:start;padding:4px 0}
+.cgc2-cuenta-clara .cgc3-f>span,.cgc2-cuenta-clara .cgc3-f>b{border:0}
+.cgc2-cuenta-clara .cgc3-f.sub{border-top:1px solid #D5E3D9}
+.cgc2-cuenta-clara .cgc3-f.fin{margin-top:4px;padding:7px 10px;border-radius:9px;background:#DCEEE2}
+.cgc2-cuenta-clara .cgc3-f.fin .cgc3-v{font-size:1.2rem}
+.cgc2-cuenta-clara.debe .cgc3-f.fin{background:#FDECE8}
+.cgc2-cuenta-clara .cgc2-b:not(.wa){background:#22563F;border-color:#22563F;color:#fff}
+.cgc2-cuenta-clara .cgc2-b.wa{background:transparent;border-color:transparent;color:#22563F}
