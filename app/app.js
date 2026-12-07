@@ -236,7 +236,7 @@ function nhaInicioHTML(m,salidaPend,g){
   if(salidaPend)h+=salidaAvisoFichaHTML(m); else if(pausaVigente(m))h+=pausaAvisoFichaHTML(m);
   if(!salidaPend)h+=p.arriba.replace("<!--NHA-TOCA-->",nhaTocaHTML(m)); // lo que corresponde este mes
   if(!salidaPend)h+=nhaSolicitudHTML(m); // v46.55 · AY-9: tu solicitud de ayuda (vista previa «Asociado») (v45.63: no a quien ya ha salido: sus cuotas se descuentan de lo que recibe)
-  if(!esTerc&&f["Total aportado al fondo"]){
+  if(!esTerc&&!salidaPend&&f["Total aportado al fondo"]){ // v46.93: con salida pendiente no va «Lo que llevas» (el aviso de salida ya da lo que recibe)
     h+=nhaLlevasHTML(m,f); // v46.9: una sola caja como suma (antes dos cuadros y «Llevas acumulado» aparte)
     if(!salidaPend)h+=nhaPermanenciaHTML(m,f); // v46.56: sin la tarjeta «Dos llaves» (Maestro v18.82: lo explica el simulador guiado)
   } else if(esTerc){

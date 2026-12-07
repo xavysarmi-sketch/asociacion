@@ -1217,6 +1217,15 @@ function _fichaHTMLbase(m,readonly=false){
         <div class="ft-row" style="border-bottom:none"><span class="ft-lbl">${vistaPersonal()?"Aporte mínimo al mes":"Aporte habitual"}</span><span class="ft-val">${vistaPersonal()?APORTE_MINIMO:aporteBase} €</span></div>
       </div>`;
       // Bloque 2: lo que se lleva (datos económicos, sin fondo)
+      // v46.93: con salida v18 sin pagar, lo que recibe por su salida (cifras guardadas en la baja, salidaResumenDatos)
+      const _sal=(m.baja&&m.baja.v18&&!m.baja.pagada)?salidaResumenDatos(m):null;
+      if(_sal){ const _vp=vistaPersonal(), _e=v=>fmtEur(Math.abs(v))+" €", _dim=t=>` <span style="font-size:11.5px;color:var(--muted)">(${t})</span>`;
+      h+=`<div class="ft-row"><span class="ft-lbl">${_vp?"Aportes que se te devuelven":"Aportes que se le devuelven"}</span><span class="ft-val">${_e(_sal.aportes)}</span></div>
+      <div class="ft-row"><span class="ft-lbl">${_vp?"Beneficio que conservas":"Beneficio que conserva"}</span><span class="ft-val" style="color:#2D6A4F">+ ${_e(_sal.ben)}</span></div>
+      ${_sal.ayuda>0?`<div class="ft-row"><span class="ft-lbl">Ayuda pendiente descontada</span><span class="ft-val" style="color:#B04A2C">− ${_e(_sal.ayuda)}</span></div>`:""}
+      ${_sal.total>=0?`<div class="ft-row ft-total"><span class="ft-lbl">${_vp?"Recibes por tu salida":"Recibe por su salida"}${_sal.total>0?_dim("del 5 al 10 de "+_sal.pagoTxt):""}</span><span class="ft-val" style="color:#1B4332">${_e(_sal.total)}</span></div>`
+        :`<div class="ft-row ft-total"><span class="ft-lbl">${_vp?"Lo que tienes en el fondo no llega para pagar tu ayuda entera":"Lo que tiene en el fondo no llega para pagar su ayuda entera"}</span><span class="ft-val" style="color:#B04A2C">faltan ${_e(_sal.total)}</span></div>`}`;
+      } else
       h+=`<div class="ft-row"><span class="ft-lbl">Total aportado al fondo</span><span class="ft-val">${fmtEur(totalAportado)} €</span></div>
       <div class="ft-row"><span class="ft-lbl">Beneficios acumulados</span><span class="ft-val" style="color:#2D6A4F">+ ${fmtEur(acumBen)} €</span></div>
       ${retiradoF>0?`<div class="ft-row"><span class="ft-lbl">Beneficio ya retirado${retPendF?` <span style="font-size:11.5px;color:var(--muted)">(${retPendF})</span>`:""}</span><span class="ft-val" style="color:#B08D3E">− ${fmtEur(retiradoF)} €</span></div>`:""}
