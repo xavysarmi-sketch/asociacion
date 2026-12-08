@@ -9,7 +9,7 @@ function _cgSimIdx(gid){ const c=_idxMes(DATA.reportMonth,DATA.reportYear), v=CG
 // se pagan de la caja del fondo; el dinero que recoge el responsable es del fondo, así que puede pagarla él)
 function _cgSalidasPend(g){
   const ids=[g.principalId,...(g.miembros||[])], usadas=new Set();
-  Object.values(DATA.cuentasGrupo||{}).forEach(k=>Object.values(k||{}).forEach(c=>(c.movs||[]).forEach(x=>{ if(x.tipo==="salida")usadas.add(x.mid); })));
+  Object.values(DATA.cuentasGrupo||{}).forEach(k=>Object.values(k||{}).forEach(c=>(c.movs||[]).forEach(x=>{ if(x.tipo==="salida"&&!x.rid)usadas.add(x.mid); }))); // v46.96: rid = retirada de beneficio, no es la salida
   return ids.map(id=>DATA.members.find(m=>m.id===id)).filter(m=>m&&m.baja&&m.baja.v18&&!m.baja.pagada&&!usadas.has(m.id))
     .map(m=>({m,v:_r2((datosBaja(m)||{}).total||0)})).filter(x=>x.v>0);
 }
@@ -225,7 +225,7 @@ function _cgCuentaLineas(g,idx){
   if(c.directo)add({k:"directo",s:"-",v:c.directo,wa:"Me pagaron a mí",card:"Te pagaron a ti",sub:"no pasa por "+nom});
   c.movs.forEach(x=>{
     if(x.tipo==="ayuda")add({k:"ayuda",s:"-",v:x.importe,wa:"Ayuda a "+nc(x),card:"Ayuda a "+nc(x),sub:"la pagó "+nom+" con lo cobrado",jsub:"la pagaste con lo cobrado",mov:x});
-    else if(x.tipo==="salida")add({k:"salida",s:"-",v:x.importe,wa:"Salida de "+nc(x),card:"Salida de "+nc(x),sub:"la pagó "+nom+" con lo cobrado",jsub:"la pagaste con lo cobrado",mov:x});
+    else if(x.tipo==="salida"){ const t=(x.rid?"Retirada de beneficio de ":"Salida de ")+nc(x); add({k:"salida",s:"-",v:x.importe,wa:t,card:t,sub:"la pagó "+nom+" con lo cobrado",jsub:"la pagaste con lo cobrado",mov:x}); }
   });
   if(c.sinEntrega)add({k:"sinEntrega",s:"-",v:c.sinEntrega,wa:"Pagados sin entrega anotada",card:"Pagados sin entrega anotada",sub:"personas marcadas como pagadas"});
   c.movs.forEach(x=>{
@@ -240,7 +240,8 @@ function _cgCuentaLineas(g,idx){
   const td=falta>0?_cgTarde(g,idx):[];
   if(td.length){ const tt=_r2(td.reduce((a,x)=>a+x.v,0));
     td.forEach(x=>mas.push({k:"tarde",s:"-",v:x.v,wa:"Más tarde: "+nc(x),card:"🕒 Paga más tarde: "+nc(x),sub:x.dia?"día "+x.dia:"",tarde:x}));
-    mas.push({k:"ahora",s:"=",v:Math.max(0,_r2(falta-tt)),wa:"FALTA AHORA",card:"te da ahora",fin:true}); }
+    const ah=Math.max(0,_r2(falta-tt)); // v46.96: a 0, «lo de ahora, cuadrado» (Maestro v19.25 · GE-7)
+    mas.push({k:"ahora",s:"=",v:ah,wa:ah>0?"FALTA AHORA":"LO DE AHORA, CUADRADO",card:ah>0?"te da ahora":"lo de ahora, cuadrado",fin:true}); }
   return {c,lineas:L,despues:mas,falta,conPagos,nom,todas:L.concat(mas)};
 }
 // v46.88 (Maestro v19.16 · GE-7): la misma línea, contada al responsable en su app (Mi grupo): mismas cifras, orden y signo; solo cambia
@@ -250,7 +251,7 @@ function _cgJefeTxt(L){
   if(L.k==="ayuda"||L.k==="salida")return [L.card,L.jsub||""];
   if(L.k==="pago")return ["Te pasó el coordinador",L.sub||""];
   if(L.k==="final")return [L.falta>0?"falta por entregar":L.falta<0?"te los pasa el coordinador":L.card,""];
-  if(L.k==="ahora")return ["a entregar ahora",""];
+  if(L.k==="ahora")return [L.v>0?"a entregar ahora":"lo de ahora, cuadrado",""];
   if(L.k==="acordado")return [L.card,""]; // su nota es del coordinador: no se enseña
   return [L.card,L.sub||""];
 }
@@ -536,16 +537,104 @@ function cgAcordadoBorrar(gid){
 // v46.38 (Ángel 11/11/2026): «Paga más tarde». Alguien del grupo paga otro día del mes: sigue pendiente (no se marca
 // como cobrado ni cambia la cuenta), pero se aparta de lo que el responsable entrega ahora. Se guarda en
 // DATA.cuentasGrupo[mes][gid].tarde=[{mid,dia}] y vale solo para ese mes; cuando esa persona queda cobrada, la línea desaparece sola.
+// v46.96 (Maestro v19.25 · GE-7, «Paga siempre más tarde»): g.pagaDia={mid:{dia,desde}} (en el grupo, así llega también a Mi grupo):
+// sale cada mes desde «desde» como «Paga más tarde», sin apuntarlo cada vez. Va aparte de movs, como «tarde»: no cambia _cgFalta.
 function _cgTarde(g,idx){
-  const k=_keyDeIdx(idx), c=DATA.cuentasGrupo&&DATA.cuentasGrupo[k]&&DATA.cuentasGrupo[k][g.id], t=(c&&c.tarde)||[]; if(!t.length)return [];
+  const k=_keyDeIdx(idx), c=DATA.cuentasGrupo&&DATA.cuentasGrupo[k]&&DATA.cuentasGrupo[k][g.id], t=((c&&c.tarde)||[]).slice();
+  Object.entries(g.pagaDia||{}).forEach(([mid,f])=>{ if(f&&idx>=f.desde&&!t.some(x=>x.mid===mid))t.push({mid,dia:f.dia||"",fijo:true}); });
+  if(!t.length)return [];
   const {mes,anio}=_mesDeIdx(idx), items=itemsDeGrupo(g,mes,anio);
   return t.map(x=>{ const m=DATA.members.find(y=>y.id===x.mid);
-    return {mid:x.mid,dia:x.dia||"",nombre:m?m.name:"",v:_r2(items.filter(it=>it.mid===x.mid&&!it.yaPagado).reduce((a,it)=>a+it.importe,0))}; }).filter(x=>x.v>0&&x.nombre);
+    return {mid:x.mid,dia:x.dia||"",fijo:!!x.fijo,nombre:m?m.name:"",v:_r2(items.filter(it=>it.mid===x.mid&&!it.yaPagado).reduce((a,it)=>a+it.importe,0))}; }).filter(x=>x.v>0&&x.nombre);
 }
 function cgTardeQuitar(gid,mid){
   if(_mesBloqueado())return;
   const c=_cgW(getMesKey(DATA.reportMonth,DATA.reportYear),gid); c.tarde=(c.tarde||[]).filter(x=>x.mid!==mid); delete DESP["cgtd-"+gid+"-"+mid];
-  save(); render(); toast("Quitado ✓");
+  const g=gruposCierre().find(x=>x.id===gid), fijo=!!(g&&g.pagaDia&&g.pagaDia[mid]); // v46.96: quita también el «paga hacia el día» fijo
+  if(fijo){ delete g.pagaDia[mid]; if(!Object.keys(g.pagaDia).length)delete g.pagaDia; }
+  save(); render(); toast(fijo?"Quitado ✓ · ya no paga siempre más tarde":"Quitado ✓");
+}
+// ══ v46.96 (Maestro v19.25 · GE-7 y SA-5) · PAGOS DEL FONDO EN EL GRUPO ══════════════════════════════════════════════
+// Salidas, retiradas de beneficio y ayudas de la gente del grupo, en el mes en que se pagan, con Pendiente / Pagado y quién lo pagó:
+// · «<responsable>, con lo cobrado» = tiene su apunte en una cuenta de grupo (mov salida o ayuda, como siempre: resta de lo que entrega).
+//   Una retirada pagada por él va como mov "salida" con rid (la cuenta, la auditoría y los scripts la cuentan como cualquier salida).
+// · «Yo» = sin apunte: baja.pagadaPor / retirada.pagadaPor = "yo"; en una ayuda, l.entregadaPor = "yo" (y l.fechaEntregada).
+// · Lo que ya tenía apunte sale «Pagado · <responsable>» sin tocar nada; una salida o retirada pagada sin apunte, «Pagado · Yo».
+// · «Pendiente» = sin apunte y sin marcar. Solo desde diciembre de 2026: lo de antes no se toca (GE-5). El render no escribe nada.
+const CG_PF_DESDE=2026*12+11;
+function _fechaIdxES(f){ const m=String(f||"").match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/); return m?(+m[3])*12+(+m[2])-1:null; }
+function _cgPfMov(fn){ for(const [k,v] of Object.entries(DATA.cuentasGrupo||{}))for(const [gid,c] of Object.entries(v||{}))for(const x of ((c&&c.movs)||[]))if(fn(x))return {k,gid,x}; return null; }
+function _cgPagosFondo(g,idx){
+  if(idx<CG_PF_DESDE)return [];
+  const out=[], mesDe=(mv,pagada,fp,pi)=>{ if(mv)return _idxDeKey(mv.k); if(pagada){ const f=_fechaIdxES(fp); return f==null?pi:f; } return pi; };
+  [g.principalId,...(g.miembros||[])].forEach(id=>{ const m=DATA.members.find(x=>x.id===id); if(!m)return;
+    const b=m.baja;
+    if(b&&b.v18){ const mv=_cgPfMov(x=>x.tipo==="salida"&&!x.rid&&x.mid===m.id), p=mesPagoBaja(b);
+      if(mesDe(mv,b.pagada,b.fechaPagada,_idxMes(p.mes,p.anio))===idx){ const v=mv?_r2(mv.x.importe):_r2((datosBaja(m)||{}).total||0);
+        if(v>0)out.push({tipo:"salida",id:m.id,m,v,concepto:"Salida",estado:mv?"resp":b.pagada?"yo":"pend",mov:mv,fecha:b.pagada?b.fechaPagada||"":""}); } }
+    retiradasDe(m).forEach(r=>{ const mv=_cgPfMov(x=>x.tipo==="salida"&&x.rid===r.id);
+      if(mesDe(mv,r.pagada,r.fechaPagada,pagoRetiradaIdx(r))!==idx)return; const v=mv?_r2(mv.x.importe):importeRetirada(m,r);
+      if(v>0)out.push({tipo:"retirada",id:r.id,m,r,v,concepto:"Retirada de beneficio",estado:mv?"resp":r.pagada?"yo":"pend",mov:mv,fecha:r.pagada?r.fechaPagada||"":""}); });
+    [...(m.loans||[]),...(m.closedLoans||[])].forEach(l=>{ if(!l.gMonth||!l.gYear||_idxMes(l.gMonth,l.gYear)!==idx)return;
+      const mv=_cgPfMov(x=>x.tipo==="ayuda"&&x.lid===l.id), v=_r2(l.capital);
+      out.push({tipo:"ayuda",id:l.id,m,l,v,concepto:"Ayuda",estado:mv?"resp":l.entregadaPor==="yo"?"yo":"pend",mov:mv,parte:mv&&_r2(mv.x.importe)<v?_r2(mv.x.importe):null,fecha:mv?mv.x.fecha||"":l.fechaEntregada||""}); });
+  });
+  return out;
+}
+function _cgPfItem(gid,tipo,id){ const g=gruposCierre().find(x=>x.id===gid); if(!g)return null;
+  const it=_cgPagosFondo(g,_idxMes(DATA.reportMonth,DATA.reportYear)).find(x=>x.tipo===tipo&&x.id===id); return it?{g,it}:null; }
+function _cgPfNuevoMov(it){ const b={id:"cg"+Date.now()+Math.random().toString(36).slice(2,6),fecha:_cgHoy(),mid:it.m.id,nombre:it.m.name};
+  return it.tipo==="ayuda"?Object.assign(b,{tipo:"ayuda",importe:it.v,lid:it.l.id}):Object.assign(b,{tipo:"salida",importe:it.v},it.tipo==="retirada"?{rid:it.r.id}:{}); }
+function _cgPfQuitarMov(it){ const c=_cgW(it.mov.k,it.mov.gid); c.movs=c.movs.filter(x=>x.id!==it.mov.x.id); delete DESP["cgdel-"+it.mov.x.id]; }
+// Marcar pagado (quien = "yo" | "resp") o cambiar quién lo pagó. Solo el mes de trabajo y nunca un mes cerrado. Al cambiar quién, la fecha no cambia.
+function cgPfPagar(gid,tipo,id,quien){
+  if(_mesBloqueado())return; const f=_cgPfItem(gid,tipo,id); if(!f)return; const {g,it}=f, key=getMesKey(DATA.reportMonth,DATA.reportYear);
+  if(it.estado===quien)return;
+  if(it.mov&&it.mov.k!==key){ toast("Ese apunte es de la cuenta de otro mes: cámbialo allí"); return; }
+  const hoy=new Date().toLocaleDateString("es-ES"), nj=_nomCorto(g.principalId), quienTxt=quien==="yo"?"Yo":nj+", con lo cobrado";
+  UNDO_SNAPSHOT=JSON.stringify(DATA); delete DESP["cgpf-"+tipo+"-"+id]; delete DESP["cgpfc-"+tipo+"-"+id];
+  if(it.estado==="resp")_cgPfQuitarMov(it);
+  if(quien==="resp")_cgW(key,gid).movs.push(_cgPfNuevoMov(it));
+  if(tipo==="salida"){ const b=it.m.baja; b.pagadaPor=quien;
+    if(it.estado==="pend"){ setPagoBaja(it.m.id,"pagada",true); _avisoDeshacer("✅ Salida de "+_nomCorto(it.m.id)+" pagada · "+quienTxt); return; } }
+  else if(tipo==="retirada"){ it.r.pagadaPor=quien;
+    if(it.estado==="pend"){ setPagoRetirada(it.m.id,it.r.id,"pagada",true); _avisoDeshacer("✅ Retirada de "+_nomCorto(it.m.id)+" pagada · "+quienTxt); return; } }
+  else { if(quien==="yo"){ it.l.entregadaPor="yo"; if(!it.l.fechaEntregada)it.l.fechaEntregada=hoy; } else { delete it.l.entregadaPor; delete it.l.fechaEntregada; } }
+  save(); render(); _avisoDeshacer("✅ "+it.concepto+" de "+_nomCorto(it.m.id)+" · "+(it.estado==="pend"?"pagada":"ahora")+": "+quienTxt);
+}
+function cgPfPendiente(gid,tipo,id){
+  if(_mesBloqueado())return; const f=_cgPfItem(gid,tipo,id); if(!f)return; const {it}=f, key=getMesKey(DATA.reportMonth,DATA.reportYear);
+  if(it.estado==="pend")return;
+  if(it.mov&&it.mov.k!==key){ toast("Ese apunte es de la cuenta de otro mes: cámbialo allí"); return; }
+  UNDO_SNAPSHOT=JSON.stringify(DATA); delete DESP["cgpfp-"+tipo+"-"+id];
+  if(it.mov)_cgPfQuitarMov(it);
+  if(tipo==="salida"){ delete it.m.baja.pagadaPor; setPagoBaja(it.m.id,"pagada",false); }
+  else if(tipo==="retirada"){ delete it.r.pagadaPor; setPagoRetirada(it.m.id,it.r.id,"pagada",false); }
+  else { delete it.l.entregadaPor; delete it.l.fechaEntregada; save(); render(); }
+  _avisoDeshacer(it.concepto+" de "+_nomCorto(it.m.id)+": pendiente");
+}
+function cgPagosFondoHTML(g,idx,cerr){
+  const L=_cgPagosFondo(g,idx); if(!L.length)return "";
+  const nj=escH(_nomCorto(g.principalId)), act=!cerr&&idx===_idxMes(DATA.reportMonth,DATA.reportYear)&&!mesCerrado(_keyDeIdx(idx)), P=`'${g.id}'`;
+  const dos=(k,t1,t2,on,cl)=>{ const a=!!DESP[k]; return `<button class="${cl||""}${a?" arm":""}" onclick="${a?on:`DESP['${k}']=true;render()`}">${a?t2:t1}</button>`; };
+  let h=`<div class="cgpf"><div class="cgpf-tit">🏦 Pagos del fondo · ${escH(_txtIdx(idx).split(" ")[0])}</div><div class="cgpf-ayu">Solo lo que pagó ${nj} con lo cobrado entra en su cuenta.</div>`;
+  L.forEach(it=>{ const q=`${P},'${it.tipo}','${esc(it.id)}'`, kq="cgpf-"+it.tipo+"-"+it.id, kc="cgpfc-"+it.tipo+"-"+it.id, kp="cgpfp-"+it.tipo+"-"+it.id;
+    const otroMes=it.mov&&it.mov.k!==getMesKey(DATA.reportMonth,DATA.reportYear);
+    const sub=it.concepto+(it.fecha&&it.estado!=="pend"?" · "+escH(it.fecha):"")+(otroMes?" · apuntada en la cuenta de "+escH(_txtIdx(_idxDeKey(it.mov.k))):"");
+    const chip=it.estado==="pend"?`<span class="cgpf-chip pend">⏳ Pendiente</span>`
+      :it.estado==="yo"?`<span class="cgpf-chip ok">✅ Pagado · Yo</span>`
+      :`<span class="cgpf-chip ok">✅ Pagado · ${nj}, con lo cobrado${it.parte!=null?` (${fmtEur(it.parte)} €)`:""}</span>`;
+    const nota=it.estado==="yo"?`no entra en la cuenta con ${nj}`:it.estado==="resp"?(it.parte!=null?`${fmtEur(it.parte)} € restan en la cuenta con ${nj}; el resto lo pusiste tú`:`resta en la cuenta con ${nj}`):"";
+    h+=`<div class="cgpf-f"><div class="cgpf-fila"><span class="cgpf-n"><b>${escH(_cgNomC(it.m.id,it.m.name))}</b><small>${sub}</small></span><b class="cgpf-v">${fmtEur(it.v)} €</b></div>
+      <div class="cgpf-est">${chip}${nota?`<small>${nota}</small>`:""}</div>`;
+    if(act&&!otroMes){
+      if(it.estado==="pend"){
+        if(DESP[kq])h+=`<div class="cgpf-quien"><div>¿Quién lo pagó?</div><div class="cgpf-dos"><button class="pri" onclick="cgPfPagar(${q},'yo')">Yo</button><button onclick="cgPfPagar(${q},'resp')">${nj}, con lo cobrado</button></div><button class="cgpf-link" onclick="DESP['${kq}']=false;render()">Cancelar</button></div>`;
+        else h+=`<div class="cgpf-bts"><button class="pri" onclick="DESP['${kq}']=true;render()">✓ Marcar pagado</button></div>`;
+      } else h+=`<div class="cgpf-bts">${it.estado==="yo"?dos(kc,`Cambiar: lo pagó ${nj}`,"¿Seguro? Toca otra vez",`cgPfPagar(${q},'resp')`):dos(kc,"Cambiar: lo pagué yo","¿Seguro? Toca otra vez",`cgPfPagar(${q},'yo')`)}${dos(kp,"Volver a pendiente","¿Pendiente? Toca otra vez",`cgPfPendiente(${q})`)}</div>`;
+    }
+    h+=`</div>`; });
+  return h+`</div>`;
 }
 function _cgHoy(){ const d=new Date(); return String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0"); }
 function cgAbrir(gid,tipo){ if(tipo!=="sim"&&_mesBloqueado())return; CG_FORM={gid,tipo}; if(tipo!=="tardeP"&&tipo!=="sim")DESP["cgabrir-"+gid]=true; render(); } // v45.46 · v46.72: la cuenta se queda desplegada tras guardar
@@ -566,8 +655,11 @@ function cgGuardar(gid){
     if(CG_FORM.tipo==="tarde"||CG_FORM.tipo==="tardeP"){ // v46.38 · v46.71: tardeP = desde la persona (Estado › Paga más tarde), lo mismo
       const mid=(document.getElementById("cg-tarde")||{}).value||""; if(!mid){toast("Elige a la persona");return;}
       const dia=+String((document.getElementById("cg-tarde-dia")||{}).value||"").replace(/\D/g,"").slice(0,2), c=_cgW(key,gid);
-      c.tarde=(c.tarde||[]).filter(x=>x.mid!==mid); c.tarde.push({mid,dia:(dia>=1&&dia<=31)?String(dia):""});
-      CG_FORM=null; save(); render(); toast("Apuntado ✓ · paga más tarde"); return;
+      const dd=(dia>=1&&dia<=31)?String(dia):"", fijo=!!(document.getElementById("cg-tarde-fijo")||{}).checked; // v46.96: «todos los meses»
+      c.tarde=(c.tarde||[]).filter(x=>x.mid!==mid);
+      if(fijo){ if(!dd){toast("Escribe el día en que paga");return;} if(!g.pagaDia)g.pagaDia={}; g.pagaDia[mid]={dia:dd,desde:_idxMes(DATA.reportMonth,DATA.reportYear)}; }
+      else c.tarde.push({mid,dia:dd});
+      CG_FORM=null; save(); render(); toast(fijo?"Apuntado ✓ · paga hacia el día "+dd+" todos los meses":"Apuntado ✓ · paga más tarde"); return;
     }
     const sel=(document.getElementById("cg-ayuda")||{}).value||""; if(!sel){toast("Elige la ayuda");return;}
     const [mid,lid]=sel.split("|"); const m=DATA.members.find(x=>x.id===mid);
@@ -587,7 +679,11 @@ function cgBorrar(gid,mvid){
   const key=getMesKey(DATA.reportMonth,DATA.reportYear), c=_cgW(key,gid), mv=c.movs.find(x=>x.id===mvid);
   if(mv&&mv.tipo==="arrastre"&&mv.de){ const p=_cgW(mv.de,gid); p.movs=p.movs.filter(x=>!(x.tipo==="pasado"&&x.par===mvid)); }
   c.movs=c.movs.filter(x=>x.id!==mvid); delete DESP["cgdel-"+mvid];
-  if(mv&&mv.tipo==="salida"&&mv.mid){ setPagoBaja(mv.mid,"pagada",false); return; } // v45.68: vuelve a quedar pendiente
+  // v46.96 (Maestro v19.25 · SA-5): quitar el apunte ya no deja la salida (ni la retirada) pendiente: sigue pagada, ahora «Yo» (la fecha no
+  // cambia). Para volver a Pendiente: «Pagos del fondo» del grupo. (v45.68: antes volvía a quedar pendiente.)
+  if(mv&&mv.tipo==="salida"&&mv.mid){ const m=DATA.members.find(x=>x.id===mv.mid), r=mv.rid&&m?(m.retiradas||[]).find(y=>y.id===mv.rid):null;
+    if(r){ if(r.pagada)r.pagadaPor="yo"; } else if(m&&m.baja&&m.baja.pagada)m.baja.pagadaPor="yo";
+    save(); render(); toast("Quitado de la cuenta ✓ · sigue pagada (la pagaste tú). Para dejarla pendiente: «Pagos del fondo»",5000); return; }
   save(); render();
 }
 // Pasa lo que quedó pendiente del mes anterior a este mes (queda cerrado allí con «pasado»)
@@ -637,7 +733,7 @@ function _cgFormHTML(g,idx,key,nom,mesTxt){
       const ps=_cgSalidasPend(g);
       h+=`<label class="m-label" style="margin-top:10px">¿Qué salida ha pagado ${nom}?</label>
         <select id="cg-salida" class="m-select" style="font-size:15px">${ps.map(x=>`<option value="${esc(x.m.id)}">${escH(x.m.name)} · ${fmtEur(x.v)} €</option>`).join("")}</select>
-        <div style="font-size:12.5px;color:var(--muted);margin-top:6px;line-height:1.35">Al guardarla, la salida queda marcada como pagada (también en Más › Histórico). Si la borras de aquí, vuelve a quedar pendiente.</div>`;
+        <div style="font-size:12.5px;color:var(--muted);margin-top:6px;line-height:1.35">Al guardarla, la salida queda marcada como pagada (también en Más › Histórico) y resta de la cuenta con ${nom}. Si la borras de aquí, sigue pagada, por ti; para dejarla pendiente, «Pagos del fondo».</div>`;
     } else if(CG_FORM.tipo==="tarde"){ // v46.38
       const {mes:tm,anio:ta}=_mesDeIdx(idx), ya=new Set(_cgTarde(g,idx).map(x=>x.mid)), por={};
       itemsDeGrupo(g,tm,ta).filter(it=>!it.yaPagado&&!ya.has(it.mid)).forEach(it=>{ por[it.mid]=_r2((por[it.mid]||0)+it.importe); });
@@ -647,7 +743,8 @@ function _cgFormHTML(g,idx,key,nom,mesTxt){
         ${ops.map(x=>`<option value="${esc(x.id)}">${escH(x.m.name)} · ${fmtEur(x.v)} €</option>`).join("")}</select>
         <label class="m-label">¿Qué día paga? <span style="font-weight:600;color:var(--muted)">(opcional)</span></label>
         <input id="cg-tarde-dia" type="number" inputmode="numeric" min="1" max="31" class="m-input" placeholder="Ej: 20" style="font-size:16px">
-        <div style="font-size:12.5px;color:var(--muted);margin-top:6px;line-height:1.35">No se marca como cobrado: sigue pendiente, pero se aparta de lo que ${nom} te da ahora. Vale solo para ${mesTxt}.</div>`
+        <label class="cgpf-fijo"><input id="cg-tarde-fijo" type="checkbox"> Todos los meses (paga siempre hacia ese día)</label>
+        <div style="font-size:12.5px;color:var(--muted);margin-top:6px;line-height:1.35">No se marca como cobrado: sigue pendiente, pero se aparta de lo que ${nom} te da ahora. Vale solo para ${mesTxt}, salvo que marques «Todos los meses».</div>`
         :`<div style="margin-top:10px;font-size:13px;color:#6B4210;background:#FFF4E5;border-radius:9px;padding:8px 10px">No queda nadie más de este grupo con algo sin cobrar en ${mesTxt}.</div>`;
     } else if(CG_FORM.tipo==="entrega"){
       h+=`<label class="m-label" style="margin-top:10px">¿Cuánto te ha entregado ${nom} a cuenta?</label>
@@ -920,7 +1017,7 @@ function cuentasAnterioresHTML(g){
   meses.forEach(x=>{ let est=x.falta>0?`<b style="color:#94500F">faltan ${fmtEur(x.falta)} €</b>`:x.falta<0?`<b style="color:#A93C25">faltó pasarle ${fmtEur(-x.falta)} €</b>`:`<b style="color:#1B7A3D">✅ liquidada</b>`;
     if(x.tieneAhora>0)est=`<b style="color:#94500F">lo tiene sin entregar: ${fmtEur(x.tieneAhora)} €</b>`+(x.falta?" · "+est:""); // v46.69
     else if(x.tieneTot>0&&x.falta===0)est=`<b style="color:#1B7A3D">✅ entregado después</b>`;
-    const t=_txtIdx(x.i), det=x.movs.filter(m=>m.tipo!=="pasado").map(m=>`${m.tipo==="entrega"?"Entrega "+escH(m.fecha||""):m.tipo==="ayuda"?"Ayuda a "+escH(m.nombre||""):m.tipo==="salida"?"Salida de "+escH(m.nombre||""):m.tipo==="pago"?"Le pasaste":"Pendiente anterior"} ${(m.tipo==="arrastre"||m.tipo==="pago")?"+":"−"}${fmtEur(m.importe)} €`);
+    const t=_txtIdx(x.i), det=x.movs.filter(m=>m.tipo!=="pasado").map(m=>`${m.tipo==="entrega"?"Entrega "+escH(m.fecha||""):m.tipo==="ayuda"?"Ayuda a "+escH(m.nombre||""):m.tipo==="salida"?(m.rid?"Retirada de beneficio de ":"Salida de ")+escH(m.nombre||""):m.tipo==="pago"?"Le pasaste":"Pendiente anterior"} ${(m.tipo==="arrastre"||m.tipo==="pago")?"+":"−"}${fmtEur(m.importe)} €`);
     if(x.resto>0)det.push(`Personas marcadas −${fmtEur(x.resto)} €`);
     if(x.movs.some(m=>m.tipo==="pasado"))det.push("Lo pendiente pasó al mes siguiente");
     h+=`<div style="padding:8px 0;border-bottom:1px solid #F1EBE4"><div style="display:flex;justify-content:space-between;gap:8px;font-size:14.5px"><span style="font-weight:800">${t.charAt(0).toUpperCase()+t.slice(1)}</span><span>${fmtEur(x.total)} € · ${est}</span></div>

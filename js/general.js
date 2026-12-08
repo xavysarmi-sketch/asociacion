@@ -703,7 +703,7 @@ function _renderPantalla(){
                 else { txt=`✅ Resuelto · a través de ${nj}`; bts=[bT,bD]; }
               } else { cls=" tiene"; txt="⏳ Pendiente"; bts=[`<button onclick="cgTieneToggle(${P})">Ya pagó a ${nj} (lo tiene)</button>`]; }
               if(!todo&&!cerr){ // v46.71: «Paga más tarde» también desde la persona (antes solo desde «＋ Alguien paga más tarde»)
-                if(tardes[pid]){ const kt="cgtd-"+g.id+"-"+pid, arm=!!DESP[kt]; txt+=` · 🕒 paga más tarde${tardes[pid].dia?" (día "+tardes[pid].dia+")":""}`;
+                if(tardes[pid]){ const kt="cgtd-"+g.id+"-"+pid, arm=!!DESP[kt]; txt+=` · 🕒 paga más tarde${tardes[pid].dia?" (día "+tardes[pid].dia+")":""}${tardes[pid].fijo?" · todos los meses":""}`;
                   bts.push(`<button onclick="${arm?`cgTardeQuitar(${P})`:`DESP['${esc(kt)}']=true;render()`}">${arm?"¿Quitar? Toca otra vez":"Ya no paga más tarde"}</button>`); }
                 else bts.push(`<button onclick="cgAbrir('${g.id}','tardeP');if(CG_FORM&&CG_FORM.tipo==='tardeP'){CG_FORM.mid='${esc(pid)}';render();}">🕒 Paga más tarde</button>`);
               }
@@ -714,7 +714,8 @@ function _renderPantalla(){
               if(fT)h+=`<div class="cgp-panel"><input type="hidden" id="cg-tarde" value="${escH(pid)}">
                 <label class="m-label" style="margin-top:0">¿Qué día paga? <span style="font-weight:600;color:var(--muted)">(opcional)</span></label>
                 <input id="cg-tarde-dia" type="number" inputmode="numeric" min="1" max="31" class="m-input" placeholder="Ej: 20" style="font-size:16px">
-                <div style="font-size:12.5px;color:var(--muted);margin-top:6px;line-height:1.35">No se marca como cobrado: sigue pendiente, pero se aparta de lo que ${nj} te da ahora. Vale solo para este mes.</div>
+                <label class="cgpf-fijo"><input id="cg-tarde-fijo" type="checkbox"> Todos los meses (paga siempre hacia ese día)</label>
+                <div style="font-size:12.5px;color:var(--muted);margin-top:6px;line-height:1.35">No se marca como cobrado: sigue pendiente, pero se aparta de lo que ${nj} te da ahora. Vale solo para este mes, salvo que marques «Todos los meses».</div>
                 <div style="display:flex;gap:6px;margin-top:8px"><button onclick="CG_FORM=null;render()" class="cgt-b sec" style="flex:1">Cancelar</button><button onclick="cgGuardar('${g.id}')" class="cgt-b pri" style="flex:2">Guardar</button></div></div>`;
               else if(abE&&bts.length&&!cerr)h+=`<div class="cgc-via${cls} cgp-panel"><div class="cgc-via-b">${bts.join("")}</div></div>`;
               if(typeof notaPersonaHTML==="function")h+=notaPersonaHTML(pid);
@@ -723,6 +724,7 @@ function _renderPantalla(){
             h+=`</div>`;
           });
           h+=`<div class="cgp-ley"><span><i class="cgp-dot ok"></i>cobrado</span><span><i class="cgp-dot nar"></i>paga más tarde o lo tiene ${nj}</span><span><i class="cgp-dot pen"></i>pendiente</span></div>`;
+          if(typeof cgPagosFondoHTML==="function")h+=cgPagosFondoHTML(g,iM,cerr); // v46.96 (Maestro v19.25 · GE-7 y SA-5): salidas, retiradas y ayudas de su gente
           // Añadir miembro a este grupo — excluir a quien ya esté en CUALQUIER grupo
           const enCualquierGrupo=new Set();
           grupos.forEach(gg=>{enCualquierGrupo.add(gg.principalId);(gg.miembros||[]).forEach(x=>enCualquierGrupo.add(x));});
