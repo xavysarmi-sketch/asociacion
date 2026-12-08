@@ -179,7 +179,12 @@ function initFirebase(){
     // uso (Maestro FO-8, punto 5 del encargo; sin nombres ni importes) en torre/uso_AAAA-MM, una
     // entrada por sesión (arrayUnion: no pisa las de otras sesiones del mismo mes).
     window._fbTorre={
-      leer:async()=>{ const s=await db.collection("torre").doc("resumen").get(); return s.exists?s.data():null; },
+      // v46.95: junto al resumen, las decisiones guardadas (_decisiones; el administrador ya las podía leer). Si fallan,
+      // el resumen sale igual.
+      leer:async()=>{ const s=await db.collection("torre").doc("resumen").get(); if(!s.exists)return null; const r=s.data();
+        try{ const x=await db.collection("torre").doc("decisiones").get(); r._decisiones=x.exists?((x.data()||{}).fichas||{}):{}; }
+        catch(e){ console.warn("Torre de control: no se pudieron leer las decisiones:",e); }
+        return r; },
       decidir:async(id,entrada)=>{ await db.collection("torre").doc("decisiones").set({ultima:id,fichas:{[id]:entrada}},{merge:true}); return true; },
       registrarUso:async(mesKey,entrada)=>{ await db.collection("torre").doc("uso_"+mesKey).set({sesiones:firebase.firestore.FieldValue.arrayUnion(entrada)},{merge:true}); return true; }
     };

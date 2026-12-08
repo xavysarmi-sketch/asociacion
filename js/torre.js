@@ -10,10 +10,18 @@
 async function cargarTorreResumen(){
   if(!window._fbReady||!window._fbTorre)return;
   TORRE.cargando=true; TORRE.error=null;
-  try{ TORRE.datos=await window._fbTorre.leer(); }
+  try{ TORRE.datos=await window._fbTorre.leer(); _torreAplicarDecisiones(TORRE.datos); }
   catch(e){ console.error("Torre de control: no se pudo leer el resumen:",e); TORRE.error=String(e&&e.message||e); }
   TORRE.cargando=false;
   if(TAB==="torre"||TAB==="inicio")render();
+}
+
+// v46.95 (Maestro v19.23 · FO-8): leer() trae también torre/decisiones (_decisiones). Si una decisión es más nueva que la
+// del resumen de anoche, manda ella: así lo decidido hoy se sigue viendo al recargar la app (y se puede cambiar).
+function _torreAplicarDecisiones(d){
+  const f=d&&d._decisiones; if(!f)return;
+  (d.propuestas||[]).forEach(p=>{ const x=f[p.id];
+    if(x&&_TORRE_DEC_TXT[x.d]&&typeof x.t==="number"&&(!p.decision||x.t>p.decision.t))p.decision={d:x.d,t:x.t}; });
 }
 
 function _torreEstadoGeneral(d){
@@ -129,29 +137,59 @@ function _torreAvisosMesHTML(){
 }
 
 const _TORRE_DEC_TXT={aprobar:"✓ Aprobada",descartar:"✕ Descartada",mas_tarde:"⏳ Más tarde"};
-function _torreBandejaHTML(d){
-  const L=d.propuestas||[];
-  let h=`<div class="mes-card"><div class="mes-title" style="margin-bottom:8px">📥 Bandeja de propuestas</div>`;
-  if(!L.length){ return h+`<div style="text-align:center;padding:10px;color:var(--muted);font-size:13px">Bandeja vacía.</div></div>`; }
-  L.forEach(p=>{
-    const dec=p.decision, guardando=TORRE_DECIDIENDO===p.id;
-    h+=`<div style="padding:10px 0;border-top:1px solid #EFEAE0">
-      <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline">
-        <div style="font-weight:700;font-size:15px;color:var(--dark)">${escH(p.titulo)}</div>
-        <div style="font-size:11.5px;color:var(--muted);white-space:nowrap">hace ${p.dias} día${p.dias===1?"":"s"}</div>
+// v46.95 (Maestro v19.23 · FO-8, ficha «bandeja-se-ordena-sola»): la bandeja enseña solo lo que falta por decidir.
+// · Sin decidir: los tres botones.
+// · «Más tarde»: plegadas en una línea («N en «Más tarde»»), cada una con «Cambiar decisión».
+// · Aprobada o descartada: solo se ve el mismo día (por si fue un error) o si el revisor no la ha podido mover
+//   (p.bloqueo, lo pone revisor_nh.py v3.3: p. ej., su nota de seguimiento dice otra cosa); las dos con «Cambiar decisión».
+//   Las de días anteriores ya las ha movido el revisor a aprobadas\ o descartadas\: no dejan rastro aquí.
+// «Cambiar decisión» vuelve a mostrar los tres botones y escribe en torre/decisiones como siempre (vale la última).
+function _torreEsHoy(t){ const a=new Date(t),b=new Date(); return a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate(); }
+function _torreBotonesHTML(p){
+  const bt=(dec,txt,est)=>`<button onclick="torreDecidir('${esc(p.id)}','${dec}')" style="flex:1 1 6.5em;min-width:0;padding:10px 6px;border-radius:10px;font-size:13.5px;font-weight:800;cursor:pointer;${est}">${txt}</button>`;
+  return `<div style="display:flex;flex-wrap:wrap;gap:8px">
+        ${bt("aprobar","Aprobar","border:none;background:#1B4332;color:#fff")}
+        ${bt("descartar","Descartar","border:1.5px solid #A93C25;background:#fff;color:#A93C25")}
+        ${bt("mas_tarde","Más tarde","border:1.5px solid #E3DDD2;background:#fff;color:var(--muted)")}
+      </div>`;
+}
+function _torreFichaHTML(p,d){
+  const dec=p.decision, guardando=TORRE_DECIDIENDO===p.id, cambiando=TORRE_CAMBIANDO===p.id;
+  let pie;
+  if(!p.decidible) pie=`<div style="font-size:12.5px;color:#A93C25">Nombre de ficha no válido: pide a Claude que la renombre (AAAA-MM-DD_autor_tema).</div>`;
+  else if(guardando) pie=`<div style="font-size:13px;color:var(--muted)">Guardando…</div>`;
+  else if(!dec) pie=_torreBotonesHTML(p);
+  else if(cambiando) pie=_torreBotonesHTML(p)+`<button onclick="TORRE_CAMBIANDO=null;render()" style="margin-top:6px;min-height:40px;background:none;border:none;color:var(--muted);font-size:13px;font-weight:700;cursor:pointer;padding:6px 0">No cambiar</button>`;
+  else{
+    const chip=`<span style="font-size:12.5px;font-weight:700;color:#14432A;background:#D8F3DC;padding:3px 10px;border-radius:20px">${_TORRE_DEC_TXT[dec.d]||escH(dec.d)} · ${escH(new Date(dec.t).toLocaleDateString("es-ES",{day:"2-digit",month:"2-digit"}))}</span>`;
+    const bloqueo=p.bloqueo&&dec.d!=="mas_tarde"&&!(d&&d.generado&&dec.t>d.generado)?`<div style="font-size:12.5px;color:#A64B19;margin-top:6px">⚠️ ${escH(p.bloqueo)}</div>`:"";
+    pie=`<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">${chip}
+        <button onclick="TORRE_CAMBIANDO='${esc(p.id)}';render()" style="margin-left:auto;min-height:40px;padding:6px 12px;border-radius:10px;border:1.5px solid #1B4332;background:#fff;color:#1B4332;font-size:13px;font-weight:800;cursor:pointer">Cambiar decisión</button>
+      </div>${bloqueo}`;
+  }
+  return `<div style="padding:10px 0;border-top:1px solid #EFEAE0">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 8px;align-items:baseline">
+        <div style="flex:1 1 12em;min-width:0;font-weight:700;font-size:15px;color:var(--dark)">${escH(p.titulo)}</div>
+        <div style="margin-left:auto;font-size:11.5px;color:var(--muted)">hace ${p.dias} día${p.dias===1?"":"s"}</div>
       </div>
       ${p.resumen?`<div style="font-size:13px;color:var(--muted);margin:3px 0 8px">${escH(p.resumen)}</div>`:""}
-      ${dec?`<div style="font-size:12.5px;font-weight:700;color:#14432A;background:#D8F3DC;display:inline-block;padding:3px 10px;border-radius:20px">${_TORRE_DEC_TXT[dec.d]||escH(dec.d)} · ${escH(new Date(dec.t).toLocaleDateString("es-ES",{day:"2-digit",month:"2-digit"}))}</div>`
-      :!p.decidible?`<div style="font-size:12.5px;color:#A93C25">Nombre de ficha no válido: pide a Claude que la renombre (AAAA-MM-DD_autor_tema).</div>`
-      :guardando?`<div style="font-size:13px;color:var(--muted)">Guardando…</div>`
-      :`<div style="display:flex;gap:8px">
-        <button onclick="torreDecidir('${esc(p.id)}','aprobar')" style="flex:1;padding:10px 6px;border-radius:10px;border:none;background:#1B4332;color:#fff;font-size:13.5px;font-weight:800;cursor:pointer">Aprobar</button>
-        <button onclick="torreDecidir('${esc(p.id)}','descartar')" style="flex:1;padding:10px 6px;border-radius:10px;border:1.5px solid #A93C25;background:#fff;color:#A93C25;font-size:13.5px;font-weight:800;cursor:pointer">Descartar</button>
-        <button onclick="torreDecidir('${esc(p.id)}','mas_tarde')" style="flex:1;padding:10px 6px;border-radius:10px;border:1.5px solid #E3DDD2;background:#fff;color:var(--muted);font-size:13.5px;font-weight:800;cursor:pointer">Más tarde</button>
-      </div>`}
+      ${pie}
     </div>`;
-  });
-  h+=`<div style="font-size:11.5px;color:var(--muted);margin-top:10px">La decisión queda anotada en la ficha; si se aprueba, Claude Code la aplica.</div></div>`;
+}
+function _torreBandejaHTML(d){
+  const L=d.propuestas||[], dd=p=>p.decision&&p.decision.d;
+  const sin=L.filter(p=>!dd(p));
+  const hechas=L.filter(p=>(dd(p)==="aprobar"||dd(p)==="descartar")&&(_torreEsHoy(p.decision.t)||p.bloqueo));
+  const tarde=L.filter(p=>dd(p)==="mas_tarde");
+  let h=`<div class="mes-card"><div class="mes-title" style="margin-bottom:8px">📥 Bandeja de propuestas</div>`;
+  if(!sin.length) h+=`<div style="text-align:center;padding:10px;color:var(--muted);font-size:13px">${hechas.length||tarde.length?"No hay nada por decidir.":"Bandeja vacía."}</div>`;
+  sin.concat(hechas).forEach(p=>{ h+=_torreFichaHTML(p,d); });
+  if(tarde.length){
+    const ab=!!DESP["torre-tarde"];
+    h+=`<button aria-expanded="${ab?"true":"false"}" onclick="DESP['torre-tarde']=!DESP['torre-tarde'];render()" style="display:flex;align-items:center;gap:10px;width:100%;min-height:44px;background:none;border:none;border-top:1px solid #EFEAE0;color:#2D6A4F;font-size:14.5px;font-weight:700;cursor:pointer;padding:8px 0 0;text-align:left">⏳ ${tarde.length} en «Más tarde» <span class="mg-acc-fl${ab?" ab":""}" aria-hidden="true"></span></button>`;
+    if(ab) tarde.forEach(p=>{ h+=_torreFichaHTML(p,d); });
+  }
+  h+=`<div style="font-size:11.5px;color:var(--muted);margin-top:10px">Cada noche el revisor ordena lo decidido: las aprobadas pasan a «aprobadas» (sin aplicar nada: las aplica Claude Code con tu OK) y las descartadas, a «descartadas».</div></div>`;
   return h;
 }
 
@@ -170,6 +208,7 @@ async function torreDecidir(id,decision){
   try{
     await window._fbTorre.decidir(id,entrada);
     if(TORRE.datos){ const p=(TORRE.datos.propuestas||[]).find(x=>x.id===id); if(p)p.decision=entrada; }
+    TORRE_CAMBIANDO=null; // v46.95
     toast(decision==="aprobar"?"✓ Aprobada":decision==="descartar"?"✕ Descartada":"⏳ Más tarde");
   }catch(e){
     console.error("Torre de control: no se pudo guardar la decisión:",e);

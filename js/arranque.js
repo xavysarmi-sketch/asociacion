@@ -151,6 +151,7 @@ const renderGrupo=_enVistaPersonal(_renderGrupoBase);
 // pantalla «Más › Torre de control». TORRE.datos es tal cual lo sube revisor_nh.py.
 let TORRE={cargando:false,datos:null,error:null};
 let TORRE_DECIDIENDO=null; // id de la ficha de la bandeja mientras se guarda su decisión
+let TORRE_CAMBIANDO=null; // v46.95: id de la ficha cuya decisión se está cambiando («Cambiar decisión»)
 
 // ══ v46.50 · REGISTRO DE USO (punto 5 del encargo, aprobado 14/11/2026) ════════════════════
 // Solo pantalla, hora, duración y nº de anotaciones (nunca nombres ni importes). Se acumula en
