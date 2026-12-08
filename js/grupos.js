@@ -227,7 +227,7 @@ function _cgCuentaLineas(g,idx){
     if(x.tipo==="ayuda")add({k:"ayuda",s:"-",v:x.importe,wa:"Ayuda a "+nc(x),card:"Ayuda a "+nc(x),sub:"la pagó "+nom+" con lo cobrado",jsub:"la pagaste con lo cobrado",mov:x});
     else if(x.tipo==="salida"){ const t=(x.rid?"Retirada de beneficio de ":"Salida de ")+nc(x); add({k:"salida",s:"-",v:x.importe,wa:t,card:t,sub:"la pagó "+nom+" con lo cobrado",jsub:"la pagaste con lo cobrado",mov:x}); }
   });
-  if(c.sinEntrega)add({k:"sinEntrega",s:"-",v:c.sinEntrega,wa:"Pagados sin entrega anotada",card:"Pagados sin entrega anotada",sub:"personas marcadas como pagadas"});
+  if(c.sinEntrega)add({k:"sinEntrega",s:"-",v:c.sinEntrega,wa:"Ya pagado",card:"Ya pagado",sub:"personas marcadas como pagadas"});
   c.movs.forEach(x=>{
     if(x.tipo==="pago")add({k:"pago",s:"+",v:x.importe,wa:"Te pasé"+(x.fecha?" "+x.fecha:""),card:"Le has pagado tú",sub:x.fecha||"",mov:x});
     else if(x.tipo==="pasado"){ const i=mesDe(x.a), t=i==null?"Pasado al mes siguiente":"Pasado a "+mesL(i); add({k:"pasado",s:"-",v:x.importe,wa:t,card:t,mov:x,sinX:true}); }
@@ -472,7 +472,7 @@ function _cgCascada(g,idx,pre){ return _sinCrearMes(idx,()=>{
   const total=S(items), directo=S(items.filter(it=>it.yaPagado&&dir.has(it.mid))), personas=_r2(S(items.filter(it=>it.yaPagado&&!dir.has(it.mid)&&!ts.has(it.mid)))-(R?R.sinP:0)); // v46.69: − «sin persona»
   const entregas=T("entrega"), ayudas=T("ayuda"), salidas=T("salida"), pago=T("pago"), arrastre=T("arrastre"), pasado=T("pasado");
   const antes=R?R.antes:0, covAnt=R?R.covAnt:0; // v46.69: pendiente de meses anteriores (pasa solo) y lo que lo entregado este mes cubrió de ahí
-  const usado=_r2(entregas+ayudas+salidas), usadoEf=_r2(usado-covAnt), solape=_r2(Math.min(personas,usadoEf)), sinEntrega=_r2(Math.max(0,personas-usadoEf)); // v46.68: «pagados sin entrega anotada»
+  const usado=_r2(entregas+ayudas+salidas), usadoEf=_r2(usado-covAnt), solape=_r2(Math.min(personas,usadoEf)), sinEntrega=_r2(Math.max(0,personas-usadoEf)); // v46.68: «pagados sin entrega anotada» (v46.97: se ve como «Ya pagado»)
   const falta=_r2(total-directo+antes+arrastre-usado-sinEntrega+pago-pasado); // v46.68: la suma de las líneas visibles (= opción B) · v46.69: + pendiente de meses anteriores
   // tiene = lo que el jefe puede pagar todavía en ayudas sin que se le deba nada (lo que falta + lo marcado aún sin usar)
   const tiene=_r2(Math.max(0,falta+Math.max(0,personas-usadoEf)));

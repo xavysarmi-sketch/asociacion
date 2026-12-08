@@ -6,7 +6,7 @@ const MONTHS=["Ene","Feb","Mar","Abr","May","Jun","Jul","Ago","Sep","Oct","Nov",
 const MONTHS_FULL=["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
 const YEARS=[2025,2026,2027,2028];
 const DATA_VERSION=12; // versión del esquema/datos; independiente de APP_VERSION (v46.89: 12 = número del avalista en cada ayuda)
-const APP_VERSION="v46.96"; // v46.96: pagos del fondo en el grupo (GE-7, SA-5). v46.95: la bandeja de propuestas se ordena sola (FO-8). v46.94: lo cobrado, los aportes temporales y los pagos previstos, por separado (AY-9, FO-4).
+const APP_VERSION="v46.97"; // v46.97: «Ya pagado» en la cuenta con el responsable (solo texto). v46.96: pagos del fondo en el grupo (GE-7, SA-5). v46.95: la bandeja de propuestas se ordena sola (FO-8). v46.94: lo cobrado, los aportes temporales y los pagos previstos, por separado (AY-9, FO-4).
 // v46.92: el recibo de WhatsApp incluye un saludo breve en la propia imagen.
 // v46.91: la cuenta de WhatsApp se comparte como un recibo en imagen con columnas alineadas.
 // v46.90: cuenta del responsable con subtotal, saldo al final y notas internas plegadas.
