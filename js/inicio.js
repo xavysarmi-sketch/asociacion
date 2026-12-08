@@ -43,7 +43,7 @@ function _inicioDashboardHTML({rm,ry,d,nSol,asocMes,aud,faltan}){
   return `<section class="nh-dash-desktop nhd-clasico" aria-label="Resumen general">
     <div class="nhd-head"><div class="nhd-titulo-wrap"><i class="nhd-icono-vivo"><span>NH</span></i><div><small>RESUMEN GENERAL · ADMINISTRACIÓN</small><h1>Situación de ${MONTHS_FULL[MONTHS.indexOf(rm)].toLowerCase()}</h1><p>Todo lo importante del mes, con la misma información que en el móvil.</p></div></div><div class="nhd-month"><span>Mes de trabajo</span><select aria-label="Cambiar mes" onchange="setReportMonth(this.value);render()">${mOpts}</select><select aria-label="Cambiar año" onchange="setReportYear(this.value);render()">${yOpts}</select></div></div>
     <div class="nhd-kpis">
-      ${kpi('cobrado','Cobrado hasta hoy',fmtEur(d.cobrado)+' €','Dinero que ya ha entrado',"TAB='mes';render()")}
+      ${kpi('cobrado','Cobrado hasta hoy',fmtEur(d.cobrado)+' €','Aportes y cuotas',"TAB='mes';render()")}
       ${kpi('pendiente','Falta por cobrar',fmtEur(d.porCobrar)+' €',faltan+' cobros pendientes',"TAB='mes';render()")}
       ${kpi('disponible','Disponible ahora',fmtEur(d.disponible)+' €','Después de compromisos',"TAB='ayudas';render()")}
       ${kpi('solicitudes','Solicitudes',String(nSol),nSol?'Pendientes de revisar':'Ninguna pendiente',"TAB='ayudas';render()")}
@@ -86,8 +86,11 @@ function inicioHTML(){
   const d=dineroAyudasMes(), rojo=v=>v<0?"color:#A63A20":"";
   h+=`<div class="mes-card" style="cursor:pointer" onclick="TAB='ayudas';FICHA_ID=null;render();window.scrollTo(0,0)"><div class="mes-title" style="margin-bottom:4px">💰 Dinero del mes</div>
     <div class="ay-fila"><span>Cobrado hasta hoy</span><b style="color:#2D6A4F">${fmtEur(d.cobrado)} €</b></div>
+    ${d.puntIn?`<div class="ay-fila"><span>+ Aportes temporales recibidos</span><b style="color:#2D6A4F">${fmtEur(d.puntIn)} €</b></div>
+    <div class="ay-fila"><span style="font-weight:800">= Entrado este mes</span><b>${fmtEur(d.entrado)} €</b></div>`:""}
     ${d.salido&&_r2(d.enCaja)!==_r2(d.disponible)?`<div class="ay-fila"><span>En caja hoy</span><b style="${rojo(d.enCaja)}">${fmtEur(d.enCaja)} €</b></div>`:""}
-    ${d.porPagar?`<div class="ay-fila"><span>Salidas por pagar este mes</span><b>−${fmtEur(d.porPagar)} €</b></div>`:""}
+    ${d.porPagarSal?`<div class="ay-fila"><span>Salidas del fondo por pagar este mes</span><b>−${fmtEur(d.porPagarSal)} €</b></div>`:""}
+    ${d.porPagarDev?`<div class="ay-fila"><span>Devoluciones de aportes temporales este mes</span><b>−${fmtEur(d.porPagarDev)} €</b></div>`:""}
     <div class="ay-fila ay-total"><span>Disponible para ayudas</span><b style="font-size:19px;${rojo(d.disponible)}">${fmtEur(d.disponible)} €</b></div>
     ${retenidoInfoHTML(d)}
     ${d.porCobrar>0?`<div class="ini-sin" style="margin-top:2px">Falta por cobrar ${fmtEur(d.porCobrar)} €.</div>`:""}

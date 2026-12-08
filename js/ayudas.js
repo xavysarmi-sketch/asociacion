@@ -248,12 +248,13 @@ function solBorrar(id){ DATA.solicitudes=_sols().filter(x=>x.id!==id); delete DE
 // lo que entra cada mes se usa en las ayudas del mes; no se arrastra nada al mes siguiente.
 function dineroMesCuerpoHTML(d){
   const rm=DATA.reportMonth, ry=DATA.reportYear, idx=_idxMes(rm,ry);
-  const fila=(signo,l,v,o={})=>`<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:6px 0;${o.total?"border-top:1.5px solid var(--border);margin-top:2px;":"border-bottom:1px solid #EFEAE0;"}">
-      <span style="font-size:${o.total?14.5:14}px;color:var(--dark);${o.total?"font-weight:800":""}"><b style="display:inline-block;width:16px;color:var(--muted)">${signo}</b>${l}</span>
-      <b style="font-size:${o.total?19:15}px;white-space:nowrap;${o.color?"color:"+o.color:""}">${fmtEur(v)} €</b></div>`;
+  const fila=(signo,l,v,o={})=>`<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:6px 0;${o.total?"border-top:1.5px solid var(--border);margin-top:2px;":o.sub?"border-top:1.5px solid var(--border);margin-top:2px;border-bottom:1px solid #EFEAE0;":"border-bottom:1px solid #EFEAE0;"}">
+      <span style="font-size:${o.total?14.5:14}px;color:var(--dark);${o.total||o.sub?"font-weight:800":""}"><b style="display:inline-block;width:16px;color:var(--muted)">${signo}</b>${l}</span>
+      <b style="font-size:${o.total?19:o.sub?16:15}px;white-space:nowrap;${o.color?"color:"+o.color:""}">${fmtEur(v)} €</b></div>`;
   const ayN=[]; DATA.members.forEach(m=>[...(m.loans||[]),...(m.closedLoans||[])].forEach(l=>{ if(l.gMonth===rm&&l.gYear===ry)ayN.push({n:m.name,c:l.capital}); }));
-  const porPagarL=salidasPrevistas(rm,ry).lista.filter(x=>x.clase==="comp"&&x.pagoIdx<=idx);
-  const otras=_r2(d.salido-d.ayudasDadas-(d.gastos||0)), abA=!!DESP["dm-ay"], abS=!!DESP["dm-sal"];
+  const salPL=d.porPagarL.filter(x=>x.tipo!=="temporal"), devPL=d.porPagarL.filter(x=>x.tipo==="temporal"); // v46.94: salidas del fondo y devoluciones de aportes temporales, por separado
+  const pinL=[]; Object.entries(DATA.aportesPuntuales||{}).forEach(([mid,arr])=>_puntVivos(arr).forEach(a=>{ if(a.mes===rm&&a.anio===ry){ const m=DATA.members.find(x=>x.id===mid); pinL.push([escH(m?m.name:"—"),a.capital||0]); } }));
+  const otras=_r2(d.salido-d.ayudasDadas-(d.gastos||0)), abA=!!DESP["dm-ay"];
   // v46.6: cada salida ya pagada con su nombre (antes «Otras salidas ya pagadas», sin detalle)
   const bajL=[],retL=[],devL=[];
   if(otras>0){
@@ -262,17 +263,20 @@ function dineroMesCuerpoHTML(d){
     Object.entries(DATA.aportesPuntuales||{}).forEach(([mid,arr])=>_puntVivos(arr).forEach(a=>{ if(a.devuelto&&a.mesDev===rm&&a.anioDev===ry){ const m=DATA.members.find(x=>x.id===mid); devL.push([escH(m?m.name:"—"),a.total||0]); } }));
   }
   const lista=(arr)=>`<div style="margin:0 0 6px 16px;font-size:12.5px;color:var(--muted)">${arr.map(x=>`<div style="display:flex;justify-content:space-between;gap:8px;padding:2px 0"><span>${x[0]}</span><span>${x[1]}</span></div>`).join("")}</div>`;
+  const desp=(signo,k,txt,arr,o={})=>{ if(!arr.length)return ""; const ab=!!DESP[k], tot=_r2(arr.reduce((a,x)=>a+x[1],0));
+    return `<div style="cursor:pointer" onclick="DESP['${k}']=!DESP['${k}'];render()">${fila(signo,`${txt} (${arr.length}) <span class="mg-acc-fl ay-fl-in${ab?" ab":""}" aria-hidden="true"></span>`,tot,o)}</div>`+(ab?lista(arr.map(x=>[x[0],fmtEur(x[1])+" €"])):""); };
   let h=fila("","Cobrado hasta hoy",d.cobrado,{color:"#2D6A4F"});
+  if(d.puntIn){ h+=desp("+","dm-pin","Aportes temporales recibidos",pinL,{color:"#2D6A4F"})+fila("=","Entrado este mes",d.entrado,{sub:true,color:"#1B4332"}); } // v46.94 (AY-9): el aporte temporal entra, pero no es un cobro
   if(d.ayudasDadas){ h+=`<div style="cursor:pointer" onclick="DESP['dm-ay']=!DESP['dm-ay'];render()">${fila("−",`Ayudas entregadas (${ayN.length}) <span class="mg-acc-fl ay-fl-in${abA?" ab":""}" aria-hidden="true"></span>`,d.ayudasDadas)}</div>`;
     if(abA)h+=lista(ayN.map(x=>[escH(x.n),fmtEur(x.c)+" €"])); } // v46.11 (Ángel 07/11/2026): vuelve a desplegarse con a quién y cuánto
   if(d.gastos)h+=fila("−","Gastos administrativos",d.gastos);
-  const salD=(k,txt,arr)=>{ if(!arr.length)return ""; const ab=!!DESP[k], tot=_r2(arr.reduce((a,x)=>a+x[1],0));
-    return `<div style="cursor:pointer" onclick="DESP['${k}']=!DESP['${k}'];render()">${fila("−",`${txt} (${arr.length}) <span class="mg-acc-fl ay-fl-in${ab?" ab":""}" aria-hidden="true"></span>`,tot)}</div>`+(ab?lista(arr.map(x=>[x[0],fmtEur(x[1])+" €"])):""); };
+  const salD=(k,txt,arr)=>desp("−",k,txt,arr);
   h+=salD("dm-baj","Bajas pagadas",bajL)+salD("dm-ret","Beneficios retirados",retL)+salD("dm-dev","Aportes temporales devueltos",devL);
   { const resto=_r2(otras-[...bajL,...retL,...devL].reduce((a,x)=>a+x[1],0)); if(resto>0.005)h+=fila("−","Otras salidas ya pagadas",resto); }
   if(d.salido&&Math.abs(d.enCaja-d.disponible)>0.005)h+=fila("=","En caja hoy",d.enCaja,{total:true,color:d.enCaja>=0?"#1B4332":"#C0492C"});
-  if(d.porPagar){ h+=`<div style="cursor:pointer" onclick="DESP['dm-sal']=!DESP['dm-sal'];render()">${fila("−",`Salidas por pagar este mes (${porPagarL.length}) <span style="font-size:11.5px;color:var(--muted)">${abS?"▲":"▼"}</span>`,d.porPagar)}</div>`;
-    if(abS)h+=lista(porPagarL.map(x=>[`${escH(x.m.name)} · ${escH(x.txt.toLowerCase())}`,fmtEur(x.importe)+" €"])); }
+  // v46.94 (FO-4): lo que se paga este mes, en dos líneas, como en «Pagos previstos»; el total (porPagar) es el mismo de siempre
+  h+=salD("dm-sal","Salidas del fondo por pagar este mes",salPL.map(x=>[`${escH(x.m.name)} · ${escH(x.txt.toLowerCase())}`,x.importe]));
+  h+=salD("dm-dvp","Devoluciones de aportes temporales este mes",devPL.map(x=>[escH(x.m.name),x.importe]));
   h+=fila("=","Disponible para ayudas",d.disponible,{total:true,color:d.disponible>=0?"#1B4332":"#C0492C"});
   if(d.porCobrar>0)h+=`<div style="margin-top:8px;padding:9px 11px;border-radius:10px;background:var(--bg);font-size:13px;color:var(--dark);line-height:1.45">
       Falta por cobrar <b>${fmtEur(d.porCobrar)} €</b>. Si se cobra todo, al cerrar el mes quedarán <b style="color:${d.alCierre>=0?"#1B4332":"#A63A20"}">${fmtEur(d.alCierre)} €</b>.</div>`;
@@ -294,7 +298,6 @@ function origenCobradoHTML(d){
     h+=`<div style="margin-top:6px">`;
     d.grupos.forEach(x=>{ const ok=x.cobrado>=x.total&&x.total>0; h+=`<div style="display:flex;justify-content:space-between;gap:8px;font-size:13.5px;padding:5px 0;border-bottom:1px solid #EFEAE0"><span>Grupo de ${escH(x.p.name.split(" ")[0])}</span><span style="white-space:nowrap"><b style="color:${ok?"#2D6A4F":"var(--dark)"}">${fmtEur(x.cobrado)} €</b> <span style="color:var(--muted);font-size:12px">de ${fmtEur(x.total)} €</span></span></div>`; });
     h+=`<div style="display:flex;justify-content:space-between;gap:8px;font-size:13.5px;padding:5px 0;border-bottom:1px solid #EFEAE0"><span>Resto (sin grupo)</span><span style="white-space:nowrap"><b style="color:#2D6A4F">${fmtEur(d.resto.cobrado)} €</b> <span style="color:var(--muted);font-size:12px">de ${fmtEur(d.resto.total)} €</span></span></div>`;
-    if(d.puntIn)h+=`<div style="display:flex;justify-content:space-between;font-size:13.5px;padding:5px 0"><span>Aportes temporales</span><b style="color:#2D6A4F">${fmtEur(d.puntIn)} €</b></div>`;
     h+=`</div>`;
   }
   return h;

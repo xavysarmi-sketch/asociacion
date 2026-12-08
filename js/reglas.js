@@ -742,15 +742,15 @@ function cuadresNH(){
     }
   });
   let rC=0; DATA.members.filter(m=>!enGrupo.has(m.id)&&activoEnReporte(m)).forEach(m=>itemsDeMiembro(m.id,rm,ry).forEach(it=>{ if(it.yaPagado)rC+=it.importe; }));
-  const cm=_cajaMovMes(rm,ry,idx), puntIn=cm.puntIn||0;
-  indInicio=r2(indInicio+rC+puntIn); indCobros=r2(indCobros+rC);
+  const cm=_cajaMovMes(rm,ry,idx);
+  indInicio=r2(indInicio+rC); indCobros=r2(indCobros+rC); // v46.94: lo cobrado ya no suma los aportes temporales (van en «entrado»)
   // Cuadre 1: lo cobrado, igual en Inicio/Ayudas y en Cobros
   const d=dineroAyudasMes(), enCobros=r2(d.previsto-d.porCobrar);
   if(dif(d.cobrado,indInicio))errores.push(`Cuadre 1 · cobrado de ${mesTxt}: Inicio y Ayudas dicen ${eur(d.cobrado)} y los datos dan ${eur(indInicio)}`);
   if(dif(enCobros,indCobros))errores.push(`Cuadre 1 · cobrado de ${mesTxt}: Cobros dice ${eur(enCobros)} y los datos dan ${eur(indCobros)}`);
   // Cuadre 2: la caja del mes (Inicio/Ayudas) contra la caja oficial; solo puede diferir en lo entregado sin marcar
   // v46.69 (Maestro v18.91): ni en lo que tienen los responsables sin entregar (−) ni en lo que entregan de meses anteriores (+)
-  const enCaja=r2(d.cobrado-d.salido), oficial=r2(cm.ent-cm.sal), esperado=r2(oficial+sinMarcar-retTot+covTot);
+  const enCaja=r2(d.entrado-d.salido), oficial=r2(cm.ent-cm.sal), esperado=r2(oficial+sinMarcar-retTot+covTot);
   if(dif(enCaja,esperado))errores.push(`Cuadre 2 · caja de ${mesTxt}: Inicio dice ${eur(enCaja)} y la caja oficial ${eur(oficial)}${sinMarcar?` + ${eur(sinMarcar)} sin marcar`:""}${retTot?` − ${eur(retTot)} que tienen los responsables`:""}${covTot?` + ${eur(covTot)} de meses anteriores`:""} = ${eur(esperado)}`);
   // Cuadre 4: cada salida ya calculada: aportes + beneficio que conserva − lo ya retirado − ayuda descontada = lo que se le paga
   DATA.members.forEach(m=>{ const b=m.baja; if(!b||!b.v18||b.total==null)return;
@@ -1059,14 +1059,16 @@ function dineroAyudasMes(){
     grupos.push({g,p,total,cobrado:_r2(Math.max(pagado-rc.ret,ent-rc.cov)),alDia:_r2(Math.max(pagado,ent-rc.cov)),ret:rc.ret,cov:rc.cov}); });
   let rT=0,rC=0; DATA.members.filter(m=>!enGrupo.has(m.id)&&activoEnReporte(m)).forEach(m=>itemsDeMiembro(m.id,undefined,undefined,pre).forEach(it=>{ rT+=it.importe; if(it.yaPagado)rC+=it.importe; }));
   const retenido=_r2(grupos.reduce((a,x)=>a+x.ret,0)), recuperado=_r2(grupos.reduce((a,x)=>a+x.cov,0)); // v46.69
-  const cobrado=_r2(grupos.reduce((a,x)=>a+x.cobrado,0)+rC+(c.puntIn||0)+recuperado);
-  const porPagar=_r2(salidasPrevistas(rm,ry).lista.filter(x=>x.clase==="comp"&&x.pagoIdx<=idx).reduce((a,x)=>a+x.importe,0));
-  const salido=_r2(c.salidas||0), disponible=_r2(cobrado-salido-porPagar);
+  // v46.94 (AY-9, FO-4): lo cobrado son aportes y cuotas; el aporte temporal entra, pero no es un cobro. «entrado» es la suma de siempre
+  const cobrado=_r2(grupos.reduce((a,x)=>a+x.cobrado,0)+rC+recuperado), entrado=_r2(grupos.reduce((a,x)=>a+x.cobrado,0)+rC+(c.puntIn||0)+recuperado);
+  const porPagarL=salidasPrevistas(rm,ry).lista.filter(x=>x.clase==="comp"&&x.pagoIdx<=idx);
+  const porPagar=_r2(porPagarL.reduce((a,x)=>a+x.importe,0)), porPagarDev=_r2(porPagarL.filter(x=>x.tipo==="temporal").reduce((a,x)=>a+x.importe,0)), porPagarSal=_r2(porPagar-porPagarDev);
+  const salido=_r2(c.salidas||0), disponible=_r2(entrado-salido-porPagar);
   // v45.23: lo previsto del mes (mismas cuentas que lo cobrado) para «si se cobra todo»
   // v46.69: en «lo cobrado del mes» (Cobros) quien está en «lo tiene el responsable» cuenta como al día (alDia); el dinero, no (retenido)
   const previsto=_r2(grupos.reduce((a,x)=>a+x.total,0)+rT), cobradoMes=_r2(grupos.reduce((a,x)=>a+Math.min(x.alDia,x.total),0)+rC);
   const porCobrar=Math.max(0,_r2(previsto-cobradoMes)), alCierre=_r2(disponible+porCobrar+retenido);
-  return {grupos,resto:{total:_r2(rT),cobrado:_r2(rC)},puntIn:c.puntIn||0,cobrado,salido,ayudasDadas:c.apoyos||0,gastos:c.gastos||0,porPagar,disponible,previsto,porCobrar,alCierre,enCaja:_r2(cobrado-salido),retenido,recuperado};
+  return {grupos,resto:{total:_r2(rT),cobrado:_r2(rC)},puntIn:c.puntIn||0,cobrado,entrado,salido,ayudasDadas:c.apoyos||0,gastos:c.gastos||0,porPagar,porPagarSal,porPagarDev,porPagarL,disponible,previsto,porCobrar,alCierre,enCaja:_r2(entrado-salido),retenido,recuperado};
 }
 
 // v45.47: desde el mes de su salida, las cuotas que le quedan no se cobran: se descuentan de lo que

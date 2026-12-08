@@ -933,24 +933,28 @@ function etiquetaCuota(num,total){
   return `Cuota ${num}/${total}`;
 }
 function _salidaDetalle(x){ return x.clase==="pos"?(x.tipo==="fin"?`sin decidir: si termina, ${fmtEur(x.importe)} €; si amplía y retira, ${fmtEur(x.retira)} €`:"sin decidir"):""; }
+// v46.94 (FO-4, SA-5, AT-4): «Pagos previstos» en dos partes; las salidas del fondo se pagan del 5 al 10 y cada aporte temporal en su mes de devolución
+function _pagosPartes(S){ return [["Salidas del fondo",S.lista.filter(x=>x.tipo!=="temporal")],["Devoluciones de aportes temporales",S.lista.filter(x=>x.tipo==="temporal")]].filter(p=>p[1].length); }
+function _pagoCuando(x){ return x.tipo==="temporal"?`en ${_txtIdx(x.pagoIdx)}`:`del 5 al 10 de ${_txtIdx(x.pagoIdx)}`; }
 function salidasPrevistasDocHTML(rm,ry){
   const S=salidasPrevistas(rm,ry); if(!S.lista.length)return "";
-  return `<h4 style="margin:8px 0 3px">💸 Salidas previstas (${MONTHS_FULL[MONTHS.indexOf(rm)].toLowerCase()} y el mes siguiente)</h4>
-  <table class="doc-t doc-mini"><tbody>${S.lista.map(x=>`<tr><td>${escH(x.m.name)} — ${x.txt}${x.clase==="pos"?` <span class="doc-sub">(${_salidaDetalle(x)})</span>`:""}</td><td>del 5 al 10 de ${_txtIdx(x.pagoIdx)}</td><td class="n">${x.clase==="pos"?"posible ":""}${_eur(x.importe)}</td><td class="c"><span class="doc-check"></span></td></tr>`).join("")}
-  <tr class="doc-subt"><td colspan="2">Pagado${S.posible?` <span class="doc-sub">(posible además: ${_eur(S.posible)})</span>`:""}</td><td class="n">${_eur(S.comprometido)}</td><td></td></tr></tbody></table>`;
+  return `<h4 style="margin:8px 0 3px">💸 Pagos previstos (${MONTHS_FULL[MONTHS.indexOf(rm)].toLowerCase()} y el mes siguiente)</h4>
+  <table class="doc-t doc-mini"><tbody>${_pagosPartes(S).map(([tit,arr])=>`<tr class="doc-subt"><td colspan="4">${tit}</td></tr>`+arr.map(x=>`<tr><td>${escH(x.m.name)} — ${x.txt}${x.clase==="pos"?` <span class="doc-sub">(${_salidaDetalle(x)})</span>`:""}</td><td>${_pagoCuando(x)}</td><td class="n">${x.clase==="pos"?"posible ":""}${_eur(x.importe)}</td><td class="c"><span class="doc-check"></span></td></tr>`).join("")).join("")}
+  <tr class="doc-subt"><td colspan="2">Total comprometido${S.posible?` <span class="doc-sub">(posible además: ${_eur(S.posible)})</span>`:""}</td><td class="n">${_eur(S.comprometido)}</td><td></td></tr></tbody></table>`;
 }
 function salidasPrevistasHTML(rm,ry){
   const S=salidasPrevistas(rm,ry); if(!S.lista.length)return "";
   const k="salidas-prev", ab=!!DESP[k];
   let h=`<div class="mes-card ini-plegable" style="border:1px solid #E7B9A8;background:#FFF6F2">
     <button onclick="DESP['${k}']=!DESP['${k}'];render()" aria-expanded="${ab?"true":"false"}" style="width:100%;background:none;border:none;display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;padding:0;text-align:left">
-      <span class="mes-title" style="margin:0;color:#7A2E18">💸 Salidas previstas — ${fmtEur(S.comprometido)} €${S.posible?` <span style="font-weight:600;font-size:13px;color:#9A5A44">(+ ${fmtEur(S.posible)} € posibles)</span>`:""}</span>
+      <span class="mes-title" style="margin:0;color:#7A2E18">💸 Pagos previstos — ${fmtEur(S.comprometido)} €${S.posible?` <span style="font-weight:600;font-size:13px;color:#9A5A44">(+ ${fmtEur(S.posible)} € posibles)</span>`:""}</span>
       <span class="mg-acc-fl${ab?" ab":""}" aria-hidden="true"></span>
     </button>`;
   if(ab){
-    h+=`<div style="margin-top:10px">`+S.lista.map(x=>`<div style="padding:9px 0;border-top:1px solid #F3D9CE;font-size:13.5px;line-height:1.45;color:#3B2A22;display:flex;justify-content:space-between;gap:10px">
-      <span><b style="cursor:pointer;color:var(--dark)" onclick="openFicha('${esc(x.m.id)}')">${escH(x.m.name)}</b><br>${x.txt} · del 5 al 10 de ${_txtIdx(x.pagoIdx)}${x.clase==="pos"?`<br><span style="color:#9A5A44">${_salidaDetalle(x)}</span>`:""}</span>
-      <b style="white-space:nowrap;color:${x.clase==="pos"?"#9A5A44":"#A63A20"}">${x.clase==="pos"?"¿":""}${fmtEur(x.importe)} €${x.clase==="pos"?"?":""}</b></div>`).join("")+
+    h+=`<div style="margin-top:10px">`+_pagosPartes(S).map(([tit,arr],i)=>`<div style="font-size:12.5px;font-weight:800;color:#7A2E18;text-transform:uppercase;letter-spacing:.03em;padding:${i?14:4}px 0 6px">${tit}</div>`+arr.map(x=>`<div style="padding:9px 0;border-top:1px solid #F3D9CE;font-size:13.5px;line-height:1.45;color:#3B2A22;display:flex;justify-content:space-between;gap:10px">
+      <span><b style="cursor:pointer;color:var(--dark)" onclick="openFicha('${esc(x.m.id)}')">${escH(x.m.name)}</b><br>${x.tipo==="temporal"?`Se devuelve ${_pagoCuando(x)}`:`${x.txt} · ${_pagoCuando(x)}`}${x.clase==="pos"?`<br><span style="color:#9A5A44">${_salidaDetalle(x)}</span>`:""}</span>
+      <b style="white-space:nowrap;color:${x.clase==="pos"?"#9A5A44":"#A63A20"}">${x.clase==="pos"?"¿":""}${fmtEur(x.importe)} €${x.clase==="pos"?"?":""}</b></div>`).join("")).join("")+
+      `<div style="padding:9px 0;border-top:1.5px solid #E7B9A8;font-size:14px;font-weight:800;color:#7A2E18;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><span>Total comprometido</span><b style="white-space:nowrap;margin-left:auto">${fmtEur(S.comprometido)} €</b></div>`+
       `<div style="font-size:12px;color:#7A5A4A;margin-top:8px;line-height:1.4">Antes de aprobar ayudas nuevas, lo que entra estos dos meses debe cubrir lo comprometido (Maestro FO-4). La reserva es solo un dato informativo.</div></div>`;
   }
   return h+`</div>`;
