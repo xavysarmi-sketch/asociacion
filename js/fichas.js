@@ -69,13 +69,9 @@ function datosPrivadosDe(m){
       ...(s.historial&&s.historial.length?{historial:s.historial.map(h=>({mes:h.mes,a:h.a,motivo:h.motivo}))}:{})}))};
   if(DATA.diaAvisoProximo!=null)d.diaAvisoProximo=DATA.diaAvisoProximo;
   if(DATA.mesAutoAplicado)d.mesAutoAplicado=DATA.mesAutoAplicado;
-  // v46.69 (Ángel 27/11/2026): «lo tiene el responsable», su fecha y el «pendiente anterior acordado» no llegaban a la app de asociados (GE-7).
-  // v46.88 (Maestro v19.16 · GE-7, Ángel 03/12/2026): el responsable ve su cuenta en Mi grupo con las mismas líneas que Cobros, así que su
-  // ficha SÍ lleva tiene, tieneFecha, acordado y tieneSin (sin eso, su cuenta no saldría igual), pero NUNCA las notas del coordinador:
-  // se quitan la nota de «acordado» y la de «sin persona» (las notas personales de GE-8 viven en privado/notas y nunca están en DATA).
-  if(g)Object.entries(DATA.cuentasGrupo||{}).forEach(([k,v])=>{ if(v&&v[g.id]){ const c=_copia(v[g.id]);
-    if(c.acordado)delete c.acordado.nota; if(c.tieneSin)delete c.tieneSin.nota; (c.movs||[]).forEach(x=>{ delete x.nota; });
-    d.cuentasGrupo[k]={[g.id]:c}; } });
+  // v46.98 (Maestro v19.28 · GE-7, Ángel 09/12/2026): la cuenta con el responsable es una herramienta interna del coordinador
+  // («Cuenta con…»): su ficha NO lleva nada de ella (ni lo que tiene sin entregar, ni el saldo, ni los movimientos con el coordinador).
+  // cuentasGrupo va siempre vacío. Antes (v46.69–v46.97) iban los movimientos de su grupo, y desde la v46.88 también lo que tenía sin entregar.
   return d;
 }
 // A quién fue el dinero de un aporte temporal es cosa del administrador: no va en la ficha.

@@ -653,7 +653,6 @@ function nhaGrupoHTML(m,g){
     <div class="nha-grupo-barra"><div style="width:${pct}%"></div></div>
     <div class="nha-grupo-2"><div><small>Anotado por el coordinador</small><b>${fmtEur(_r2(tot-pend))}&nbsp;€</b></div><div class="${pend>0?"falta":""}"><small>Falta por anotar</small><b>${fmtEur(pend)}&nbsp;€</b></div></div>
 </div>`; // v46.1: sin «N al día · N pendientes» (lo dicen «Quién falta» y «Al día»)
-  h+=nhaCuentaJefeHTML(g); // v46.88 · GE-7: la cuenta con el coordinador, solo para leer
   if(_nBaseG(ms,rm,ry)>0)h+=`<div class="nha-nota">Los aportes aún sin pagar se cuentan con 50 €: cada uno puede aportar 50, 100, 150 o 200 €.</div>`;
   h+=nhaCtlResumenHTML(m,act,rm,ry);
   // Estado de cada persona (una fila); al tocarla se abre su detalle, el mismo del reporte de grupo
@@ -685,22 +684,8 @@ function nhaGrupoHTML(m,g){
   if(listos.length)h+=`<div class="nha-card nha-gest"><div class="nha-sec-t">Al día <span class="nha-n ok">${listos.length}</span></div>${listos.join("")}</div>`;
   return h;
 }
-// ── v46.88 (Maestro v19.16 · GE-7, Ángel 03/12/2026): «Tu cuenta con el coordinador» en Mi grupo ──
-// SOLO LECTURA. Las líneas salen de _cgCuentaLineas (js/grupos.js), las mismas que la tarjeta de Cobros y el WhatsApp del coordinador;
-// los textos, de _cgJefeTxt. Su ficha trae lo que tiene sin entregar (sin las notas: js/fichas.js). Sin botones.
-function nhaCuentaJefeHTML(g){
-  const idx=_idxMes(DATA.reportMonth,DATA.reportYear), C=_cgCuentaLineas(g,idx), c=C.c, falta=C.falta;
-  if(!c.items.length&&!c.movs.length&&C.lineas.length<=2)return ""; // nada este mes ni de antes
-  const mes=MONTHS_FULL[((idx%12)+12)%12].toLowerCase(), cerrada=_cgCerrada(g), sg=s=>s==="-"?"−":s;
-  const chip=falta>0?["pend","falta por entregar"]:falta<0?["debe","te los pasa el coordinador"]:["ok",cerrada?"cuenta cerrada":"cuenta cuadrada"];
-  const filas=C.todas.map(L=>{ const [tx,sub]=_cgJefeTxt(L), cl=L.fin?" fin":L.sumaParcial?" sub":"";
-    return `<div class="nha-cj-f${cl}" role="row"><span class="nha-cj-s" role="cell">${sg(L.s)}</span><b class="nha-cj-v" role="cell">${fmtEur(L.v)}&nbsp;€</b><span class="nha-cj-l" role="cell">${escH(tx)}${sub?`<small>${escH(sub)}</small>`:""}</span></div>`; }).join("");
-  return `<div class="nha-card nha-cj"><div class="nha-card-tit">💶 Tu cuenta con el coordinador · ${escH(mes)}</div>
-    <div class="nha-cj-sub">Lo que tiene anotado el coordinador. Solo para ver.</div>
-    <div class="nha-cj-res"><b>${fmtEur(Math.abs(falta))}&nbsp;€</b><span class="nha-cj-chip ${chip[0]}">${chip[1]}</span></div>
-    <div class="nha-cj-t" role="table" aria-label="Tu cuenta con el coordinador">${filas}</div>
-    <div class="nha-cj-nota">Si algo no te cuadra, díselo al coordinador. Tus marcas de «Tu control» no cambian esta cuenta.</div></div>`;
-}
+// v46.98 (Maestro v19.28 · GE-7, Ángel 09/12/2026): la cuenta con el responsable es una herramienta interna del coordinador
+// («Cuenta con…»): ya no sale en Mi grupo (se quitó «Tu cuenta con el coordinador», nhaCuentaJefeHTML, de la v46.88) ni llega en su ficha.
 // ── «Tu control» del responsable (v45.56, decisión de Ángel 30/10/2026) ──
 // Marcas SOLO en el móvil del responsable (localStorage, por código y mes). No se escribe nada en
 // Firestore, ni en la app del administrador, ni en el Excel: lo que cuenta es lo que anota el administrador.

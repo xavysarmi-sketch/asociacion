@@ -244,22 +244,6 @@ body.nh-app{--muted:#1F1F1F;--text:#1F1F1F}
 .nha-ctl-2{display:flex;gap:8px}
 .nha-ctl-2>div{flex:1;background:#EEF7F1;border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
 .nha-ctl-2>div.falta{background:#FFF3D6}
-/* v46.88 · GE-7: «Tu cuenta con el coordinador» en Mi grupo (solo lectura; misma lista de líneas que Cobros) */
-.nha-cj{border:2px solid #2D6A4F}
-.nha-cj-sub{font-size:.85rem;color:#5E6B62;margin:-2px 0 8px;line-height:1.35}
-.nha-cj-res{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0 0 10px}
-.nha-cj-res b{font-size:clamp(1.6rem,7vw,2rem);line-height:1.1}
-.nha-cj-chip{font-size:.82rem;font-weight:800;padding:3px 10px;border-radius:10px;background:#FCEBDD;color:#9A4A10}
-.nha-cj-chip.ok{background:#E3F1E7;color:#1B7A3D}.nha-cj-chip.debe{background:#FDECEC;color:#B42318}
-.nha-cj-t{display:grid;grid-template-columns:auto auto minmax(0,1fr);column-gap:8px;row-gap:3px;font-size:.98rem;align-items:baseline}
-.nha-cj-f{display:contents}
-.nha-cj-s{color:#5E6B62;text-align:center}
-.nha-cj-v{text-align:right;white-space:nowrap}
-.nha-cj-l{min-width:0;overflow-wrap:anywhere}
-.nha-cj-l small{display:block;color:#5E6B62;font-size:.8rem}
-.nha-cj-f.sub>*{border-top:1.5px solid #1F2A22;padding-top:3px}
-.nha-cj-f.fin>*{border-top:2px solid #1F2A22;padding-top:4px;font-weight:800}
-.nha-cj-nota{font-size:.85rem;color:#5E6B62;background:#F1EFEA;border-radius:10px;padding:8px 10px;margin-top:10px;line-height:1.35}
 .nha-ctl-2 small{font-size:13.5px;color:#1F1F1F;font-weight:600}
 .nha-ctl-2 b{font-size:22px;color:#1B4332}
 .nha-ctl-2 .falta b{color:#6B4210}
