@@ -1781,3 +1781,7 @@ button.cgc2-tit{width:100%;display:flex;align-items:flex-start;gap:8px;padding:0
 .cgpf-link{border:none;background:none;color:var(--muted);text-decoration:underline;font-size:.82rem;margin-top:6px;padding:4px 0;cursor:pointer;font-family:inherit}
 .cgpf-fijo{display:flex;gap:8px;align-items:center;margin-top:8px;font-size:.9rem;font-weight:700;color:#1B4332}
 .cgpf-fijo input{width:1.2rem;height:1.2rem;flex:none}
+/* v46.99: «📝 Nota» al lado de la etiqueta de dinero en la cuenta plegada (las dos juntas a la derecha; si no caben, bajan) */
+.cgc2-pl-chips{margin-left:auto;display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:6px;min-width:0;max-width:100%}
+.cgc2-plegada .cgc2-pl-chips .cgc2-chip{margin-left:0}
+.cgc2-chip.nota{background:#F1EDF8;color:#4A3D66;border:1.5px dashed #8C7BAF;padding:4px 10px}

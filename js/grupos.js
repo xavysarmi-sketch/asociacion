@@ -782,7 +782,10 @@ function cuentaGrupoHTML(g,principal){
   if(!abierta){
     const pf0=_cgMovs(_keyDeIdx(idx-1),g.id).length?_cgPendManual(g,idx-1):0;
     const et=falta<0?["rev",`Le debes ${fmtEur(-falta)} €`]:c.antes>0?["pend",`⚠️ ${fmtEur(c.antes)} € de meses anteriores`]:pf0>0?["pend",`⚠️ ${fmtEur(pf0)} € pendientes de ${prevTxt}`]:null;
-    return `<button onclick="DESP['cgabrir-${g.id}']=true;render()" class="cgc2-plegada" aria-expanded="false"><span class="cgc2-pl-c"><span class="cgc2-pl-t">💶 Cuenta con ${nom}</span>${et?`<span class="cgc2-chip ${et[0]}">${et[1]}</span>`:""}</span><span class="mg-acc-fl" aria-hidden="true"></span></button>`;
+    // v46.99 (Ángel 10/12/2026): si el grupo tiene nota, «📝 Nota» al lado de la etiqueta de dinero (no la sustituye). Solo LEE las notas (notas.js): siguen fuera de la contabilidad
+    const nt=typeof _nota==="function"&&_nota("grupos",g.id);
+    const chips=(et?`<span class="cgc2-chip ${et[0]}">${et[1]}</span>`:"")+(nt?`<span class="cgc2-chip nota">📝 Nota</span>`:"");
+    return `<button onclick="DESP['cgabrir-${g.id}']=true;render()" class="cgc2-plegada" aria-expanded="false"><span class="cgc2-pl-c"><span class="cgc2-pl-t">💶 Cuenta con ${nom}</span>${chips?`<span class="cgc2-pl-chips">${chips}</span>`:""}</span><span class="mg-acc-fl" aria-hidden="true"></span></button>`;
   }
   const P=`'${g.id}'`;
   const ps=c.propios.filter(l=>l.resta>0), rq=_r2(ps.reduce((a,l)=>a+l.resta,0)), fe=_cgCfg(g,idx).tieneFecha||"", ts0=_cgCfg(g,idx).tieneSin;
