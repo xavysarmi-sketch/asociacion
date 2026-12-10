@@ -470,6 +470,7 @@ function _renderPantalla(){
       ${_dm.previsto>0?`<div class="cgt-cifras" style="font-size:15px">Cobrado <b>${fmtEur(_cobM)} €</b> de ${fmtEur(_dm.previsto)} €${_dm.porCobrar>0?` · faltan <b style="color:var(--warm-txt)">${fmtEur(_dm.porCobrar)} €</b>`:" · ✅ todo"}</div>
       <div class="reserva-bar-bg" style="margin:6px 0 12px"><div class="reserva-bar-fill" style="width:${_pctM}%"></div></div>`:""}
       ${cgAvisoRetenidoHTML()}
+      ${typeof libBotonHTML==="function"?libBotonHTML():""}
       ${mesCerrado(getMesKey(rm,ry))?`<div style="margin:0 0 10px;padding:9px 11px;border-radius:10px;background:#1B4332;color:#fff;font-size:14px;font-weight:800">🔒 Este mes está cerrado: no se puede marcar ni desmarcar nada. Para cambiarlo, reábrelo abajo.</div>`:""}
       <input id="cierre-search" type="text" placeholder="Buscar persona…" oninput="filtrarEnVivo(this.value,'#cierre-listas')"
         style="width:100%;padding:11px 14px;border:1.5px solid var(--border);border-radius:12px;font-size:15px;box-sizing:border-box">
@@ -718,7 +719,7 @@ function _renderPantalla(){
                 <div style="font-size:12.5px;color:var(--muted);margin-top:6px;line-height:1.35">No se marca como cobrado: sigue pendiente, pero se aparta de lo que ${nj} te da ahora. Vale solo para este mes, salvo que marques «Todos los meses».</div>
                 <div style="display:flex;gap:6px;margin-top:8px"><button onclick="CG_FORM=null;render()" class="cgt-b sec" style="flex:1">Cancelar</button><button onclick="cgGuardar('${g.id}')" class="cgt-b pri" style="flex:2">Guardar</button></div></div>`;
               else if(abE&&bts.length&&!cerr)h+=`<div class="cgc-via${cls} cgp-panel"><div class="cgc-via-b">${bts.join("")}</div></div>`;
-              if(typeof notaPersonaHTML==="function")h+=notaPersonaHTML(pid);
+              if(typeof libPersonaHTML==="function")h+=libPersonaHTML(pid); // v47.01: sus apuntes de la libreta (la nota antigua ya no se enseña)
               h+=`</div>`;
             }
             h+=`</div>`;

@@ -197,7 +197,22 @@ function initFirebase(){
       leer:async()=>{ const s=await db.collection("privado").doc("notas").get(); return s.exists?s.data():{}; },
       guardar:async(tipo,id,nota,archivada)=>{ const FV=firebase.firestore.FieldValue, o={[tipo]:{[id]:nota==null?FV.delete():nota}};
         if(archivada)o.archivo=FV.arrayUnion(archivada);
-        await db.collection("privado").doc("notas").set(o,{merge:true}); return true; }
+        await db.collection("privado").doc("notas").set(o,{merge:true}); return true; },
+      // v47.01 · «📒 Mi libreta»: un apunte (libreta.<id>, con todos sus campos) en el mismo documento privado/notas; null = borrarlo.
+      // mig: las notas antiguas ya pasadas a la libreta (libretaMig.<clave>). Las reglas de Firebase no cambian (match /privado/{doc}).
+      guardarLib:async(id,ap,mig)=>{ const FV=firebase.firestore.FieldValue, o={libreta:{[id]:ap==null?FV.delete():ap}};
+        if(mig)o.libretaMig=mig;
+        await db.collection("privado").doc("notas").set(o,{merge:true}); return true; },
+      // v47.01 (Ángel 10/12/2026): el paso de las notas a la libreta, UNA SOLA VEZ aunque se abra en varios aparatos. Va en una
+      // transacción: lee privado/notas en el servidor; si ya tiene la marca libretaMig._hecho, no hace nada; si no, escribe los apuntes
+      // y la marca a la vez. Si dos aparatos lo intentan a la vez, Firestore repite la transacción del segundo, que ya ve la marca.
+      // construir(datos) → {libreta, mig, resumen}. Devuelve {hecho, datos} (datos = el documento como queda).
+      migrarLib:async(construir)=>{ const ref=db.collection("privado").doc("notas");
+        return db.runTransaction(async tx=>{ const s=await tx.get(ref), d=s.exists?(s.data()||{}):{};
+          if(d.libretaMig&&d.libretaMig._hecho)return {hecho:false,datos:d};
+          const r=construir(d), mig=Object.assign({},r.mig,{_hecho:r.resumen});
+          tx.set(ref,{libreta:r.libreta,libretaMig:mig},{merge:true});
+          return {hecho:true,resumen:r.resumen,datos:Object.assign({},d,{libreta:Object.assign({},d.libreta||{},r.libreta),libretaMig:Object.assign({},d.libretaMig||{},mig)})}; }); }
     };
 
     if(entorno.modo==="desarrollo"){

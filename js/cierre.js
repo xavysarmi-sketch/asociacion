@@ -353,8 +353,11 @@ function comprobacionCierre(){
   const md=(DATA.monthlyData&&DATA.monthlyData[getMesKey(rm,ry)])||{};
   const asocMes=DATA.members.filter(m=>m.type==="asociado"&&m.joinMonth&&yaEraAsociadoMes(m,rm,ry)&&activoEnReporte(m)&&!enPausaMes(m,rm,ry)); // v47.00: sin las altas de meses posteriores
   const aptPag=asocMes.filter(m=>md.aportes&&md.aportes[m.id]).length, cuotas=cuotasDelMes(rm,ry), cuoPag=cuotas.filter(c=>c.paid).length;
-  const pre=cuotas, sinLiq=gruposCierre().filter(g=>DATA.members.some(m=>m.id===g.principalId)&&itemsDeGrupo(g,undefined,undefined,pre).length&&!_cgCerrada(g,pre))
-    .map(g=>DATA.members.find(m=>m.id===g.principalId).name.split(" ")[0]);
+  // v47.01 (Ángel 10/12/2026, GE-7): un grupo con todo cobrado al que solo le queda lo que tiene el responsable sin entregar no sale aquí:
+  // eso va en «Al cierre lo tenía…», con su estado (resuelto o no). Solo cambia el aviso, no la cuenta.
+  const _soloRet=g=>{ const its=itemsDeGrupo(g,undefined,undefined,pre); return its.length&&its.every(it=>it.yaPagado)&&_cgRetCaja(g,idx).colaFin>0&&Math.abs(_cgPendManual(g,idx))<0.005; };
+  const pre=cuotas, gsNoLiq=gruposCierre().filter(g=>DATA.members.some(m=>m.id===g.principalId)&&itemsDeGrupo(g,undefined,undefined,pre).length&&!_cgCerrada(g,pre));
+  const sinLiq=gsNoLiq.filter(g=>!_soloRet(g)).map(g=>DATA.members.find(m=>m.id===g.principalId).name.split(" ")[0]), hayRetLiq=gsNoLiq.some(_soloRet);
   const nErr=auditarNHCached().errores.length, retornoMal=!!bannerRecargoHTML();
   const solP=(DATA.solicitudes||[]).filter(x=>x.estado==="pendiente"&&_solEsAhora(x)).length;
   const d=dineroAyudasMes();
@@ -365,13 +368,17 @@ function comprobacionCierre(){
     .map(m=>`${m.name.split(" ")[0]} paga ${fmtEur(aporteBrutoMes(m,rm,ry))} € este mes y devuelve una ayuda recibida gracias a su aporte de ${REGLAS.APORTE_ALTO} €: su compromiso es mantenerlo hasta la última cuota (AY-10). Decide tú`);
   return {d,aptPag,nAp:asocMes.length,cuoPag,nCu:cuotas.length,lista:[
     {ok:!faltan,txt:faltan?`Faltan ${faltan} ${faltan===1?"cobro":"cobros"} (aportes ${aptPag}/${asocMes.length} · cuotas ${cuoPag}/${cuotas.length})`:`Todo cobrado (aportes ${aptPag}/${asocMes.length} · cuotas ${cuoPag}/${cuotas.length})`},
-    {ok:!sinLiq.length,txt:sinLiq.length?`Grupos sin liquidar: ${sinLiq.join(", ")}`:"Todos los grupos liquidados"},
+    {ok:!sinLiq.length,txt:sinLiq.length?`Grupos sin liquidar: ${sinLiq.join(", ")}`:hayRetLiq?"Todos los grupos liquidados, salvo lo que tenía el responsable (abajo)":"Todos los grupos liquidados"},
     {ok:!retornoMal,txt:retornoMal?"El retorno de algún mes no cuadra (aviso arriba)":"El retorno del mes cuadra"},
     {ok:!nErr,txt:nErr?`La auditoría tiene ${nErr} ${nErr===1?"error":"errores"} (Más › Auditoría)`:"La auditoría: todo cuadra"},
     {ok:!solP,txt:solP?`${solP} ${solP===1?"solicitud":"solicitudes"} de ${mesTxt} sin decidir (Ayudas)`:"Ninguna solicitud sin decidir"},
     {ok:!(d.porPagar>0),txt:d.porPagar>0?`Salidas de ${mesTxt} sin marcar como pagadas: ${fmtEur(d.porPagar)} € (Más › Histórico)`:"Las salidas del mes, pagadas"},
     ...aporteBajo.map(x=>({ok:false,txt:x})),
-    ...(d.retenido>0?[{ok:false,txt:`Lo tienen los responsables sin entregar: ${d.grupos.filter(x=>x.ret>0).map(x=>x.p.name.split(" ")[0]+" "+fmtEur(x.ret)+" €").join(", ")}. No cuenta en la caja; pasa solo al mes siguiente (GE-7)`}]:[]), // v46.69
+    // v46.69 · v47.01 (Ángel 10/12/2026, GE-7): en pasado y con su estado; si ya está todo resuelto, no es un aviso para cerrar
+    ...(d.retenido>0?(()=>{ const ls=d.grupos.filter(x=>x.ret>0).map(x=>{ const r=_cgResueltoDespues(x.g,idx,true), f=_cgPorTxt(r.por,true), tod=r.v>=x.ret-0.004;
+        return {ok:tod,t:x.p.name.split(" ")[0]+" "+fmtEur(x.ret)+" €"+(tod?` (✓ resuelto${f?" "+f:""})`:r.v>0?` (✓ ${fmtEur(r.v)} € resueltos${f?" "+f:""}; quedan ${fmtEur(_r2(x.ret-r.v))} €)`:" (sin entregar todavía)")}; });
+      const ok=ls.every(l=>l.ok);
+      return [{ok,txt:`Al cierre lo tenía${ls.length>1?"n":""}: ${ls.map(l=>l.t).join(", ")}. ${ok?"Ya está resuelto: no es un aviso para cerrar":"No cuenta en la caja; pasa solo al mes siguiente (GE-7)"}`}]; })():[]),
   ]};
 }
 // v46.31: meses para el desplegable «Actas de cierre»: del mes de trabajo hacia atrás hasta agosto 2025
