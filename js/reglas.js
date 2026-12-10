@@ -760,7 +760,9 @@ function cuadresNH(){
       errores.push(`Cuadre 4 · salida de ${m.name}: beneficio conservado + perdido no da el generado (${eur(b.beneficioGenerado)})`);
   });
   // Cuadre 6: los asociados que tienen que aportar este mes, igual en Inicio y en Cobros
-  const debenAportar=DATA.members.filter(m=>m.type==="asociado"&&m.joinMonth&&activoEnReporte(m)&&!enPausaMes(m,rm,ry)).length;
+  // v47.00 (Ángel 10/12/2026): con el mismo criterio que Cobros (itemsDeMiembro): solo quien ya era asociado ese mes (alta ≤ mes revisado).
+  // Antes contaba también las altas de meses posteriores (al cerrar noviembre de 2026, las 3 altas de diciembre: «34 y 31»)
+  const debenAportar=DATA.members.filter(m=>m.type==="asociado"&&m.joinMonth&&yaEraAsociadoMes(m,rm,ry)&&cuentaComoActivo(m,key)&&!enPausaMes(m,rm,ry)).length;
   let conAporte=0; DATA.members.forEach(m=>{ if(itemsDeMiembro(m.id,rm,ry).some(it=>it.tipo==="aporte"))conAporte++; });
   if(debenAportar!==conAporte)errores.push(`Cuadre 6 · ${mesTxt}: Inicio cuenta ${debenAportar} asociados que aportan y Cobros les cobra el aporte a ${conAporte}`);
   return {errores,pendientes};
@@ -1836,6 +1838,9 @@ function cuentaComoActivo(m, mesKey){
   const bajaKey = m.baja.year + "-" + String(MONTHS.indexOf(m.baja.month)+1).padStart(2,"0");
   return mesKey < bajaKey;
 }
+// v47.00 (Ángel 10/12/2026): ¿ya era asociado en rm/ry? (alta ≤ mes revisado). activoEnReporte/cuentaComoActivo solo miran la
+// baja: para contar quién aporta en un mes hay que mirar también el alta, como Cobros (itemsDeMiembro, v46.0).
+function yaEraAsociadoMes(m,rm,ry){ return !(m.joinMonth&&m.joinYear&&_idxMes(rm,ry)<_idxMes(m.joinMonth,m.joinYear)); }
 // Conveniencia: ¿activo en el MES DE REPORTE actual? (para conteos/reparto/envíos).
 function activoEnReporte(m){
   return cuentaComoActivo(m, DATA.reportYear + "-" + String(MONTHS.indexOf(DATA.reportMonth)+1).padStart(2,"0"));

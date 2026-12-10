@@ -64,7 +64,7 @@ function _inicioDashboardHTML({rm,ry,d,nSol,asocMes,aud,faltan}){
 function inicioHTML(){
   const rm=DATA.reportMonth, ry=DATA.reportYear, mesTxt=MONTHS_FULL[MONTHS.indexOf(rm)].toLowerCase()+" "+ry;
   const md=(DATA.monthlyData&&DATA.monthlyData[getMesKey(rm,ry)])||{};
-  const asocMes=DATA.members.filter(m=>m.type==="asociado"&&m.joinMonth&&activoEnReporte(m)&&!enPausaMes(m,rm,ry));
+  const asocMes=DATA.members.filter(m=>m.type==="asociado"&&m.joinMonth&&yaEraAsociadoMes(m,rm,ry)&&activoEnReporte(m)&&!enPausaMes(m,rm,ry)); // v47.00: sin las altas de meses posteriores
   const aptPag=asocMes.filter(m=>md.aportes&&md.aportes[m.id]).length;
   const cuotas=cuotasDelMes(rm,ry), cuoPag=cuotas.filter(c=>c.paid).length;
   const aud=auditarNHCached(), nErr=aud.errores.length;

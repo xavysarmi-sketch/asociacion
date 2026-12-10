@@ -171,7 +171,7 @@ function marcarTodosAportes(){
   if(_mesBloqueado())return; // v45.46: mes cerrado
   UNDO_SNAPSHOT=JSON.stringify(DATA); // v45.43
   const md=getMesData(DATA.reportMonth,DATA.reportYear);
-  DATA.members.filter(m=>m.type==="asociado"&&m.joinMonth&&activoEnReporte(m)&&!enPausaMes(m,DATA.reportMonth,DATA.reportYear)).forEach(m=>{const ya=md.aportes[m.id]===true;md.aportes[m.id]=true;if(!ya)anotarFechaAporte(md,m.id);}); // v45.37: fecha solo a los que se cobran ahora
+  DATA.members.filter(m=>m.type==="asociado"&&m.joinMonth&&yaEraAsociadoMes(m,DATA.reportMonth,DATA.reportYear)&&activoEnReporte(m)&&!enPausaMes(m,DATA.reportMonth,DATA.reportYear)).forEach(m=>{const ya=md.aportes[m.id]===true;md.aportes[m.id]=true;if(!ya)anotarFechaAporte(md,m.id);}); // v45.37: fecha solo a los que se cobran ahora
   save();render();_avisoDeshacer("Todos marcados como pagados ✓");
 }
 function desmarcarTodosAportes(){
@@ -351,7 +351,7 @@ function irAlMes(idx){ const {mes,anio}=_mesDeIdx(idx); DATA.reportYear=anio; DA
 function comprobacionCierre(){
   const rm=DATA.reportMonth, ry=DATA.reportYear, idx=_idxMes(rm,ry), mesTxt=MONTHS_FULL[MONTHS.indexOf(rm)].toLowerCase();
   const md=(DATA.monthlyData&&DATA.monthlyData[getMesKey(rm,ry)])||{};
-  const asocMes=DATA.members.filter(m=>m.type==="asociado"&&m.joinMonth&&activoEnReporte(m)&&!enPausaMes(m,rm,ry));
+  const asocMes=DATA.members.filter(m=>m.type==="asociado"&&m.joinMonth&&yaEraAsociadoMes(m,rm,ry)&&activoEnReporte(m)&&!enPausaMes(m,rm,ry)); // v47.00: sin las altas de meses posteriores
   const aptPag=asocMes.filter(m=>md.aportes&&md.aportes[m.id]).length, cuotas=cuotasDelMes(rm,ry), cuoPag=cuotas.filter(c=>c.paid).length;
   const pre=cuotas, sinLiq=gruposCierre().filter(g=>DATA.members.some(m=>m.id===g.principalId)&&itemsDeGrupo(g,undefined,undefined,pre).length&&!_cgCerrada(g,pre))
     .map(g=>DATA.members.find(m=>m.id===g.principalId).name.split(" ")[0]);

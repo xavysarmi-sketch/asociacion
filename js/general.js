@@ -438,7 +438,7 @@ function _renderPantalla(){
     const md=getMesData(rm,ry);
     if(!_mesYaExistia&&!md.recargoManual)md.recargo=recargoAutoMes(rm,ry);
     const recAuto=recargoAutoMes(rm,ry);
-    const asocMesTodos=DATA.members.filter(m=>m.type==="asociado"&&m.joinMonth&&activoEnReporte(m));
+    const asocMesTodos=DATA.members.filter(m=>m.type==="asociado"&&m.joinMonth&&yaEraAsociadoMes(m,rm,ry)&&activoEnReporte(m)); // v47.00: sin las altas de meses posteriores
     const asocMes=asocMesTodos.filter(m=>!enPausaMes(m,rm,ry)), asocPausa=asocMesTodos.filter(m=>enPausaMes(m,rm,ry)); // v45.33
     const ri2=MONTHS.indexOf(rm);
     const conDerecho=asocMes.filter(m=>{const ji=MONTHS.indexOf(m.joinMonth),jy=m.joinYear;return(jy<ry)||(jy===ry&&ji<ri2);});
