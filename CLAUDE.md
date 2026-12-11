@@ -182,6 +182,11 @@ Estaban dentro de notas de versión (ahora en `docs/HISTORIAL.md`); comprobadas 
   anterior a `Historico\`, PDF a `Revisiones\`, copia del registro antes del cambio, `verificar_vigente.py` en OK); y
   (2) la cabecera de `..\..\LEEME_PRIMERO.md` («Documento Maestro vXX.XX · App vXX.XX», con respaldo previo en
   `NH Oficial\respaldos\`). El revisor diario lee exactamente esas dos líneas (sección 2 «App del administrador» y 6 «Orden»).
+  EXCEPCIÓN «SOLO VISTA» (Maestro v19.33 · GE-5, Ángel 11/12/2026): una versión que solo cambia lo que se ve (nivel 1: textos, colores,
+  orden o arreglos sin reglas ni cifras) NO saca versión del Maestro. Lleva solo (1) su línea en `docs/HISTORIAL.md`, que empieza por
+  «[solo vista]» (`- [solo vista] vXX.XX (DD/MM/AAAA): …`), y (2) la cabecera del LEEME («App vXX.XX»). Si cambia una regla, cómo
+  funciona el fondo o una fila de la sección 13, todo sigue como arriba. Ante la duda, versión del Maestro. El revisor (v3.6, bloque 2)
+  avisa si entre la versión que cita la sección 13 y la de la app hay alguna línea del historial sin «[solo vista]» (o ninguna línea).
 - AFECTA A LA GUÍA (Maestro v18.98 · GE-6, Ángel 28/11/2026): cada versión nueva del Maestro termina su fila de
   `NH Oficial\Documento_Maestro\REGISTRO_VERSIONES.md` (y la de la tabla de versiones del propio Maestro) con «Afecta a la Guía: sí.»
   o «Afecta a la Guía: no.». «Sí» si cambia algo que ven los asociados (una regla o cifra que explica la Guía, o una regla nueva
