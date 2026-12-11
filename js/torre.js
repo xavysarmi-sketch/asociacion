@@ -78,7 +78,32 @@ function torreHTML(){
     h+=_torreBandejaHTML(d);
     h+=_torreInformeHTML(d);
   }
+  h+=_torreSalidasHTML(); // v47.02: previsión de salidas, calculada aquí con DATA (no va en torre/resumen: FO-8 no lleva cifras)
   return h;
+}
+
+// v47.02 (encargo «tanda de la revisión de las apps», paso 2.3): previsión de lo que sale del fondo en los próximos 6 meses,
+// mes a mes, con salidasPrevistas (las mismas cuentas que «Pagos previstos» de Inicio): comprometido (salidas avisadas,
+// retiradas y devoluciones de aportes temporales) y posible (permanencias que terminan sin decidir). Lo atrasado se suma
+// al mes de hoy. Solo calcula y pinta (regla crítica 7); no se sube a ningún sitio.
+function _torrePrevisionSalidas(){
+  const hoy=new Date(), idx=_idxMes(MONTHS[hoy.getMonth()],hoy.getFullYear()), N=6;
+  const S=salidasPrevistas(MONTHS[hoy.getMonth()],hoy.getFullYear(),N);
+  const meses=[]; for(let i=0;i<N;i++)meses.push({idx:idx+i,comp:0,pos:0,n:0});
+  S.lista.forEach(x=>{ const k=Math.max(0,x.pagoIdx-idx); if(k>=N)return; const f=meses[k]; f[x.clase==='comp'?'comp':'pos']+=x.importe; f.n++; });
+  meses.forEach(f=>{ f.comp=_r2(f.comp); f.pos=_r2(f.pos); });
+  return {meses,comp:_r2(meses.reduce((s,f)=>s+f.comp,0)),pos:_r2(meses.reduce((s,f)=>s+f.pos,0))};
+}
+function _torreSalidasHTML(){
+  const P=_torrePrevisionSalidas(), k='torre-sal', ab=!!DESP[k];
+  let h=`<div class="mes-card"><button onclick="DESP['${k}']=!DESP['${k}'];render()" aria-expanded="${ab?'true':'false'}" style="width:100%;background:none;border:none;display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;padding:0;text-align:left">
+    <span class="mes-title" style="margin:0">💸 Próximos 6 meses: salen ${fmtEur(P.comp)} €${P.pos?` <span style="font-weight:600;font-size:13px;color:var(--muted)">(+ ${fmtEur(P.pos)} € posibles)</span>`:''}</span>
+    <span class="mg-acc-fl${ab?' ab':''}" aria-hidden="true"></span></button>`;
+  if(ab){
+    h+=`<div style="margin-top:8px">`+P.meses.map((f,i)=>`<div style="padding:8px 0;border-top:1px solid #EFEAE0;font-size:13.5px;display:flex;flex-wrap:wrap;gap:4px 10px"><span style="flex:1 1 9rem;min-width:0">${_txtIdx(f.idx).replace(/^./,c=>c.toUpperCase())}${i===0?' <span style="color:var(--muted)">(con lo atrasado)</span>':''}</span><b style="margin-left:auto">${f.comp?fmtEur(f.comp)+' €':'—'}${f.pos?` <span style="font-weight:600;color:var(--muted)">+ ${fmtEur(f.pos)} € posibles</span>`:''}</b></div>`).join('')+
+      `<div style="font-size:12px;color:var(--muted);margin-top:8px;line-height:1.4">«Salen» son las salidas avisadas, lo que se retira y las devoluciones de aportes temporales. «Posibles» son las permanencias que terminan y aún no han dicho si salen o amplían. El detalle de cada persona está en Inicio › Pagos previstos.</div></div>`;
+  }
+  return h+`</div>`;
 }
 
 function _torrePiezasHTML(d){

@@ -90,6 +90,7 @@ async function nhaArrancar(){
   SYNC_STATUS="ok";
   render();
   nhaAvisarInstalada();
+  nhaAvisarAbierta(); // v47.02
   nhaAvisoLista();
 }
 // v46.60: la primera vez que se abre desde el icono con su cuenta, «✅ Tu app está lista»
@@ -105,6 +106,18 @@ async function nhaAvisarInstalada(){
     const k="nha-inst-"+NHA.codigo; if(localStorage.getItem(k))return;
     const s=nhaSistema(); await window._fbFichas.instalada(NHA.codigo,{t:Date.now(),so:s.so==="ios"?"ios":s.so==="android"?"android":"otro"});
     localStorage.setItem(k,"1");
+  }catch(e){}
+}
+
+// v47.02 (encargo «tanda de la revisión de las apps», paso 2.2): el último día que la persona abre su app (también desde el
+// enlace, sin instalar). Solo la fecha (AAAA-MM-DD), como mucho una vez al día, en instalaciones/{código}.u; lo lee solo el
+// administrador (Más › App de asociados) para ayudar a quien no le funciona. Nunca guarda nada más. No cuenta en el modo vista.
+function _nhaHoyISO(){ const d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+async function nhaAvisarAbierta(){
+  try{
+    if(NHA_ADM||!NHA.codigo||!window._fbFichas||!window._fbFichas.abrio)return;
+    const k="nha-abrio-"+NHA.codigo, hoy=_nhaHoyISO(); if(localStorage.getItem(k)===hoy)return;
+    await window._fbFichas.abrio(NHA.codigo,hoy); localStorage.setItem(k,hoy);
   }catch(e){}
 }
 

@@ -1574,6 +1574,11 @@ body.nh-admin .sol-bot>button{flex:1 1 0!important;min-width:max-content;padding
   .nhd-aviso-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.nhd-aviso-grid button{min-height:68px;display:flex;align-items:center;gap:9px;padding:9px;border:1px solid #e2e9e4;border-radius:11px;background:#fbfcfb;color:#173f2d;text-align:left;cursor:pointer}.nhd-aviso-grid button:hover{background:#f3f8f5}.nhd-aviso-grid i{width:34px;height:34px;display:grid;place-items:center;flex:none;border-radius:9px;background:#f5ead4;color:#946116;font-size:14px;font-style:normal;font-weight:900}.nhd-aviso-grid span{display:grid;gap:4px}.nhd-aviso-grid b{font-size:14px}.nhd-aviso-grid small{color:#58675e;font-size:13px;line-height:1.3}
   .nhd-acciones>div{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.nhd-acciones button{min-height:68px;display:grid;place-items:center;gap:5px;padding:7px;border:1px solid #dce6df;border-radius:11px;background:#f5f9f6;color:#1f6041;font:700 13px/1.25 Inter,"Segoe UI",sans-serif;cursor:pointer}.nhd-acciones button:hover{transform:translateY(-2px);background:#e9f3ed}.nhd-acciones svg{width:22px;height:22px}
   .nhd-clasico .nhd-foot{margin:7px 0 0;text-align:right;font-size:10px}
+  /* v47.02: «Peticiones y avisos» en el panel (lo mismo que el móvil: estado de la Torre, Avisos, permanencias, salidas y peticiones) */
+  .nhd-peticiones{margin-top:12px;padding:13px 15px;border:1px solid #dce6df;border-radius:17px;background:#fff;box-shadow:0 7px 20px rgba(23,63,45,.06)}
+  .nhd-peticiones>h2{margin:0 0 10px;font-family:Georgia,"Times New Roman",serif;font-size:20px}
+  .nhd-pet-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,22rem),1fr));gap:12px;align-items:start}
+  .nhd-pet-grid>*{min-width:0;margin:0!important}
 }
 
 @media screen and (min-width:768px) and (max-width:1050px){

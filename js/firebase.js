@@ -168,7 +168,9 @@ function initFirebase(){
       leerPeticion:async id=>{ const s=await db.collection("peticiones").doc(id).get(); return s.exists?s.data():null; },
       // v45.61: aviso de «app instalada» (lo escribe la app de asociados la primera vez que se abre desde el icono;
       // solo guarda la fecha y el tipo de móvil, nada más; lo lee solo el administrador)
-      instalada:async(c,obj)=>{ await db.collection("instalaciones").doc(c).set(obj); return true; },
+      // v47.02: con merge, para no borrar «u» (último día que la abrió); «abrio» guarda solo esa fecha (AAAA-MM-DD), una vez al día
+      instalada:async(c,obj)=>{ await db.collection("instalaciones").doc(c).set(obj,{merge:true}); return true; },
+      abrio:async(c,u)=>{ await db.collection("instalaciones").doc(c).set({u},{merge:true}); return true; },
       instalaciones:async()=>{ const q=await db.collection("instalaciones").get(); const o={}; q.docs.forEach(d=>{ o[d.id]=d.data(); }); return o; }
     };
 

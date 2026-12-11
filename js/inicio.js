@@ -41,7 +41,7 @@ function _inicioDashboardHTML({rm,ry,d,nSol,asocMes,aud,faltan}){
   const estado=aud.errores.length?'Revisar auditoría':faltan?`${faltan} cobros pendientes`:'Todo cobrado';
   const dato=(ic,tit,val,sub,fn)=>`<button class="nhd-dato" onclick="${fn}"><i>${_icSVG(ic)}</i><span><small>${tit}</small><b>${val}</b><em>${sub}</em></span><strong>›</strong></button>`;
   return `<section class="nh-dash-desktop nhd-clasico" aria-label="Resumen general">
-    <div class="nhd-head"><div class="nhd-titulo-wrap"><i class="nhd-icono-vivo"><span>NH</span></i><div><small>RESUMEN GENERAL · ADMINISTRACIÓN</small><h1>Situación de ${MONTHS_FULL[MONTHS.indexOf(rm)].toLowerCase()}</h1><p>Todo lo importante del mes, con la misma información que en el móvil.</p></div></div><div class="nhd-month"><span>Mes de trabajo</span><select aria-label="Cambiar mes" onchange="setReportMonth(this.value);render()">${mOpts}</select><select aria-label="Cambiar año" onchange="setReportYear(this.value);render()">${yOpts}</select></div></div>
+    <div class="nhd-head"><div class="nhd-titulo-wrap"><i class="nhd-icono-vivo"><span>NH</span></i><div><small>RESUMEN GENERAL · ADMINISTRACIÓN</small><h1>Situación de ${MONTHS_FULL[MONTHS.indexOf(rm)].toLowerCase()}</h1><p>Todo lo importante del mes; abajo, las peticiones y los avisos, como en el móvil.</p></div></div><div class="nhd-month"><span>Mes de trabajo</span><select aria-label="Cambiar mes" onchange="setReportMonth(this.value);render()">${mOpts}</select><select aria-label="Cambiar año" onchange="setReportYear(this.value);render()">${yOpts}</select></div></div>
     <div class="nhd-kpis">
       ${kpi('cobrado','Cobrado hasta hoy',fmtEur(d.cobrado)+' €','Aportes y cuotas',"TAB='mes';render()")}
       ${kpi('pendiente','Falta por cobrar',fmtEur(d.porCobrar)+' €',faltan+' cobros pendientes',"TAB='mes';render()")}
@@ -58,8 +58,33 @@ function _inicioDashboardHTML({rm,ry,d,nSol,asocMes,aud,faltan}){
       <aside class="nhd-mini"><article class="nhd-chart"><header><b>Evolución de cobros</b><span>5 meses</span></header><div class="nhd-bars">${barras}</div></article><article class="nhd-distrib"><h2>Lo cobrado</h2><div class="nhd-donut" style="--nhd-pa:${pA}%;--nhd-pc:${pA+pC}%"><b>${fmtEur(d.cobrado)} €</b></div><div class="nhd-leyenda"><p><i></i>Aportes <b>${pA}%</b></p><p><i></i>Cuotas <b>${pC}%</b></p><p><i></i>Otros <b>${pO}%</b></p></div></article></aside>
     </div>
     <div class="nhd-abajo"><section><header><h2>Avisos y trabajo pendiente</h2><button onclick="TAB='mes';render()">Ver cobros →</button></header><div class="nhd-aviso-grid"><button onclick="TAB='mes';render()"><i>${faltan}</i><span><b>Cobros pendientes</b><small>${fmtEur(d.porCobrar)} € por registrar</small></span></button><button onclick="TAB='ayudas';render()"><i>${nSol}</i><span><b>Solicitudes de ayuda</b><small>${nSol?'Necesitan revisión':'Ninguna pendiente'}</small></span></button><button onclick="TAB='manage';render()"><i>${cerrado?'✓':'!'}</i><span><b>Cierre y revisión</b><small>${cerrado?'Mes cerrado':estado}</small></span></button></div></section><section class="nhd-acciones"><h2>Acciones rápidas</h2><div><button onclick="TAB='mes';render()">${_icSVG('cash')}<span>Registrar cobro</span></button><button onclick="TAB='ayudas';SOL_FORM=true;render()">${_icSVG('hand')}<span>Nueva ayuda</span></button><button onclick="openModal('member',{preset:'asociado'})">${_icSVG('users')}<span>Nueva persona</span></button></div></section></div>
-    
+    <section class="nhd-peticiones" aria-label="Peticiones y avisos"><h2>Peticiones y avisos</h2>${iniEstadoTorreHTML()}<div class="nhd-pet-grid">${_iniAvisosHTML(rm,ry,"nhd",nSol)}</div></section>
   </section>`;
+}
+// v47.02 (encargo «tanda de la revisión de las apps», paso 2.1): el bloque «Avisos» y las peticiones de Inicio, en una sola
+// función para que el panel de ≥768 px enseñe lo mismo que el móvil. pre = prefijo de los id («ini» en el móvil, «nhd» en el
+// panel), para que no haya dos elementos con el mismo id. Solo calcula y pinta (regla crítica 7).
+function _iniAvisosHTML(rm,ry,pre,nSol){
+  const banner=bannerRecargoHTML();
+  const avisos=avisosPermanenciaHTML(rm,ry)+salidasPrevistasHTML(rm,ry);
+  // v45.46: el mes anterior sigue sin cerrar (desde octubre de 2026, cuando empezó el cierre)
+  const _iAnt=_idxMes(rm,ry)-1, _kAnt=_keyDeIdx(_iAnt), _sinCerrarAnt=_iAnt>=_idxMes("Oct",2026)&&!mesCerrado(_kAnt);
+  // v46.5 (Ángel 07/11/2026): el día antes del día de aviso (por defecto el 24) avisa si el mes de hoy sigue sin cerrar
+  const _hoyD=new Date(), _diaAv=(DATA.diaAvisoProximo!=null?DATA.diaAvisoProximo:25), _iHoy=_idxMes(MONTHS[_hoyD.getMonth()],_hoyD.getFullYear());
+  const _avisoManana=_hoyD.getDate()===_diaAv-1&&!mesCerrado(_keyDeIdx(_iHoy)), _mesNom=i=>_txtIdx(i).split(" ")[0];
+  let h=`<div class="mes-card"><div class="mes-title" style="margin-bottom:6px">⚠ Avisos</div>
+    ${_avisoManana?`<button class="ini-aviso" style="color:#8A4F12" onclick="irAlMes(${_iHoy})">⏰ Mañana, día ${_diaAv}, la app pasa a ${_mesNom(_iHoy+1)}. Cierra ${_mesNom(_iHoy)} hoy ›</button>`:""}
+    ${_sinCerrarAnt?`<button class="ini-aviso" style="color:#8A4F12" onclick="irAlMes(${_iAnt})">🔒 ${_txtIdx(_iAnt).split(" ")[0].replace(/^./,c=>c.toUpperCase())} sigue sin cerrar: ciérralo ›</button>`:""}
+    ${autorizadoPeticiones().length?`<button class="ini-aviso" onclick="document.getElementById('${pre}-aut')?.scrollIntoView({behavior:'smooth',block:'start'})">🤝 Persona autorizada: <b>${autorizadoPeticiones().length} por aprobar</b> ›</button>`:""}
+    <button class="ini-aviso" onclick="TAB='ayudas';render();window.scrollTo(0,0)">📝 Solicitudes de ayuda: <b>${nSol?nSol+" pendiente"+(nSol>1?"s":""):"ninguna pendiente"}</b> ›</button>
+    ${banner?`<button class="ini-aviso" style="color:#8A4F12" onclick="TAB='mes';render();window.scrollTo(0,0)">⚠️ El retorno del mes no cuadra: revísalo en Cobros ›</button>`:""}
+    ${avisos?"":`<div class="ini-sin">Sin avisos de permanencias ni salidas este mes.</div>`}
+  </div>`;
+  h+=avisos;
+  { const a=autorizadoPeticionesHTML(); if(a)h+=`<div id="${pre}-aut">${a}</div>`; } // v46.45 · SA-11
+  { const a=cambiosPeticionesHTML(); if(a)h+=`<div id="${pre}-cam">${a}</div>`; } // v46.52 · AY-10 (las dos llaves)
+  { const a=permPeticionesHTML(); if(a)h+=`<div id="${pre}-perm">${a}</div>`; } // v46.83 · GE-9 (Mi permanencia)
+  return h;
 }
 function inicioHTML(){
   const rm=DATA.reportMonth, ry=DATA.reportYear, mesTxt=MONTHS_FULL[MONTHS.indexOf(rm)].toLowerCase()+" "+ry;
@@ -96,27 +121,9 @@ function inicioHTML(){
     ${d.porCobrar>0?`<div class="ini-sin" style="margin-top:2px">Falta por cobrar ${fmtEur(d.porCobrar)} €.</div>`:""}
     ${d.alCierre<0?`<div style="margin-top:6px;padding:8px 10px;border-radius:10px;background:#FFF4E5;border:1px solid #E0A040;color:#8A4F12;font-size:13.5px;font-weight:700">⚠️ Aunque se cobre todo, este mes no llega: faltarían ${fmtEur(-d.alCierre)} €.</div>`:""}
     <div style="margin-top:8px;font-size:14px;font-weight:800;color:#1B4332">Ver el detalle en Ayudas ›</div></div>`;
-  // Avisos: lo que pide una decisión este mes
+  // Avisos: lo que pide una decisión este mes (v47.02: en _iniAvisosHTML, el mismo bloque sale también en el panel de ≥768 px)
   const nSol=(DATA.solicitudes||[]).filter(x=>x.estado==="pendiente").length;
-  const banner=bannerRecargoHTML();
-  const avisos=avisosPermanenciaHTML(rm,ry)+salidasPrevistasHTML(rm,ry);
-  // v45.46: el mes anterior sigue sin cerrar (desde octubre de 2026, cuando empezó el cierre)
-  const _iAnt=_idxMes(rm,ry)-1, _kAnt=_keyDeIdx(_iAnt), _sinCerrarAnt=_iAnt>=_idxMes("Oct",2026)&&!mesCerrado(_kAnt);
-  // v46.5 (Ángel 07/11/2026): el día antes del día de aviso (por defecto el 24) avisa si el mes de hoy sigue sin cerrar
-  const _hoyD=new Date(), _diaAv=(DATA.diaAvisoProximo!=null?DATA.diaAvisoProximo:25), _iHoy=_idxMes(MONTHS[_hoyD.getMonth()],_hoyD.getFullYear());
-  const _avisoManana=_hoyD.getDate()===_diaAv-1&&!mesCerrado(_keyDeIdx(_iHoy)), _mesNom=i=>_txtIdx(i).split(" ")[0];
-  h+=`<div class="mes-card"><div class="mes-title" style="margin-bottom:6px">⚠ Avisos</div>
-    ${_avisoManana?`<button class="ini-aviso" style="color:#8A4F12" onclick="irAlMes(${_iHoy})">⏰ Mañana, día ${_diaAv}, la app pasa a ${_mesNom(_iHoy+1)}. Cierra ${_mesNom(_iHoy)} hoy ›</button>`:""}
-    ${_sinCerrarAnt?`<button class="ini-aviso" style="color:#8A4F12" onclick="irAlMes(${_iAnt})">🔒 ${_txtIdx(_iAnt).split(" ")[0].replace(/^./,c=>c.toUpperCase())} sigue sin cerrar: ciérralo ›</button>`:""}
-    ${autorizadoPeticiones().length?`<button class="ini-aviso" onclick="document.getElementById('ini-aut')?.scrollIntoView({behavior:'smooth',block:'start'})">🤝 Persona autorizada: <b>${autorizadoPeticiones().length} por aprobar</b> ›</button>`:""}
-    <button class="ini-aviso" onclick="TAB='ayudas';render();window.scrollTo(0,0)">📝 Solicitudes de ayuda: <b>${nSol?nSol+" pendiente"+(nSol>1?"s":""):"ninguna pendiente"}</b> ›</button>
-    ${banner?`<button class="ini-aviso" style="color:#8A4F12" onclick="TAB='mes';render();window.scrollTo(0,0)">⚠️ El retorno del mes no cuadra: revísalo en Cobros ›</button>`:""}
-    ${avisos?"":`<div class="ini-sin">Sin avisos de permanencias ni salidas este mes.</div>`}
-  </div>`;
-  h+=avisos;
-  { const a=autorizadoPeticionesHTML(); if(a)h+=`<div id="ini-aut">${a}</div>`; } // v46.45 · SA-11
-  { const a=cambiosPeticionesHTML(); if(a)h+=`<div id="ini-cam">${a}</div>`; } // v46.52 · AY-10 (las dos llaves)
-  { const a=permPeticionesHTML(); if(a)h+=`<div id="ini-perm">${a}</div>`; } // v46.83 · GE-9 (Mi permanencia)
+  h+=_iniAvisosHTML(rm,ry,"ini",nSol);
   // Accesos rápidos
   const q=(ic,txt,fn)=>`<button class="ini-rapido" onclick="${fn}">${ic} ${txt}</button>`;
   h+=`<div class="ini-rapidos">

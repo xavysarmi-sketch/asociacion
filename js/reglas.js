@@ -1447,8 +1447,10 @@ function avisosPermanencia(rm,ry){
 // v45.1 (Maestro v18.3 · FO-4): salidas de dinero de este mes y del siguiente. «Comprometido» =
 // ya decidido (salidas, retiradas de beneficio, aportes temporales a devolver); «posible» =
 // permanencias que terminan o aniversarios de la indefinida sin decisión anotada. Solo lectura.
-function salidasPrevistas(rm,ry){
-  const idx=_idxMes(rm,ry), hasta=idx+1, out=[];
+// v47.02: «meses» (1 si no se da, como siempre) amplía el horizonte para la previsión de 6 meses de la Torre (torre.js),
+// con las mismas cuentas de cada salida.
+function salidasPrevistas(rm,ry,meses){
+  const idx=_idxMes(rm,ry), hasta=idx+Math.max(1,meses||1), out=[];
   DATA.members.forEach(m=>{
     if(m.baja&&!m.baja.pagada){ const p=mesPagoBaja(m.baja), pi=_idxMes(p.mes,p.anio);
       if(pi<=hasta)out.push({m,clase:"comp",tipo:"baja",pagoIdx:pi,importe:datosBaja(m).total,txt:"Salida del fondo"}); }
@@ -1461,7 +1463,7 @@ function salidasPrevistas(rm,ry){
         out.push({m,clase:"pos",tipo:"fin",pagoIdx:fin+1,importe:d.total,retira:d.soloBeneficio,txt:`Termina su permanencia de ${m.ciclo} meses`}); }
     } else {
       const ini=_idxMes(m.joinMonth,m.joinYear);
-      for(const fin of [idx-1,idx]){ const n=_mesesPerm(m,fin); if(n>=12&&n%12===0&&!retiradasDe(m).some(r=>r.finIdx===fin)){
+      for(let fin=idx-1;fin<=hasta-1;fin++){ const n=_mesesPerm(m,fin); if(n>=12&&n%12===0&&!retiradasDe(m).some(r=>r.finIdx===fin)){
         const imp=Math.max(0,_r2(aportesConBeneficio(m,fin).reduce((s,a)=>s+a.ben,0)-beneficioRetirado(m)));
         out.push({m,clase:"pos",tipo:"aniv",pagoIdx:fin+1,importe:imp,txt:`Cumple ${n} meses de indefinida: puede retirar su beneficio`}); } }
     }
