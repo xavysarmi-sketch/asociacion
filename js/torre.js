@@ -97,11 +97,11 @@ function _torrePrevisionSalidas(){
 function _torreSalidasHTML(){
   const P=_torrePrevisionSalidas(), k='torre-sal', ab=!!DESP[k];
   let h=`<div class="mes-card"><button onclick="DESP['${k}']=!DESP['${k}'];render()" aria-expanded="${ab?'true':'false'}" style="width:100%;background:none;border:none;display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;padding:0;text-align:left">
-    <span class="mes-title" style="margin:0">💸 Próximos 6 meses: salen ${fmtEur(P.comp)} €${P.pos?` <span style="font-weight:600;font-size:13px;color:var(--muted)">(+ ${fmtEur(P.pos)} € posibles)</span>`:''}</span>
+    <span style="flex:1;min-width:0"><span class="mes-title" style="margin:0;display:block">💸 Próximos 6 meses: salen ${fmtEur(P.comp)} €</span>${P.pos?`<span style="display:block;font-weight:600;font-size:13px;color:var(--muted)">y ${fmtEur(P.pos)} € más que pueden salir</span>`:''}</span>
     <span class="mg-acc-fl${ab?' ab':''}" aria-hidden="true"></span></button>`;
   if(ab){
-    h+=`<div style="margin-top:8px">`+P.meses.map((f,i)=>`<div style="padding:8px 0;border-top:1px solid #EFEAE0;font-size:13.5px;display:flex;flex-wrap:wrap;gap:4px 10px"><span style="flex:1 1 9rem;min-width:0">${_txtIdx(f.idx).replace(/^./,c=>c.toUpperCase())}${i===0?' <span style="color:var(--muted)">(con lo atrasado)</span>':''}</span><b style="margin-left:auto">${f.comp?fmtEur(f.comp)+' €':'—'}${f.pos?` <span style="font-weight:600;color:var(--muted)">+ ${fmtEur(f.pos)} € posibles</span>`:''}</b></div>`).join('')+
-      `<div style="font-size:12px;color:var(--muted);margin-top:8px;line-height:1.4">«Salen» son las salidas avisadas, lo que se retira y las devoluciones de aportes temporales. «Posibles» son las permanencias que terminan y aún no han dicho si salen o amplían. El detalle de cada persona está en Inicio › Pagos previstos.</div></div>`;
+    h+=`<div style="margin-top:8px">`+P.meses.map((f,i)=>`<div style="padding:8px 0;border-top:1px solid #EFEAE0;font-size:13.5px;display:flex;flex-wrap:wrap;gap:4px 10px"><span style="flex:1 1 9rem;min-width:0">${_txtIdx(f.idx).replace(/^./,c=>c.toUpperCase())}${i===0?' <span style="color:var(--muted)">(con lo atrasado)</span>':''}</span><b style="margin-left:auto">${f.comp?fmtEur(f.comp)+' €':''}${f.pos?`<span style="font-weight:600;color:var(--muted)">${f.comp?' + ':''}${fmtEur(f.pos)} € posibles</span>`:''}${!f.comp&&!f.pos?'—':''}</b></div>`).join('')+
+      `<div style="font-size:12px;color:var(--muted);margin-top:8px;line-height:1.4">«Salen» son las salidas avisadas, lo que se retira y las devoluciones de aportes temporales. «Posibles» son las permanencias que terminan y aún no han dicho si salen o amplían. El detalle de cada persona de este mes y el siguiente está en Inicio › Pagos previstos.</div></div>`;
   }
   return h+`</div>`;
 }
