@@ -79,10 +79,57 @@ const fromV9=sandbox.migrarRefsTercerosAV11(legacyV9);
 ok(fromV9.aplicada===true&&legacyV9._version===11,"v9 no avanzó de forma segura a v11");
 ok(JSON.stringify(legacyV9)===JSON.stringify(expected),"v9 y v10 produjeron resultados distintos");
 
-ok(/const DATA_VERSION=11;/.test(html),"DATA_VERSION no es 11");
+// ── v47.03: paso v11→v12 (número del avalista en cada ayuda, Maestro AY-2 · regla crítica 9) ──
+// Se copian del código real migrarAvalIds (js/datos.js) y avalIdDeConcesion (js/reglas.js), sin red ni Firebase.
+function extraerFuncion(src,nombre){
+  const i=src.indexOf("function "+nombre+"(");
+  if(i<0)throw new Error("No encuentro la función "+nombre);
+  let p=src.indexOf("{",i), n=0;
+  for(let j=p;j<src.length;j++){ if(src[j]==="{")n++; else if(src[j]==="}"){ n--; if(n===0)return src.slice(i,j+1); } }
+  throw new Error("Función sin cerrar: "+nombre);
+}
+vm.runInContext(extraerFuncion(html,"avalIdDeConcesion")+"\n"+extraerFuncion(html,"migrarAvalIds"),sandbox,{filename:"migracion-v12.js"});
+const conAvales={_version:11,members:[
+  {id:"dev-a",name:"Ana Pérez",type:"asociado",loans:[]},
+  {id:"dev-b",name:"Luis Gómez",type:"asociado",loans:[]},
+  {id:"dev-c1",name:"Nombre Repetido",type:"asociado",loans:[]},
+  {id:"dev-c2",name:"nombre repetido",type:"asociado",loans:[]},
+  {id:"dev-t",name:"Tercero Prueba",type:"tercero",ref:"dev-a",
+    loans:[{id:"l1",avalistaEnConcesion:"ana perez"},{id:"l2",avalistaEnConcesion:"dev-b"},{id:"l3",avalistaEnConcesion:"Nombre Repetido"},
+      {id:"l4",avalistaEnConcesion:"Nadie Así"},{id:"l5",avalistaEnConcesion:"Luis Gómez",avalistaIdEnConcesion:"dev-b"},{id:"l6"}],
+    closedLoans:[{id:"l7",avalistaEnConcesion:"Luis Gómez"}]}]};
+const v12=clone(conAvales);
+const r12=sandbox.migrarAvalIds(v12);
+const pr=id=>[...v12.members[4].loans,...v12.members[4].closedLoans].find(l=>l.id===id);
+ok(pr("l1").avalistaIdEnConcesion==="dev-a","v12: nombre único (con tildes y mayúsculas) no emparejado");
+ok(pr("l2").avalistaIdEnConcesion==="dev-b","v12: un número antiguo válido no se conservó");
+ok(pr("l3").avalistaIdEnConcesion===null,"v12: un nombre ambiguo se resolvió solo");
+ok(pr("l4").avalistaIdEnConcesion===null,"v12: un nombre sin coincidencia se resolvió solo");
+ok(pr("l5").avalistaIdEnConcesion==="dev-b","v12: se pisó un número ya guardado");
+ok(!("avalistaIdEnConcesion" in pr("l6")),"v12: se tocó una ayuda sin aval");
+ok(pr("l7").avalistaIdEnConcesion==="dev-b","v12: no se migraron las ayudas cerradas");
+ok(pr("l1").avalistaEnConcesion==="ana perez"&&pr("l3").avalistaEnConcesion==="Nombre Repetido","v12: se cambió el nombre histórico");
+ok(r12.emparejadas.length===3&&r12.sinEmparejar.length===2,"v12: recuento de emparejadas / sin emparejar inesperado");
+// Cero pérdida: fuera de avalistaIdEnConcesion, todo igual
+const sinIds=JSON.parse(JSON.stringify(v12),(k,v)=>k==="avalistaIdEnConcesion"?undefined:v);
+const origSinIds=JSON.parse(JSON.stringify(conAvales),(k,v)=>k==="avalistaIdEnConcesion"?undefined:v);
+ok(JSON.stringify(sinIds)===JSON.stringify(origSinIds),"v12: la migración cambió campos ajenos al número del avalista");
+// Idempotencia: una segunda pasada no cambia nada (lo ya intentado queda null y no se repite)
+const tras12=JSON.stringify(v12);
+const r12b=sandbox.migrarAvalIds(v12);
+ok(JSON.stringify(v12)===tras12&&r12b.emparejadas.length===0&&r12b.sinEmparejar.length===0,"v12: la segunda pasada volvió a cambiar datos");
+
+// Cadena de migrateData (js/datos.js): 9/10 → 11 → 12, y la ruta general también rellena el número del avalista
+ok(/if\(data\._version===11\)\{ migrarAvalIds\(data\); data\._version=12; \}/.test(html),"migrateData ya no hace el paso v11→v12");
+ok(/migrarAvalIds\(data\);[^\n]*\n\s*data\._version=DATA_VERSION;/.test(html),"la ruta general de migrateData ya no rellena el número del avalista");
+ok(html.indexOf("migrarRefsTercerosAV11(data);")<html.indexOf("if(data._version===11){ migrarAvalIds(data)"),"el paso v11→v12 va antes que el v10→v11");
+
+ok(/const DATA_VERSION=12;/.test(html),"DATA_VERSION no es 12 (si sube, añadir aquí la prueba del paso nuevo)");
 ok(/const APP_VERSION="v\d+\.\d+";/.test(html),"APP_VERSION se mezcló con DATA_VERSION"); // v45.36: antes exigía "v44.5" y fallaba en cualquier versión posterior
 ok(!html.includes("const AVALISTA_ID_POR_NOMBRE"),"sigue presente la tabla fija de avalistas");
 
 console.log("PASS 7 casos ficticios de migración dinámica v10→v11");
 console.log("PASS cero pérdida + avalistaEnConcesion intacto");
 console.log("PASS idempotencia y avisos persistentes en recarga lógica");
+console.log("PASS 7 casos ficticios de migración v11→v12 (número del avalista), cero pérdida e idempotencia");
+console.log("PASS cadena de migrateData hasta DATA_VERSION 12");

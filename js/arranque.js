@@ -163,6 +163,9 @@ if(!window.NH_APP_ASOCIADOS){
   document.addEventListener("visibilitychange",()=>{ if(document.hidden)_usoCerrarYSubir(); });
   // v46.68: el gesto o botón «atrás» del iPhone cierra el simulador y deja donde estabas (simAtrasNavegador, js/ayudas.js)
   window.addEventListener("popstate",()=>{ if(typeof simAtrasNavegador==="function")simAtrasNavegador(); });
+  // v47.03: fichas pendientes → se reintentan en cuanto vuelve la conexión o la app vuelve a primer plano (el iPhone para los relojes en segundo plano)
+  window.addEventListener("online",()=>{ if(typeof fichasAlVolverConexion==="function")fichasAlVolverConexion(); });
+  document.addEventListener("visibilitychange",()=>{ if(!document.hidden&&typeof fichasAlVolverConexion==="function")fichasAlVolverConexion(); });
   // v46.86: al volver de compartir (hoja de compartir del iPhone) o de WhatsApp, la página queda normal (nhVueltaDeCompartir, js/general.js)
   try{
     if(navigator.share){ const _shOrig=navigator.share.bind(navigator);

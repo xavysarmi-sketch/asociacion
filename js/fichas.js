@@ -85,7 +85,8 @@ function fichaPrivadaDe(m){ return {v:FICHA_VERSION,mid:m.id,datos:datosPrivados
 // en este aparato una huella de cada una). Nunca se llama desde render(): tras guardar y al abrir.
 // DATA.appAsociados = {publicar:true|false, revocados:[códigos ya sin uso]}
 const _FICHAS_KEY="nh-fichas-huellas";
-let FICHAS_ESTADO={enCurso:false,otraVez:false,ultima:null,error:null,escritas:0};
+// v47.03: además, cuántas quedan pendientes (fichas y enlaces por retirar), el próximo reintento y los avisos de enlace retirado
+let FICHAS_ESTADO={enCurso:false,otraVez:false,ultima:null,error:null,escritas:0,programada:false,pendientes:0,pendFichas:0,pendRetiradas:0,intento:0,proximo:null,avisarRetirada:{}};
 // v45.61: quién tiene la app instalada en el móvil (instalaciones/{código}); se lee al abrir el panel
 let APP_INST=null, APP_INST_TS=0;
 async function cargarInstalaciones(forzar){
@@ -113,30 +114,55 @@ function appAsociadosActiva(){ return !!_appCfg().publicar; }
 function enlaceAppDe(m){ if(!m||!m.codigoApp)return ""; const base=location.origin+location.pathname.replace(/[^/]*$/,""); return base+"app/?c="+m.codigoApp; }
 // Con la app ya en marcha, a quien no tenga código se le pone al guardar (no se pinta nada: es parte del guardado)
 function asegurarCodigosApp(){ if(!appAsociadosActiva()||!DATA||!DATA.members)return; DATA.members.forEach(m=>{ if(tieneFichaApp(m)&&!m.codigoApp)m.codigoApp=codigoAppNuevo(); }); }
-let _pubTimer=null;
-function publicarFichasLuego(ms){ clearTimeout(_pubTimer); _pubTimer=setTimeout(()=>{ publicarFichas(false); cargarPeticiones(false); },ms==null?2500:ms); }
+let _pubTimer=null, _reintTimer=null;
+// v47.03: los reintentos automáticos de lo que quedó pendiente (30 s, 2 min, 5 min y después cada 15 min)
+const _FICHAS_REINTENTOS=[30000,120000,300000,900000];
+function _fichasConLimite(p,ms){ let t; return Promise.race([p,new Promise((_,rej)=>{ t=setTimeout(()=>rej(new Error("timeout")),ms); })]).finally(()=>clearTimeout(t)); }
+function _fichasErrTipo(e){ return e&&(e.code==="permission-denied"||/permission/i.test(String(e.message)))?"permisos":"conexion"; }
+function _fichasPintarIndicador(){ const dot=typeof document!=="undefined"&&document.querySelector(".sync-indicator"); if(dot&&typeof syncHTML==="function")dot.innerHTML=syncHTML(); }
+function publicarFichasLuego(ms){ clearTimeout(_pubTimer); if(appAsociadosActiva()&&_fichasNubeOk()){ FICHAS_ESTADO.programada=true; /* sin nube (desarrollo, sin sesión) no hay nada que subir */ _fichasPintarIndicador(); }
+  _pubTimer=setTimeout(()=>{ publicarFichas(false); cargarPeticiones(false); },ms==null?2500:ms); }
+// v47.03: un fallo en una ficha ya no corta las demás. Se intentan todas; lo que falla se queda pendiente (sin huella nueva)
+// y se reintenta solo. Un enlace retirado solo se da por retirado cuando la nube lo confirma.
 async function publicarFichas(todas){
-  if(!DATA||!_fichasNubeOk()||!window._fbReady||!window._fbFichas)return null;
-  if(!todas&&!appAsociadosActiva())return null;
+  FICHAS_ESTADO.programada=false;
+  if(!DATA||!_fichasNubeOk()||!window._fbReady||!window._fbFichas){ _fichasPintarIndicador(); return null; }
+  if(!todas&&!appAsociadosActiva()){ _fichasPintarIndicador(); return null; }
   if(FICHAS_ESTADO.enCurso){ FICHAS_ESTADO.otraVez=true; return null; }
-  FICHAS_ESTADO.enCurso=true; FICHAS_ESTADO.otraVez=false;
-  const hs=todas?{}:_huellasLeer(), nuevas=Object.assign({},_huellasLeer()); let n=0, err=null;
-  try{
-    for(const m of DATA.members){ const c=m.codigoApp; if(!c)continue;
-      let obj, h;
-      if(tieneFichaApp(m)){ const f=fichaPrivadaDe(m), upd=f.datos.updatedAt; delete f.datos.updatedAt; h=_huella(JSON.stringify(f));
-        if(hs[c]===h)continue; f.datos.updatedAt=upd; obj={payload:JSON.stringify(f),v:FICHA_VERSION,t:Date.now()}; }
-      else { h="cerrada"; if(hs[c]===h)continue; obj={cerrada:true,v:FICHA_VERSION,t:Date.now()}; }
-      await window._fbFichas.escribir(c,obj); nuevas[c]=h; n++; _huellasGuardar(nuevas);
-    }
-    for(const c of (_appCfg().revocados||[])){ if(hs[c]==="borrada")continue; await window._fbFichas.borrar(c); nuevas[c]="borrada"; n++; _huellasGuardar(nuevas); }
-  }catch(e){ err=e; console.error("[NH] No se pudieron subir las fichas:",e); }
+  FICHAS_ESTADO.enCurso=true; FICHAS_ESTADO.otraVez=false; clearTimeout(_reintTimer);
+  const hs=todas?{}:_huellasLeer(), nuevas=Object.assign({},_huellasLeer()); let n=0, err=null, permisos=false;
+  const tareas=[], retiradas=[];
+  for(const m of DATA.members){ const c=m.codigoApp; if(!c)continue;
+    if(tieneFichaApp(m)){ const f=fichaPrivadaDe(m), upd=f.datos.updatedAt; delete f.datos.updatedAt; const h=_huella(JSON.stringify(f));
+      if(hs[c]===h)continue; f.datos.updatedAt=upd; tareas.push({c,h,obj:{payload:JSON.stringify(f),v:FICHA_VERSION,t:Date.now()}}); }
+    else { if(hs[c]==="cerrada")continue; tareas.push({c,h:"cerrada",obj:{cerrada:true,v:FICHA_VERSION,t:Date.now()}}); }
+  }
+  for(const c of (_appCfg().revocados||[])){ if(hs[c]==="borrada")continue; tareas.push({c,h:"borrada",borrar:true}); }
+  for(const t of tareas){
+    if(permisos)break; // sin permisos fallarían todas: no se insiste
+    try{
+      await _fichasConLimite(t.borrar?window._fbFichas.borrar(t.c):window._fbFichas.escribir(t.c,t.obj),15000);
+      nuevas[t.c]=t.h; n++; _huellasGuardar(nuevas); if(t.borrar)retiradas.push(t.c);
+    }catch(e){ if(!err)err=e; if(_fichasErrTipo(e)==="permisos")permisos=true; console.error("[NH] Ficha pendiente ("+(t.borrar?"retirar enlace":"subir")+"):",e); }
+  }
+  const pend=tareas.filter(t=>nuevas[t.c]!==t.h);
   FICHAS_ESTADO.enCurso=false; FICHAS_ESTADO.ultima=Date.now(); FICHAS_ESTADO.escritas=n;
-  FICHAS_ESTADO.error=err?((err.code==="permission-denied"||/permission/i.test(String(err.message)))?"permisos":"conexion"):null;
+  FICHAS_ESTADO.pendientes=pend.length; FICHAS_ESTADO.pendRetiradas=pend.filter(t=>t.borrar).length; FICHAS_ESTADO.pendFichas=pend.length-FICHAS_ESTADO.pendRetiradas;
+  FICHAS_ESTADO.error=err?(permisos?"permisos":"conexion"):null;
+  // Avisos de enlace retirado: solo cuando la nube lo ha confirmado
+  const av=FICHAS_ESTADO.avisarRetirada;
+  retiradas.forEach(c=>{ if(av[c]){ toast("✓ El enlace anterior de "+av[c]+" ya no funciona",4500); delete av[c]; } });
+  // Reintento automático de lo pendiente (no si faltan permisos: eso no se arregla solo)
+  if(pend.length&&!permisos){ const ms=_FICHAS_REINTENTOS[Math.min(FICHAS_ESTADO.intento,_FICHAS_REINTENTOS.length-1)]; FICHAS_ESTADO.intento++;
+    FICHAS_ESTADO.proximo=Date.now()+ms; _reintTimer=setTimeout(()=>publicarFichas(false),ms); }
+  else { FICHAS_ESTADO.intento=0; FICHAS_ESTADO.proximo=null; }
+  _fichasPintarIndicador();
   if(TAB==="manage"&&DESP["mg-app"]&&!MODAL)render();
   if(FICHAS_ESTADO.otraVez)publicarFichasLuego(500);
-  return {n,error:FICHAS_ESTADO.error};
+  return {n,error:FICHAS_ESTADO.error,pendientes:pend.length};
 }
+// v47.03: al volver la conexión, lo pendiente se intenta enseguida (lo llama arranque.js)
+function fichasAlVolverConexion(){ if(FICHAS_ESTADO.pendientes&&FICHAS_ESTADO.error!=="permisos")publicarFichasLuego(1000); }
 // ── Acciones del administrador (Más → App de asociados) ──
 function crearCodigosApp(){
   let n=0; DATA.members.forEach(m=>{ if(tieneFichaApp(m)&&!m.codigoApp){ m.codigoApp=codigoAppNuevo(); n++; } });
@@ -159,7 +185,9 @@ function cambiarCodigoApp(mid){
   if(_codArmado!==mid){ _codArmado=mid; render(); setTimeout(()=>{ if(_codArmado===mid){ _codArmado=null; render(); } },4000); return; }
   _codArmado=null;
   const cfg=Object.assign({},_appCfg()); cfg.revocados=(cfg.revocados||[]).concat([m.codigoApp]); DATA.appAsociados=cfg;
-  m.codigoApp=codigoAppNuevo(); save(); render(); toast("Código nuevo para "+m.name.split(" ")[0]+": el enlace anterior deja de funcionar",4500);
+  const viejo=m.codigoApp, nom=m.name.split(" ")[0];
+  FICHAS_ESTADO.avisarRetirada[viejo]=nom; // v47.03: «ya no funciona» sale solo cuando la nube confirma que lo ha retirado (publicarFichas)
+  m.codigoApp=codigoAppNuevo(); save(); render(); toast("Código nuevo para "+nom+". Retirando el enlace anterior…",4500);
 }
 function copiarEnlaceApp(mid){
   const m=DATA.members.find(x=>x.id===mid), url=enlaceAppDe(m); if(!url)return;
@@ -168,6 +196,19 @@ function copiarEnlaceApp(mid){
 // v45.78: «Ver» abre la app de esa persona en modo vista del administrador (&adm=1): no cuenta como instalada, no se
 // queda guardada en este móvil y arriba sale «← Volver a mi app» (en el iPhone se abría dentro de la app, sin salida)
 function abrirAppDe(mid){ const url=enlaceAppDe(DATA.members.find(x=>x.id===mid)); if(url)window.open(url+"&adm=1","_blank"); }
+// v47.03: el estado de las dos cosas por separado: tus datos (la nube del administrador) y las fichas de los asociados
+function _fichasEstadoHTML(total){
+  const E=FICHAS_ESTADO, fila=(et,val,col)=>`<div style="display:flex;flex-wrap:wrap;gap:2px 10px;padding:6px 0;border-bottom:1px solid #EFEAE0"><span style="flex:1 1 9rem;min-width:0">${et}</span><span style="margin-left:auto;font-weight:700;color:${col}">${val}</span></div>`;
+  const datosOk=SYNC_STATUS==="ok"||SYNC_STATUS==="saving";
+  let h=`<div style="font-size:0.85rem;color:var(--dark);margin:0 0 10px">`;
+  h+=fila("Tus datos",datosOk?"🟢 Guardados en la nube":"🟠 Solo en este aparato","#1B4332");
+  h+=fila("Fichas de asociados",E.pendFichas?`🟢 ${Math.max(0,total-E.pendFichas)} al día`:`🟢 ${total} al día`,"#1B4332");
+  if(E.pendientes){
+    h+=fila("Pendientes",`🟠 ${E.pendFichas?E.pendFichas+" ficha"+(E.pendFichas>1?"s":""):""}${E.pendFichas&&E.pendRetiradas?" · ":""}${E.pendRetiradas?E.pendRetiradas+" enlace"+(E.pendRetiradas>1?"s":"")+" por retirar":""}`,"#B45309");
+    h+=fila("Próximo intento",E.error==="permisos"?"⛔ No se reintenta: faltan permisos":E.proximo?"Automático, a las "+new Date(E.proximo).toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"}):"Automático","#1B4332");
+  }
+  return h+`</div>`;
+}
 function appAsociadosGestionHTML(){
   const ab=!!DESP["mg-app"], con=DATA.members.filter(m=>tieneFichaApp(m)&&m.codigoApp), sin=DATA.members.filter(m=>tieneFichaApp(m)&&!m.codigoApp);
   const est=appAsociadosActiva()?(FICHAS_ESTADO.error==="permisos"?`<span style="color:#A93C25">⛔ faltan reglas</span>`:`<span style="color:#1B7A3D">en marcha</span>`):`<span style="color:var(--muted)">en pruebas</span>`;
@@ -181,7 +222,8 @@ function appAsociadosGestionHTML(){
     ${APP_INST?`<div style="font-size:13.5px;color:var(--dark);margin:-2px 0 10px">👀 <b>${con.filter(m=>{const u=_abrioDe(m);return u&&_abrioDias(u)<=30;}).length}</b> la abrieron en los últimos 30 días</div>`:""}
     ${sin.length?`<button class="backup-btn" style="background:#1B4332;color:#fff" onclick="crearCodigosApp()">🔑 Crear los códigos que faltan (${sin.length})</button>`:""}
     ${con.length?`<button class="backup-btn" style="background:#2D6A4F;color:#fff" onclick="subirFichasAhora()">☁️ Subir todas las fichas ahora</button>`:""}
-    <div style="font-size:12.5px;color:var(--muted);line-height:1.45;margin:2px 0 8px">${appAsociadosActiva()?"Se actualizan solas cada vez que guardas algo.":"Cuando las subas la primera vez, se actualizarán solas cada vez que guardes algo."}${ult?` Última subida: ${ult}${FICHAS_ESTADO.escritas?` (${FICHAS_ESTADO.escritas} fichas)`:" (sin cambios)"}.`:""}${FICHAS_ESTADO.error==="permisos"?` <b style="color:#A93C25">Firebase no deja guardarlas: faltan las reglas nuevas.</b>`:FICHAS_ESTADO.error?` <b style="color:#A93C25">La última subida falló (conexión).</b>`:""}</div>
+    <div style="font-size:12.5px;color:var(--muted);line-height:1.45;margin:2px 0 8px">${appAsociadosActiva()?"Se actualizan solas cada vez que guardas algo.":"Cuando las subas la primera vez, se actualizarán solas cada vez que guardes algo."}${ult?` Última subida: ${ult}${FICHAS_ESTADO.escritas?` (${FICHAS_ESTADO.escritas} fichas)`:" (sin cambios)"}.`:""}${FICHAS_ESTADO.error==="permisos"?` <b style="color:#A93C25">Firebase no deja guardarlas: faltan las reglas nuevas.</b>`:""}</div>
+    ${appAsociadosActiva()&&FICHAS_ESTADO.ultima?_fichasEstadoHTML(con.length):""}
     ${appAsociadosActiva()?`<button style="width:100%;padding:8px;border:none;background:transparent;color:var(--muted);font-size:13px;text-decoration:underline;cursor:pointer" onclick="pausarFichasApp()">Dejar de actualizarlas solas</button>`:""}
     ${con.length&&appAsociadosActiva()?`<div style="font-size:14px;font-weight:800;color:var(--dark);margin:12px 0 6px">Para que la tengan en su móvil</div>
     <button class="backup-btn" style="background:#15803D;color:#fff" onclick="abrirColaApp()">💬 Enviar la app por WhatsApp, uno a uno (${_appColaLista("sin").length} sin enviar)</button>
