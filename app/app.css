@@ -631,3 +631,9 @@ body.nh-app .toast{top:auto;bottom:calc(96px + env(safe-area-inset-bottom));whit
 .nha-mp-pill.pend{background:#FFF4E5;color:#8A4F12}.nha-mp-pill.ok{background:#E3F1E7;color:#1B7A3D}.nha-mp-pill.no{background:#FDECEA;color:#A63A20}
 .nha-btn.nha-mp-btn-disc{background:#fff;color:#6B4A2E;border:1.5px solid #CDBFAE}
 .nha-btn.nha-mp-btn-disc.arm{background:#A64B19;color:#fff;border-color:#A64B19}
+/* v47.04 · NH 48 bloque 1: «‹ Volver» con palabra y de 48 px (antes, solo «‹» de 40 px). En las pantallas que no son Inicio
+   no va el logo, para que quepa en móviles pequeños con letra grande. */
+.nha-atras{flex:0 0 auto;width:auto;height:auto;min-height:48px;margin-right:0;padding:8px 14px 8px 10px;gap:4px;border:2px solid #1B4332;background:#fff;font-size:17px;font-weight:800;line-height:1.1;white-space:nowrap}
+.nha-atras span{font-size:26px;line-height:.8;margin-top:-3px}
+.nha-top.sec .nha-logo{display:none}
+.nha-top.sec .nha-top-sub{display:none}

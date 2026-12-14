@@ -274,6 +274,10 @@ function nhLetraSistema(){
   _NH_LETRA_SIS=Math.round(Math.min(1.2,Math.max(1,e))*100)/100;
   return _NH_LETRA_SIS;
 }
+// v47.04 · NH 48 bloque 1: barra fija arriba con «← Volver» y el nombre de la pantalla (css .nh-barra-volver). titulo ya escapado.
+function barraVolverHTML(accion,txt,titulo){
+  return `<div class="nh-barra-volver"><button class="nh-bv-btn" onclick="${accion}">← ${txt}</button>${titulo?`<div class="nh-bv-tit">${titulo}</div>`:""}</div>`;
+}
 function nhEscalaLetra(){
   let e=nhLetraSistema();
   try{ if(!window.NH_ES_APP_ASOCIADOS&&document.body.classList.contains("nh-grande"))e=Math.max(e,1.12); }catch(err){}
@@ -614,7 +618,8 @@ function _renderPantalla(){
     // ── BLOQUE: CIERRE GRUPAL ── v45.42: aquí solo se ve el grupo abierto desde su tarjeta
     const grupos=gruposCierre();
     if(grAbierto){
-    h+=`<button class="btn-back" style="margin:6px 0 10px;width:auto" onclick="DESP['grupo-${_grDet.id}']=false;CG_FORM=null;render();window.scrollTo(0,_Y_GRUPOS||0)">← Todos los grupos</button>`;
+    { const _pp=DATA.members.find(x=>x.id===_grDet.principalId); // v47.04 · NH 48: barra fija con el grupo abierto
+      h+=barraVolverHTML(`DESP['grupo-${_grDet.id}']=false;CG_FORM=null;render();window.scrollTo(0,_Y_GRUPOS||0)`,"Todos los grupos",_pp?"Grupo de "+escH(nombreCorto(_pp)):""); }
     h+=`<div class="mes-card" style="padding-bottom:18px">`;
     {
       h+=`<div>`;
@@ -897,7 +902,7 @@ function _renderPantalla(){
       const ka=a.baja.year*12+MONTHS.indexOf(a.baja.month), kb=b.baja.year*12+MONTHS.indexOf(b.baja.month);
       return kb-ka || a.name.localeCompare(b.name);
     });
-    h+=`<button class="btn-back" style="margin:6px 0 10px" onclick="irGestion();window.scrollTo(0,_Y_MAS||0)">← Más</button>`; // v45.39: el Histórico está dentro de «Más»
+    h+=barraVolverHTML("irGestion();window.scrollTo(0,_Y_MAS||0)","Más",""); // v45.39: el Histórico está dentro de «Más» · v47.04: barra fija
     h+=`<div class="mes-card"><div class="mes-title" style="margin-bottom:10px">📜 Histórico — Bajas de asociados</div>`;
     if(bajas.length===0){
       h+=`<div style="text-align:center;padding:16px;color:var(--muted);font-size:13px">Aún no hay bajas registradas.</div>`;

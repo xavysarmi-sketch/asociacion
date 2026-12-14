@@ -205,7 +205,7 @@ function nhaPantalla(){
   const pants=[["inicio","home","Inicio"]].concat(esTerc?[]:[["aportes","wallet","Aportes"]],[["ayudas","hand","Ayudas"]],g?[["grupo","users","Mi grupo"]]:[],[["mas","","Más"]]);
   const validas=pants.map(p=>p[0]).concat(puedeSim||esTerc?["simular"]:[],puedeSim&&NHA_PRUEBA_INV?["invitar"]:[],nhaMpPuede(m)&&!salidaPend?["permanencia"]:[]); // v46.83: Mi permanencia // v46.56: el tercero también simula su ayuda
   if(!validas.includes(NHA.pant))NHA.pant="inicio";
-  let h=`<header class="nha-top">${NHA.pant!=="inicio"?`<button class="nha-atras" onclick="nhaAtras()" aria-label="Atrás">‹</button>`:""}<div class="nha-logo nha-luz"><span>NH</span></div><div class="nha-top-txt"><div class="nha-top-hola">Hola, ${nhaPrimerNombre(m)}</div><div class="nha-top-sub">Asociación Nuevos Horizontes</div></div></header><main class="nha-main">`;
+  let h=`<header class="nha-top${NHA.pant!=="inicio"?" sec":""}">${NHA.pant!=="inicio"?`<button class="nha-atras" onclick="nhaAtras()" aria-label="Volver a la pantalla anterior"><span aria-hidden="true">‹</span> Volver</button>`:""}<div class="nha-logo nha-luz"><span>NH</span></div><div class="nha-top-txt"><div class="nha-top-hola">Hola, ${nhaPrimerNombre(m)}</div><div class="nha-top-sub">Asociación Nuevos Horizontes</div></div></header><main class="nha-main">`;
   if(NHA.pant==="inicio")h+=nhaInicioHTML(m,salidaPend,g);
   else if(NHA.pant==="aportes")h+=nhaAportesHTML(m);
   else if(NHA.pant==="ayudas")h+=nhaAyudasHTML(m);

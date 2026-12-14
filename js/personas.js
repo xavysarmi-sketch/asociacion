@@ -1087,7 +1087,8 @@ function _fichaHTMLbase(m,readonly=false){
   const isOpen=(k)=>!!(DESP[mid+"-"+k]);
   const tog=(k)=>`DESP['${mid}-${k}']=!DESP['${mid}-${k}'];render()`;
 
-  let h=readonly?"":`<div style="display:flex;flex-wrap:wrap;gap:0 8px;align-items:center"><button class="btn-back" style="flex:1 1 8rem;min-width:0" onclick="closeFicha()">← ${({inicio:"Inicio",mes:"Cobros",ayudas:"Ayudas",manage:"Más",historico:"Histórico"})[_TAB_LISTA]||"Personas"}</button><button class="btn-back" style="flex:0 1 auto;width:auto;min-width:0;margin-left:auto;color:#3D4080" onclick="verAppDe('${esc(m.id)}')">👁️ Ver como lo ve</button></div>`;
+  // v47.04 · NH 48 bloque 1: «← Personas · nombre» en una barra fija arriba (se ve aunque bajes); «Ver como lo ve», debajo
+  let h=readonly?"":barraVolverHTML("closeFicha()",({inicio:"Inicio",mes:"Cobros",ayudas:"Ayudas",manage:"Más",historico:"Histórico"})[_TAB_LISTA]||"Personas",escH(nombreCorto(m)))+`<div class="nh-bv-extra"><button class="btn-back" style="width:auto;min-width:0;min-height:44px;color:#3D4080" onclick="verAppDe('${esc(m.id)}')">👁️ Ver como lo ve</button></div>`;
 
   /* ────────────────────────────────────────────────
      1. TARJETA DE IDENTIDAD

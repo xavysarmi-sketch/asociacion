@@ -1829,3 +1829,11 @@ button.cgc2-tit{width:100%;display:flex;align-items:flex-start;gap:8px;padding:0
 .lib-nueva{width:100%;min-height:46px;margin-top:12px;border-radius:12px;border:1.5px dashed #8C7BAF;background:#FBF9FD;color:#1A1A1A;font-size:.98rem;font-weight:800;text-align:left;padding:8px 14px}
 .lib-nueva small{font-weight:600;color:#4A3D66}
 .lib-per{margin:6px 0 2px 10px}
+/* v47.04 · NH 48 bloque 1: barra fija arriba con «← Volver» y el nombre de la pantalla. Se queda a la vista al bajar
+   (ficha de una persona, detalle de un grupo, Histórico y Torre). Debajo de la hora del iPhone (safe-area). */
+.nh-barra-volver{position:sticky;top:env(safe-area-inset-top,0px);z-index:45;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0 -16px 10px;padding:8px 16px;background:rgba(245,240,235,.97);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border-bottom:1px solid var(--border)}
+.nh-bv-btn{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;min-height:48px;padding:8px 16px;border-radius:12px;border:2px solid #1B4332;background:#fff;color:#1B4332;font-size:1rem;font-weight:800;line-height:1.2;cursor:pointer;font-family:inherit;text-align:left}
+.nh-bv-btn:active{opacity:.75}
+.nh-bv-tit{flex:1 1 7rem;min-width:0;font-size:1.0625rem;font-weight:800;color:#1B4332;line-height:1.25;overflow-wrap:anywhere}
+.nh-bv-extra{display:flex;justify-content:flex-end;margin:-2px 0 6px}
+@media (min-width:1000px){ .dk-der .nh-barra-volver{top:0;margin:0 -16px 10px} }
