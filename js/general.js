@@ -297,6 +297,25 @@ function _nhApuntarVista(){ const v=_nhVista(); if(v!==_VISTA_ANT){
       if(top&&top.v===v)_PILA_NAV.pop(); else if(_EST_ANT){ _PILA_NAV.push(Object.assign({},_EST_ANT,{y:window.scrollY||0})); if(_PILA_NAV.length>30)_PILA_NAV.shift(); } }
     _VISTA_ANT=v; }
   _EST_ANT=_nhEstadoVista(); }
+// v47.08 · NH 48 bloque 5: los desplegables de Más. Solo uno abierto a la vez (al abrir uno se cierran los demás de Más); al abrirlo,
+// su título sube arriba y se queda fijo mientras lo recorres, con «Cerrar»; y al final del apartado, «▲ Cerrar este apartado».
+// Los de dentro (p. ej. «Enlaces por persona» en App de asociados) no cambian. Solo memoria y lo que se ve; no toca DATA.
+const _MG_SOLO_UNO=["mg-app","mg-copia","mg-cfg","mg-chq","mg-gas","mg-perm","mg-aut","mg-tel"];
+function _nhMasCabeza(k){ return [...document.querySelectorAll(".mg-acc-head")].find(e=>(e.getAttribute("onclick")||"").indexOf("nhMasDesp('"+k+"')")>=0)||null; }
+function nhMasDesp(k){
+  const abrir=!DESP[k]; if(abrir)_MG_SOLO_UNO.forEach(x=>{ if(x!==k&&DESP[x])DESP[x]=false; });
+  DESP[k]=abrir; render();
+  const h=_nhMasCabeza(k); if(!h)return;
+  const r=h.getBoundingClientRect(), arriba=parseFloat(getComputedStyle(h).top)||0;
+  if(abrir||r.top<0)window.scrollBy(0,r.top-arriba-(abrir?0:8));
+}
+function _nhMasFijas(){ try{
+  _MG_SOLO_UNO.forEach(k=>{ if(!DESP[k])return; const h=_nhMasCabeza(k); if(!h||h.parentElement.classList.contains("mg-sec-ab"))return;
+    const c=h.nextElementSibling, w=document.createElement("div"); w.className="mg-sec-ab"; h.before(w); w.appendChild(h);
+    if(c&&!c.matches(".mg-acc-head,.mas-sec,.mg-audit"))w.appendChild(c);
+    h.classList.add("mg-fija");
+    const b=document.createElement("button"); b.type="button"; b.className="mg-cerrar-fin"; b.textContent="▲ Cerrar este apartado"; b.onclick=()=>nhMasDesp(k); w.appendChild(b); });
+}catch(e){} }
 // v47.07 · NH 48 bloque 4: el Atrás del navegador (gesto o botón del móvil) hace lo mismo que «← Volver», en este orden: cierra la
 // ventana abierta (si tiene datos escritos, pide pulsar otra vez), sale de «Ver como lo ve» o del documento, retrocede un paso del
 // recorrido, va a Inicio y, en Inicio, avisa: «Pulsa Atrás otra vez para salir». Hay UNA sola entrada propia en el historial
@@ -454,7 +473,7 @@ function _nhAccesible(){ try{ const a=document.getElementById("app")||document.b
 function _nhSinPartir(){ try{ const app=document.getElementById("app"); if(!app)return; const w=document.createTreeWalker(app,NodeFilter.SHOW_TEXT); let n;
   while((n=w.nextNode())){ const v=n.nodeValue; if(v.indexOf(" €")<0&&v.indexOf(" %")<0)continue; const p=n.parentNode; if(p&&/^(TEXTAREA|SCRIPT|STYLE|OPTION)$/.test(p.nodeName))continue;
     const nv=v.replace(/(\d) (€|%)/g,"$1\u00A0$2"); if(nv!==v)n.nodeValue=nv; } }catch(e){} }
-function render(){ if(window.NH_ENLACE_RETIRADO)return; /* v46.4 */ if(typeof _usoTick==="function")_usoTick(); /* v46.50 · v46.51: protegido */ _MEMO_RENDER={}; const _vPrev=document.querySelector(".modal-bg:not(.nh-sale)"); try{ _renderPantalla(); } finally { _MEMO_RENDER=null; _nhBuscarOtraVez(); _nhAplicarLetra(); _nhAccesible(); _nhSinPartir(); try{ _nhVentanaSale(_vPrev&&!_vPrev.isConnected?_vPrev:null); }catch(e){} } }
+function render(){ if(window.NH_ENLACE_RETIRADO)return; /* v46.4 */ if(typeof _usoTick==="function")_usoTick(); /* v46.50 · v46.51: protegido */ _MEMO_RENDER={}; const _vPrev=document.querySelector(".modal-bg:not(.nh-sale)"); try{ _renderPantalla(); } finally { _MEMO_RENDER=null; _nhBuscarOtraVez(); _nhAplicarLetra(); _nhAccesible(); _nhMasFijas(); _nhSinPartir(); try{ _nhVentanaSale(_vPrev&&!_vPrev.isConnected?_vPrev:null); }catch(e){} } }
 function _renderPantalla(){
   // v45.39: el nuevo orden y la letra más grande son solo para la app del administrador
   // (los enlaces de los asociados, «Así lo ve» y los papeles del mes se ven como siempre)
@@ -1040,7 +1059,7 @@ function _renderPantalla(){
     h+=`<div class="mas-sec">⚙️ Datos y ajustes</div>`;
     h+=appAsociadosGestionHTML(); // v45.52: app de asociados (códigos y fichas privadas)
     { const ab=!!DESP["mg-copia"], upd=DATA.updatedAt?new Date(DATA.updatedAt).toLocaleString("es-ES",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):"—";
-      h+=`<div class="mg-acc-head" onclick="DESP['mg-copia']=!DESP['mg-copia'];render()"><span>💾 Copia de seguridad <span style="font-weight:600;color:var(--muted)">· subida ${escH(upd)}</span></span><span class="mg-acc-fl${ab?" ab":""}" aria-hidden="true"></span></div>`;
+      h+=`<div class="mg-acc-head" onclick="nhMasDesp('mg-copia')"><span>💾 Copia de seguridad <span style="font-weight:600;color:var(--muted)">· subida ${escH(upd)}</span></span><span class="mg-acc-fl${ab?" ab":""}" aria-hidden="true"></span></div>`;
       if(ab)h+=`<div style="background:#fff;border-radius:16px;padding:16px;margin:-4px 0 12px;border:1px solid var(--border)">
       <div style="font-size:13px;color:var(--muted);margin-bottom:12px">Cada noche se guarda una copia en tu ordenador (si está encendido). Aquí puedes guardar o recuperar los datos a mano.</div>
       <button class="backup-btn" style="background:#2D6A4F;color:#fff" onclick="subirAhoraNube()">☁️ Subir ahora a la nube</button>
@@ -1049,7 +1068,7 @@ function _renderPantalla(){
       <button style="width:100%;padding:8px;border:none;background:transparent;color:var(--muted);font-size:13px;text-decoration:underline;cursor:pointer" onclick="openModal('restaurar_backups',{})">Restaurar copia de seguridad local</button>
     </div>`; }
     { const ab=!!DESP["mg-cfg"];
-      h+=`<div class="mg-acc-head" onclick="DESP['mg-cfg']=!DESP['mg-cfg'];render()"><span>⚙️ Configuración <span style="font-weight:600;color:var(--muted)">· retorno ${DATA.rate}&nbsp;% · mes nuevo el día ${DATA.diaAvisoProximo!=null?DATA.diaAvisoProximo:25}</span></span><span class="mg-acc-fl${ab?" ab":""}" aria-hidden="true"></span></div>`;
+      h+=`<div class="mg-acc-head" onclick="nhMasDesp('mg-cfg')"><span>⚙️ Configuración <span style="font-weight:600;color:var(--muted)">· retorno ${DATA.rate}&nbsp;% · mes nuevo el día ${DATA.diaAvisoProximo!=null?DATA.diaAvisoProximo:25}</span></span><span class="mg-acc-fl${ab?" ab":""}" aria-hidden="true"></span></div>`;
       if(ab)h+=configHTML(); }
     h+=pantallaAjustesHTML(); // v45.39: Texto grande
     h+=sesionHTML(); // v45.27
@@ -1368,7 +1387,7 @@ function chequeoPlegableHTML(){ // v45.43
   const html=chequeoHTML(), nMal=(html.match(/⚠️/g)||[]).length, nEsp=(html.match(/⏳/g)||[]).length;
   const ab=DESP["mg-chq"]!=null?!!DESP["mg-chq"]:nMal>0; // con un aviso se abre solo
   const est=nMal?`<span style="color:#A93C25">⚠️ ${nMal} ${nMal===1?"aviso":"avisos"}</span>`:nEsp?`<span style="color:var(--muted)">⏳ sin terminar de comprobar</span>`:`<span style="color:#1B7A3D">✅ todo en verde</span>`;
-  return `<div class="mg-acc-head" onclick="DESP['mg-chq']=!${ab};render()"><span>🛡️ Auto-chequeo · ${est}</span><span class="mg-acc-fl${ab?" ab":""}" aria-hidden="true"></span></div>`+(ab?html:"");
+  return `<div class="mg-acc-head" onclick="nhMasDesp('mg-chq')"><span>🛡️ Auto-chequeo · ${est}</span><span class="mg-acc-fl${ab?" ab":""}" aria-hidden="true"></span></div>`+(ab?html:"");
 }
 function configHTML(){
   return `<div style="background:#fff;border-radius:16px;padding:16px;margin:-4px 0 12px;border:1px solid var(--border)">

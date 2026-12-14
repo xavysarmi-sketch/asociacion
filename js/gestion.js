@@ -9,7 +9,7 @@ function gastosGestionHTML(){
   const L=(DATA.gastos||[]).slice().sort((a,b)=>b.mes.localeCompare(a.mes)||String(b.id).localeCompare(String(a.id)));
   const key=getMesKey(DATA.reportMonth,DATA.reportYear), delMes=_r2(L.filter(g=>g.mes===key).reduce((s,g)=>s+(+g.importe||0),0));
   const ab=!!DESP["mg-gas"];
-  let h=`<div class="mg-acc-head" onclick="DESP['mg-gas']=!DESP['mg-gas'];render()">
+  let h=`<div class="mg-acc-head" onclick="nhMasDesp('mg-gas')">
       <span>🧾 Gastos administrativos <span class="mg-acc-num">${fmtEur(delMes)} € en ${MONTHS_FULL[MONTHS.indexOf(DATA.reportMonth)].toLowerCase()}</span></span>
       <span class="mg-acc-fl${ab?" ab":""}" aria-hidden="true"></span></div>`;
   if(!ab)return h;
@@ -46,7 +46,7 @@ function gastoBorrar(id){
 function permanenciasGestionHTML(){
   const L=permanenciasLista(), idx=_idxMes(DATA.reportMonth,DATA.reportYear);
   const nProx=L.filter(x=>x.prox).length, nIndef=L.filter(x=>x.tipo==="indef").length, ab=!!DESP["mg-perm"];
-  let h=`<div class="mg-acc-head" id="mg-perm-head" onclick="DESP['mg-perm']=!DESP['mg-perm'];render()">
+  let h=`<div class="mg-acc-head" id="mg-perm-head" onclick="nhMasDesp('mg-perm')">
       <span>⏳ Permanencias${nProx?` <span class="mg-acc-num aviso">${nProx} en los próximos 3 meses</span>`:""}</span>
       <span class="mg-acc-fl${ab?" ab":""}" aria-hidden="true"></span></div>`;
   if(!ab)return h;
@@ -93,7 +93,7 @@ function permanenciasGestionHTML(){
 function autorizadosGestionHTML(asoc){
   const L=(asoc||[]).slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),"es"));
   const con=L.filter(m=>m.autorizado).length, pend=autorizadoPeticiones().length, ab=!!DESP["mg-aut"];
-  let h=`<div class="mg-acc-head" onclick="DESP['mg-aut']=!DESP['mg-aut'];render()">
+  let h=`<div class="mg-acc-head" onclick="nhMasDesp('mg-aut')">
       <span>🤝 Personas autorizadas <span class="mg-acc-num${pend?" aviso":""}">${pend?pend+" por aprobar · ":""}${con} de ${L.length}</span></span>
       <span class="mg-acc-fl${ab?" ab":""}" aria-hidden="true"></span></div>`;
   if(!ab)return h;

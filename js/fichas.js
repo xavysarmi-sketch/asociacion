@@ -212,7 +212,7 @@ function _fichasEstadoHTML(total){
 function appAsociadosGestionHTML(){
   const ab=!!DESP["mg-app"], con=DATA.members.filter(m=>tieneFichaApp(m)&&m.codigoApp), sin=DATA.members.filter(m=>tieneFichaApp(m)&&!m.codigoApp);
   const est=appAsociadosActiva()?(FICHAS_ESTADO.error==="permisos"?`<span style="color:#A93C25">⛔ faltan reglas</span>`:`<span style="color:#1B7A3D">en marcha</span>`):`<span style="color:var(--muted)">en pruebas</span>`;
-  let h=`<div class="mg-acc-head" onclick="DESP['mg-app']=!DESP['mg-app'];render()"><span>📱 App de asociados <span style="font-weight:600">· ${est}</span></span><span class="mg-acc-fl${ab?" ab":""}" aria-hidden="true"></span></div>`;
+  let h=`<div class="mg-acc-head" onclick="nhMasDesp('mg-app')"><span>📱 App de asociados <span style="font-weight:600">· ${est}</span></span><span class="mg-acc-fl${ab?" ab":""}" aria-hidden="true"></span></div>`;
   if(!ab)return h;
   cargarInstalaciones();
   const ult=FICHAS_ESTADO.ultima?new Date(FICHAS_ESTADO.ultima).toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"}):null;

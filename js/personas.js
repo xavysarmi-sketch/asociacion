@@ -615,7 +615,7 @@ function salidaDesdePausa(mid){
 function telefonosGestionHTML(asoc,terc){
   asoc=asoc.filter(tieneFichaApp); terc=terc.filter(tieneFichaApp); // v46.6: las mismas personas que la App de asociados
   const todos=[...asoc,...terc], con=todos.filter(m=>m.phone).length, ab=!!DESP["mg-tel"];
-  let h=`<div class="mg-acc-head" onclick="DESP['mg-tel']=!DESP['mg-tel'];render()">
+  let h=`<div class="mg-acc-head" onclick="nhMasDesp('mg-tel')">
       <span>📞 Teléfonos <span class="mg-acc-num">${con}/${todos.length}</span></span>
       <span class="mg-acc-fl${ab?" ab":""}" aria-hidden="true"></span></div>`;
   if(!ab)return h;

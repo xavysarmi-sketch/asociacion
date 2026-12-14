@@ -1837,3 +1837,10 @@ button.cgc2-tit{width:100%;display:flex;align-items:flex-start;gap:8px;padding:0
 .nh-bv-tit{flex:1 1 7rem;min-width:0;font-size:1.0625rem;font-weight:800;color:#1B4332;line-height:1.25;overflow-wrap:anywhere}
 .nh-bv-extra{display:flex;justify-content:flex-end;margin:-2px 0 6px}
 @media (min-width:1000px){ .dk-der .nh-barra-volver{top:0;margin:0 -16px 10px} }
+/* v47.08 · NH 48 bloque 5: el desplegable abierto de Más. Su título se queda fijo arriba mientras lo recorres (dentro de su apartado,
+   .mg-sec-ab), con «Cerrar» a la derecha; al final, «▲ Cerrar este apartado». */
+.mg-sec-ab{position:relative;margin:0 0 12px}
+.mg-acc-head.mg-fija{position:sticky;top:env(safe-area-inset-top,0px);z-index:30;box-shadow:0 4px 12px rgba(0,0,0,.08)}
+.mg-acc-head.mg-fija::after{content:"Cerrar";flex:0 0 auto;order:2;margin-left:2px;padding:6px 10px;border-radius:10px;background:#E8F2EC;color:#1B4332;font-size:.875rem;font-weight:800;line-height:1.1}
+.mg-cerrar-fin{display:block;width:100%;min-height:48px;margin:8px 0 0;padding:10px 14px;border:2px solid #1B4332;border-radius:12px;background:#fff;color:#1B4332;font-size:1rem;font-weight:800;cursor:pointer;font-family:inherit}
+.mg-cerrar-fin:active{opacity:.75}
