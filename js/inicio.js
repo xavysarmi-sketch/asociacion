@@ -57,7 +57,7 @@ function _inicioDashboardHTML({rm,ry,d,nSol,asocMes,aud,faltan}){
       </div><div class="nhd-explicacion"><b>${fmtEur(d.disponible)} € disponibles ahora</b><span>después de restar lo ya comprometido.</span><i></i><b>${faltan} cobros pendientes</b><span>equivalen a ${fmtEur(d.porCobrar)} € que todavía no han entrado.</span></div></section>
       <aside class="nhd-mini"><article class="nhd-chart"><header><b>Evolución de cobros</b><span>5 meses</span></header><div class="nhd-bars">${barras}</div></article><article class="nhd-distrib"><h2>Lo cobrado</h2><div class="nhd-donut" style="--nhd-pa:${pA}%;--nhd-pc:${pA+pC}%"><b>${fmtEur(d.cobrado)} €</b></div><div class="nhd-leyenda"><p><i></i>Aportes <b>${pA}%</b></p><p><i></i>Cuotas <b>${pC}%</b></p><p><i></i>Otros <b>${pO}%</b></p></div></article></aside>
     </div>
-    <div class="nhd-abajo"><section><header><h2>Avisos y trabajo pendiente</h2><button onclick="TAB='mes';render()">Ver cobros →</button></header><div class="nhd-aviso-grid"><button onclick="TAB='mes';render()"><i>${faltan}</i><span><b>Cobros pendientes</b><small>${fmtEur(d.porCobrar)} € por registrar</small></span></button><button onclick="TAB='ayudas';render()"><i>${nSol}</i><span><b>Solicitudes de ayuda</b><small>${nSol?'Necesitan revisión':'Ninguna pendiente'}</small></span></button><button onclick="TAB='manage';render()"><i>${cerrado?'✓':'!'}</i><span><b>Cierre y revisión</b><small>${cerrado?'Mes cerrado':estado}</small></span></button></div></section><section class="nhd-acciones"><h2>Acciones rápidas</h2><div><button onclick="TAB='mes';render()">${_icSVG('cash')}<span>Registrar cobro</span></button><button onclick="TAB='ayudas';SOL_FORM=true;render()">${_icSVG('hand')}<span>Nueva ayuda</span></button><button onclick="openModal('member',{preset:'asociado'})">${_icSVG('users')}<span>Nueva persona</span></button></div></section></div>
+    <div class="nhd-abajo"><section><header><h2>Avisos y trabajo pendiente</h2><button onclick="TAB='mes';render()">Ver cobros →</button></header><div class="nhd-aviso-grid"><button onclick="TAB='mes';render()"><i>${faltan}</i><span><b>Cobros pendientes</b><small>${fmtEur(d.porCobrar)} € por registrar</small></span></button><button onclick="TAB='ayudas';render()"><i>${nSol}</i><span><b>Solicitudes de ayuda</b><small>${nSol?'Necesitan revisión':'Ninguna pendiente'}</small></span></button><button onclick="TAB='manage';render()"><i>${cerrado?'✓':'!'}</i><span><b>Cierre y revisión</b><small>${cerrado?'Mes cerrado':estado}</small></span></button></div></section><section class="nhd-acciones"><h2>Acciones rápidas</h2><div><button onclick="TAB='mes';render()">${_icSVG('cash')}<span>Registrar cobro</span></button><button onclick="TAB='ayudas';SOL_FORM=true;render()">${_icSVG('hand')}<span>Nueva ayuda</span></button><button onclick="openModal('member',{preset:'asociado'})">${_icSVG('users')}<span>Nueva persona</span></button></div>${recientesHTML("nhd")}</section></div>
     <section class="nhd-peticiones" aria-label="Peticiones y avisos"><h2>Peticiones y avisos</h2>${iniEstadoTorreHTML()}<div class="nhd-pet-grid">${_iniAvisosHTML(rm,ry,"nhd",nSol)}</div></section>
   </section>`;
 }
@@ -130,8 +130,9 @@ function inicioHTML(){
     ${q("💶","Cobrar","TAB='mes';render();window.scrollTo(0,0)")}
     ${q("🤝","Nueva ayuda","TAB='ayudas';SOL_FORM=true;render();window.scrollTo(0,0)")}
     ${q("👤","Dar de alta","openModal('member',{preset:'asociado'})")}
-    ${q("🔍","Buscar","TAB='asociados';FICHA_ID=null;render();setTimeout(()=>{const s=document.getElementById('asoc-search');if(s)s.focus();},60)")}
+    ${q("🔍","Buscar","nhBuscarAbrir()")}
   </div>`;
+  h+=recientesHTML("ini"); // v47.15
   return _inicioDashboardHTML({rm,ry,d,nSol,asocMes,aud,faltan})+`<div class="nh-inicio-legacy">${h}</div>`;
 }
 

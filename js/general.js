@@ -384,6 +384,17 @@ function _nhBuscaG(t){
   let n=0; cont.querySelectorAll(".bg-fila").forEach(f=>{ const v=!!q&&f.getAttribute("data-n").includes(q); f.style.display=v?"":"none"; if(v)n++; });
   const ay=document.getElementById("busca-g-vacio"); if(ay)ay.textContent=!q?"Escribe parte del nombre.":n?"":"No hay nadie con ese nombre.";
   if(ay)ay.style.display=!q||!n?"":"none";
+  const rec=document.getElementById("busca-g-rec"); if(rec)rec.style.display=q?"none":""; // v47.15
+}
+// v47.15 · NH 48c bloque 2: las últimas 5 personas abiertas (su ficha). Solo el código interno de cada una, en este
+// teléfono (localStorage «nh-recientes»), nunca en la nube. Salen en Inicio y arriba del buscador; un toque abre su ficha.
+const _NH_REC_CLAVE="nh-recientes";
+function _nhApuntarReciente(mid){ try{ if(READONLY_ID||VISTA_ASOC||!mid)return; let l=JSON.parse(localStorage.getItem(_NH_REC_CLAVE)||"[]"); if(!Array.isArray(l))l=[]; l=[mid].concat(l.filter(x=>x!==mid)).slice(0,5); localStorage.setItem(_NH_REC_CLAVE,JSON.stringify(l)); }catch(e){} }
+function nhRecientes(){ let l=[]; try{ l=JSON.parse(localStorage.getItem(_NH_REC_CLAVE)||"[]"); }catch(e){} if(!Array.isArray(l))return []; return l.map(id=>DATA.members.find(m=>m.id===id)).filter(Boolean).slice(0,5); }
+function recientesHTML(pre){
+  const L=nhRecientes(); if(!L.length)return "";
+  const nc=L.map(nombreCorto), nom=(m,i)=>nc.filter(x=>x===nc[i]).length>1?m.name:nc[i]; // si dos se llaman igual en corto, el nombre entero
+  return `<div class="nh-recientes${pre?" "+pre+"-recientes":""}"><div class="nh-rec-tit">🕒 Últimas personas</div><div class="nh-rec-lista">${L.map((m,i)=>`<button type="button" class="nh-rec-b" onclick="MODAL=null;openFicha('${esc(m.id)}')">${escH(nom(m,i))}</button>`).join("")}</div></div>`;
 }
 function _nhBuscaIr(mid,tab){ MODAL=null; openFicha(mid); if(tab&&tab!=="resumen"){ FICHA_TAB=tab; render(); window.scrollTo(0,0); } }
 function buscarModalHTML(){
@@ -396,6 +407,7 @@ function buscarModalHTML(){
       <div class="bg-bs">${b(`_nhBuscaIr('${esc(m.id)}','resumen')`,"👤","Ficha")}${terc?"":b(`_nhBuscaIr('${esc(m.id)}','aportes')`,"💰","Aportes")}${b(`_nhBuscaIr('${esc(m.id)}','ayudas')`,"🤝","Ayudas")}${enl?b(`copiarEnlaceApp('${esc(m.id)}')`,"🔗","Copiar enlace"):""}</div></div>`; };
   return `<div class="modal-title">🔍 Buscar persona</div>
     <input id="busca-g" class="bg-input" type="search" inputmode="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Nombre o parte del nombre" value="${escH(_BUSCA.g||"")}" oninput="_BUSCA.g=this.value;_nhBuscaG(this.value)">
+    <div id="busca-g-rec"${_BUSCA.g?' style="display:none"':""}>${recientesHTML("bg")}</div>
     <div id="busca-g-vacio" class="bg-vacio">Escribe parte del nombre.</div>
     <div id="busca-g-res">${L.map(fila).join("")}</div>`;
 }

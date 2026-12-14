@@ -839,7 +839,7 @@ function historialTercerosHTML(hist){
 // ── FICHA COMPLETA ASOCIADO ─────────────────────────────────────────────────
 let _Y_LISTA=0; // v46.5: dónde estaba la lista al abrir una ficha
 let _TAB_LISTA=null; // v46.13: pestaña desde la que se abrió la ficha (Inicio, Cobros, Más…) para volver a ella
-function openFicha(mid){ if(!FICHA_ID){_Y_LISTA=window.scrollY||0;_TAB_LISTA=TAB;} FICHA_ID=mid;FICHA_TAB="resumen";TAB="asociados";render(); window.scrollTo(0,0); } // v45.23: se abre en «Resumen» · v46.5: arriba
+function openFicha(mid){ _nhApuntarReciente(mid); if(!FICHA_ID){_Y_LISTA=window.scrollY||0;_TAB_LISTA=TAB;} FICHA_ID=mid;FICHA_TAB="resumen";TAB="asociados";render(); window.scrollTo(0,0); } // v45.23: se abre en «Resumen» · v46.5: arriba
 function closeFicha(){FICHA_ID=null; if(_TAB_LISTA)TAB=_TAB_LISTA; _TAB_LISTA=null; render(); window.scrollTo(0,_Y_LISTA||0);}
 function _fichaResumenHTMLbase(m){
   const rm=DATA.reportMonth,ry=DATA.reportYear;
