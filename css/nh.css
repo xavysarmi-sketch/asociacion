@@ -1857,3 +1857,6 @@ body.nh-admin #app .cg-det-btn{display:flex;align-items:center;justify-content:s
 .nh-letra-nota{margin-top:8px;font-size:14px;color:#6B5D4A}
 /* v47.12 · NH 48b bloque 4: menú de abajo a 14 px (el resto de la letra mínima la pone _nhLetraMinima, js/general.js) */
 .nav-btn{font-size:14px}
+/* v47.13 · NH 48b bloque 5: App de asociados, Teléfonos y Permanencias en pantalla propia (desde Más) */
+.mas-sub-tit{margin:16px 0 8px;font-size:16px;font-weight:800;color:var(--dark)}
+.mas-sub-busca{width:100%;padding:12px 14px;border:1.5px solid var(--border);border-radius:12px;font-size:16px;box-sizing:border-box;margin:0 0 10px;background:#fff}

@@ -157,7 +157,7 @@ async function publicarFichas(todas){
     FICHAS_ESTADO.proximo=Date.now()+ms; _reintTimer=setTimeout(()=>publicarFichas(false),ms); }
   else { FICHAS_ESTADO.intento=0; FICHAS_ESTADO.proximo=null; }
   _fichasPintarIndicador();
-  if(TAB==="manage"&&DESP["mg-app"]&&!MODAL)render();
+  if(TAB==="manage"&&MAS_SUB==="app"&&!MODAL)render(); // v47.13
   if(FICHAS_ESTADO.otraVez)publicarFichasLuego(500);
   return {n,error:FICHAS_ESTADO.error,pendientes:pend.length};
 }
@@ -210,9 +210,9 @@ function _fichasEstadoHTML(total){
   return h+`</div>`;
 }
 function appAsociadosGestionHTML(){
-  const ab=!!DESP["mg-app"], con=DATA.members.filter(m=>tieneFichaApp(m)&&m.codigoApp), sin=DATA.members.filter(m=>tieneFichaApp(m)&&!m.codigoApp);
+  const ab=MAS_SUB==="app", con=DATA.members.filter(m=>tieneFichaApp(m)&&m.codigoApp), sin=DATA.members.filter(m=>tieneFichaApp(m)&&!m.codigoApp);
   const est=appAsociadosActiva()?(FICHAS_ESTADO.error==="permisos"?`<span style="color:#A93C25">⛔ faltan reglas</span>`:`<span style="color:#1B7A3D">en marcha</span>`):`<span style="color:var(--muted)">en pruebas</span>`;
-  let h=`<div class="mg-acc-head" onclick="nhMasDesp('mg-app')"><span>📱 App de asociados <span style="font-weight:600">· ${est}</span></span><span class="mg-acc-fl${ab?" ab":""}" aria-hidden="true"></span></div>`;
+  let h=`<div class="mg-acc-head" onclick="nhMasIr('app')"><span>📱 App de asociados <span style="font-weight:600">· ${est}</span></span><span class="mg-acc-fl ir" aria-hidden="true"></span></div>`; // v47.13: pantalla propia
   if(!ab)return h;
   cargarInstalaciones();
   const ult=FICHAS_ESTADO.ultima?new Date(FICHAS_ESTADO.ultima).toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"}):null;
@@ -232,15 +232,16 @@ function appAsociadosGestionHTML(){
     <input id="tel-vcf" type="file" accept=".vcf,text/vcard,text/x-vcard" style="display:none" onchange="telCargarVcf(this)">
     <button class="backup-btn" style="background:#fff;color:#1B4332;border:1.5px solid #1B4332" onclick="imprimirTarjetasApp()">🖨️ Imprimir las tarjetas con QR (${con.length})</button>`:""}`;
   if(con.length){
-    const abL=!!DESP["mg-app-l"];
-    h+=`<div class="mg-acc-head" style="margin:8px 0 0" onclick="DESP['mg-app-l']=!DESP['mg-app-l'];render()"><span>👥 Enlaces por persona</span><span class="mg-acc-fl${abL?" ab":""}" aria-hidden="true"></span></div>`;
-    if(abL){ const env=_appEnviados(); con.slice().sort((a,b)=>a.name.localeCompare(b.name,"es")).forEach(m=>{
+    // v47.13: en su pantalla, «Enlaces por persona» va abierto y con buscador
+    h+=`<div class="mas-sub-tit">👥 Enlaces por persona</div>
+      <input id="app-search" type="search" placeholder="Buscar por nombre…" value="${escH(_BUSCA.app||"")}" oninput="_BUSCA.app=this.value;filtrarEnVivo(this.value,'#mg-app-lista')" class="mas-sub-busca"><div id="mg-app-lista">`;
+    { const env=_appEnviados(); con.slice().sort((a,b)=>a.name.localeCompare(b.name,"es")).forEach(m=>{
       const bt=(fn,txt,st)=>`<button onclick="${fn}" style="flex:1;padding:8px 4px;border-radius:9px;font-size:13px;font-weight:700;cursor:pointer;${st}">${txt}</button>`;
-      h+=`<div style="padding:10px 0;border-bottom:1px solid #EFEAE0"><div style="display:flex;align-items:baseline;gap:8px;margin-bottom:6px"><span style="flex:1;min-width:0;font-size:15px;font-weight:700">${escH(m.name)}${_abrioDe(m)?`<span style="display:block;font-size:12px;font-weight:600;color:var(--muted)">abrió el ${_abrioTxt(_abrioDe(m))}</span>`:""}</span>${_instDe(m)?`<span style="font-size:12px;font-weight:800;color:#1B4332;background:#D8F3DC;border-radius:8px;padding:1px 7px;white-space:nowrap">📲 instalada ${escH(new Date(_instDe(m).t).toLocaleDateString("es-ES",{day:"2-digit",month:"2-digit"}))}${_instDe(m).so==="ios"?" · iPhone":_instDe(m).so==="android"?" · Android":""}</span>`:env[m.id]?`<span style="font-size:12px;font-weight:800;color:#1B7A3D;white-space:nowrap">✓ enviada ${escH(env[m.id].slice(0,5))}</span>`:""}</div>
+      h+=`<div data-nombre="${escH((m.name||"").toLowerCase())}" style="padding:10px 0;border-bottom:1px solid #EFEAE0"><div style="display:flex;align-items:baseline;gap:8px;margin-bottom:6px"><span style="flex:1;min-width:0;font-size:15px;font-weight:700">${escH(m.name)}${_abrioDe(m)?`<span style="display:block;font-size:12px;font-weight:600;color:var(--muted)">abrió el ${_abrioTxt(_abrioDe(m))}</span>`:""}</span>${_instDe(m)?`<span style="font-size:12px;font-weight:800;color:#1B4332;background:#D8F3DC;border-radius:8px;padding:1px 7px;white-space:nowrap">📲 instalada ${escH(new Date(_instDe(m).t).toLocaleDateString("es-ES",{day:"2-digit",month:"2-digit"}))}${_instDe(m).so==="ios"?" · iPhone":_instDe(m).so==="android"?" · Android":""}</span>`:env[m.id]?`<span style="font-size:12px;font-weight:800;color:#1B7A3D;white-space:nowrap">✓ enviada ${escH(env[m.id].slice(0,5))}</span>`:""}</div>
         <div style="display:flex;gap:6px">${bt(`abrirAppDe('${esc(m.id)}')`,"👁️ Abrir","border:1.5px solid #2D6A4F;background:#fff;color:#1B4332")}${bt(`abrirTarjetaApp('${esc(m.id)}')`,"📸 Tarjeta QR","border:1.5px solid #2D6A4F;background:#fff;color:#1B4332")}${bt(`appEnviarA('${esc(m.id)}')`,"💬 Enviar","border:1.5px solid #15803D;background:#15803D;color:#fff")}</div>
         <div style="display:flex;gap:14px;margin-top:6px;font-size:12.5px"><button onclick="copiarEnlaceApp('${esc(m.id)}')" style="border:none;background:none;padding:2px 0;color:var(--muted);text-decoration:underline;cursor:pointer">Copiar enlace</button>
         <button onclick="cambiarCodigoApp('${esc(m.id)}')" style="border:none;background:none;padding:2px 0;color:${_codArmado===m.id?"#fff":"#A63A20"};${_codArmado===m.id?"background:#C0492C;border-radius:6px;padding:2px 8px;":"text-decoration:underline;"}cursor:pointer">${_codArmado===m.id?"¿Seguro? El enlace anterior dejará de funcionar":"Código nuevo"}</button></div></div>`;
-    }); }
+    }); h+=`</div>`; }
   }
   h+=`</div>`;
   return h;

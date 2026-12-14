@@ -236,8 +236,8 @@ function setSearch(val){
 
 // v47.05 · NH 48 bloque 2: lo escrito en los buscadores de Personas y Cobros se conserva al abrir una ficha y volver, al marcar
 // a alguien o al cambiar de pestaña (solo en memoria; al recargar la app se vacía). Tras cada pintado se vuelve a filtrar.
-let _BUSCA={asoc:"",cierre:""};
-function _nhBuscarOtraVez(){ try{ [["asoc","#asoc-listas"],["cierre","#cierre-listas"]].forEach(([k,sel])=>{ if(_BUSCA[k]&&document.querySelector(sel))filtrarEnVivo(_BUSCA[k],sel); }); }catch(e){} }
+let _BUSCA={asoc:"",cierre:"",app:"",tel:""}; // v47.13: también los buscadores de App de asociados y Teléfonos
+function _nhBuscarOtraVez(){ try{ [["asoc","#asoc-listas"],["cierre","#cierre-listas"],["app","#mg-app-lista"],["tel","#mg-tel-lista"]].forEach(([k,sel])=>{ if(_BUSCA[k]&&document.querySelector(sel))filtrarEnVivo(_BUSCA[k],sel); }); }catch(e){} }
 function filtrarEnVivo(texto, scopeSelector){
   const q=(texto||"").toLowerCase().trim();
   const scope=document.querySelector(scopeSelector)||document;
@@ -282,16 +282,28 @@ function nhLetraSistema(){
 // pantalla, _renderPantalla apunta la posición de la que dejas; al volver a ella desde el menú de abajo, vuelves a ese sitio.
 // Tocar la pestaña en la que ya estás sube arriba (como en el iPhone). Ficha y grupo abierto cuentan como pantallas aparte.
 let _Y_VISTA={}, _VISTA_ANT=null;
+// v47.13 · NH 48b bloque 5: App de asociados, Teléfonos y Permanencias se abren desde Más en una pantalla propia, con
+// «← Más» arriba (MAS_SUB: "app" | "tel" | "perm"; solo memoria). Los demás apartados de Más siguen siendo desplegables.
+let MAS_SUB=null;
+const _MAS_SUB_TIT={app:"📱 App de asociados",tel:"📞 Teléfonos",perm:"⏳ Permanencias"}, _MAS_SUB_NOM={app:"App de asociados",tel:"Teléfonos",perm:"Permanencias"};
+function nhMasIr(k){ if(!_MAS_SUB_TIT[k])return; FICHA_ID=null; TAB="manage"; MAS_SUB=k; render(); window.scrollTo(0,0); }
+function _masSubHTML(asocAll,tercAll){
+  let s="";
+  try{ s=MAS_SUB==="app"?appAsociadosGestionHTML():MAS_SUB==="tel"?telefonosGestionHTML(asocAll,tercAll):permanenciasGestionHTML(); }catch(e){ console.error("[NH] Más:",e); }
+  s=s.replace(/^\s*<div class="mg-acc-head"[\s\S]*?<\/div>/,""); // el título ya va en la barra de arriba
+  return barraVolverHTML("nhVolver()",escH(nhVolverTxt()),_MAS_SUB_TIT[MAS_SUB])+`<div class="mas-sub">${s}</div>`;
+}
 function _nhVista(){
   if(FICHA_ID)return "ficha:"+FICHA_ID;
+  if(TAB==="manage"&&MAS_SUB)return "mas:"+MAS_SUB;
   if(TAB==="mes"){ const g=gruposCierre().find(x=>!!DESP["grupo-"+x.id]); if(g)return "grupo:"+g.id; }
   return TAB;
 }
 // v47.06 · NH 48 bloque 3: el recorrido (_PILA_NAV, solo en memoria). Cada cambio de pantalla apunta la que dejas; si vuelves a la
 // que está arriba del montón (con «← …», cerrando un grupo o desde el menú), se quita en vez de añadirse. «Inicio» abajo lo vacía.
 let _PILA_NAV=[], _EST_ANT=null;
-function _nhEstadoVista(){ const g=TAB==="mes"&&!FICHA_ID?gruposCierre().find(x=>!!DESP["grupo-"+x.id]):null; return {v:_nhVista(),TAB,FICHA_ID,FICHA_TAB,gid:g?g.id:null,lista:_TAB_LISTA}; }
-function _nhApuntarVista(){ const v=_nhVista(); if(v!==_VISTA_ANT){
+function _nhEstadoVista(){ const g=TAB==="mes"&&!FICHA_ID?gruposCierre().find(x=>!!DESP["grupo-"+x.id]):null; return {v:_nhVista(),TAB,FICHA_ID,FICHA_TAB,gid:g?g.id:null,lista:_TAB_LISTA,sub:TAB==="manage"?MAS_SUB:null}; }
+function _nhApuntarVista(){ if(TAB!=="manage"&&!FICHA_ID)MAS_SUB=null; const v=_nhVista(); if(v!==_VISTA_ANT){
     if(_VISTA_ANT!=null){ _Y_VISTA[_VISTA_ANT]=window.scrollY||0;
       const top=_PILA_NAV[_PILA_NAV.length-1];
       if(top&&top.v===v)_PILA_NAV.pop(); else if(_EST_ANT){ _PILA_NAV.push(Object.assign({},_EST_ANT,{y:window.scrollY||0})); if(_PILA_NAV.length>30)_PILA_NAV.shift(); } }
@@ -300,7 +312,7 @@ function _nhApuntarVista(){ const v=_nhVista(); if(v!==_VISTA_ANT){
 // v47.08 · NH 48 bloque 5: los desplegables de Más. Solo uno abierto a la vez (al abrir uno se cierran los demás de Más); al abrirlo,
 // su título sube arriba y se queda fijo mientras lo recorres, con «Cerrar»; y al final del apartado, «▲ Cerrar este apartado».
 // Los de dentro (p. ej. «Enlaces por persona» en App de asociados) no cambian. Solo memoria y lo que se ve; no toca DATA.
-const _MG_SOLO_UNO=["mg-app","mg-copia","mg-cfg","mg-chq","mg-gas","mg-perm","mg-aut","mg-tel"];
+const _MG_SOLO_UNO=["mg-copia","mg-cfg","mg-chq","mg-gas","mg-aut"]; // v47.13: App de asociados, Permanencias y Teléfonos ya no son desplegables
 function _nhMasCabeza(k){ return [...document.querySelectorAll(".mg-acc-head")].find(e=>(e.getAttribute("onclick")||"").indexOf("nhMasDesp('"+k+"')")>=0)||null; }
 function nhMasDesp(k){
   const abrir=!DESP[k]; if(abrir)_MG_SOLO_UNO.forEach(x=>{ if(x!==k&&DESP[x])DESP[x]=false; });
@@ -341,18 +353,21 @@ function nhAtrasNavegador(){
 // Nombre de la pantalla a la que lleva «← …»
 function nhVolverTxt(){ const e=_PILA_NAV[_PILA_NAV.length-1]; if(!e)return "Inicio";
   if(e.FICHA_ID){ const m=DATA.members.find(x=>x.id===e.FICHA_ID); return m?nombreCorto(m):"Personas"; }
+  if(e.sub&&_MAS_SUB_NOM[e.sub])return _MAS_SUB_NOM[e.sub];
   if(e.gid){ const g=gruposCierre().find(x=>x.id===e.gid), p=g&&DATA.members.find(x=>x.id===g.principalId); return p?"Grupo de "+nombreCorto(p):"Cobros"; }
   return ({inicio:"Inicio",mes:"Cobros",asociados:"Personas",ayudas:"Ayudas",manage:"Más",historico:"Histórico",torre:"Torre"})[e.TAB]||"Inicio"; }
 // «← …»: un paso atrás, al sitio donde estabas
 function nhVolver(){ const e=_PILA_NAV[_PILA_NAV.length-1]||{TAB:"inicio",y:0};
   gruposCierre().forEach(g=>{ if(DESP["grupo-"+g.id])DESP["grupo-"+g.id]=false; }); CG_FORM=null;
-  TAB=e.TAB||"inicio"; FICHA_ID=e.FICHA_ID||null; if(e.FICHA_ID)FICHA_TAB=e.FICHA_TAB||"resumen"; if(e.gid)DESP["grupo-"+e.gid]=true; _TAB_LISTA=e.lista||null;
+  TAB=e.TAB||"inicio"; FICHA_ID=e.FICHA_ID||null; if(e.FICHA_ID)FICHA_TAB=e.FICHA_TAB||"resumen"; if(e.gid)DESP["grupo-"+e.gid]=true; _TAB_LISTA=e.lista||null; MAS_SUB=e.sub||null;
   if(TAB==="manage"&&typeof irGestion==="function"){ irGestion(); } else render();
   window.scrollTo(0,e.y||0); }
 function navIr(tab){
   const act=(TAB==="historico"||TAB==="torre")?"manage":TAB, enSuLista=act===tab&&!FICHA_ID&&TAB!=="historico"&&TAB!=="torre";
   const grAb=TAB==="mes"?gruposCierre().find(x=>!!DESP["grupo-"+x.id]):null;
   _TAB_LISTA=null;
+  const enSub=TAB==="manage"&&!!MAS_SUB&&!FICHA_ID; MAS_SUB=null;
+  if(enSub&&tab==="manage"){ irGestion(); window.scrollTo(0,_Y_VISTA["manage"]||0); return; } // v47.13: desde App de asociados, Teléfonos o Permanencias, «Más» vuelve a la lista de Más
   if(enSuLista&&grAb){ DESP["grupo-"+grAb.id]=false; CG_FORM=null; render(); window.scrollTo(0,_Y_GRUPOS||0); return; } // en un grupo abierto: a la lista de grupos
   if(tab==="manage"){ FICHA_ID=null; irGestion(); } else { TAB=tab; FICHA_ID=null; render(); }
   if(tab==="inicio")_PILA_NAV=[]; // v47.06: Inicio, abajo, empieza el recorrido de cero
@@ -1077,7 +1092,9 @@ function _renderPantalla(){
 
   // ── PESTAÑA ENVÍOS ──
   // ── PESTAÑA GESTIÓN ──
-  if(TAB==="manage"){
+  if(TAB==="manage"&&MAS_SUB){ // v47.13: pantalla propia
+    h+=_masSubHTML(DATA.members.filter(m=>m.type==="asociado"&&activoEnReporte(m)),DATA.members.filter(m=>m.type==="tercero"));
+  } else if(TAB==="manage"){
     const asocAll=DATA.members.filter(m=>m.type==="asociado"&&activoEnReporte(m)); // baja: fuera de Gestión (solo en Histórico)
     const tercAll=DATA.members.filter(m=>m.type==="tercero");
 

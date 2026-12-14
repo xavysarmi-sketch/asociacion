@@ -614,10 +614,10 @@ function salidaDesdePausa(mid){
 }
 function telefonosGestionHTML(asoc,terc){
   asoc=asoc.filter(tieneFichaApp); terc=terc.filter(tieneFichaApp); // v46.6: las mismas personas que la App de asociados
-  const todos=[...asoc,...terc], con=todos.filter(m=>m.phone).length, ab=!!DESP["mg-tel"];
-  let h=`<div class="mg-acc-head" onclick="nhMasDesp('mg-tel')">
+  const todos=[...asoc,...terc], con=todos.filter(m=>m.phone).length, ab=MAS_SUB==="tel"; // v47.13: pantalla propia
+  let h=`<div class="mg-acc-head" onclick="nhMasIr('tel')">
       <span>📞 Teléfonos <span class="mg-acc-num">${con}/${todos.length}</span></span>
-      <span class="mg-acc-fl${ab?" ab":""}" aria-hidden="true"></span></div>`;
+      <span class="mg-acc-fl ir" aria-hidden="true"></span></div>`;
   if(!ab)return h;
   const fila=m=>`<div class="mg-card" data-nombre="${escH(m.name.toLowerCase())}" style="display:flex;align-items:center;gap:10px;padding:10px 12px;margin-bottom:8px">
       <div style="flex:1;min-width:0"><div style="font-size:14px;font-weight:700;color:var(--dark);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escH(m.name)}</div>
@@ -628,7 +628,8 @@ function telefonosGestionHTML(asoc,terc){
   h+=`<div style="margin:8px 0 14px">
     <div style="font-size:12.5px;color:var(--muted);margin-bottom:8px;line-height:1.4">Escribe el número y pasa a la siguiente casilla: se guarda solo. No se envía ningún mensaje.</div>
     <div style="display:flex;gap:6px;margin-bottom:10px">${[[false,"Todos"],[true,"Solo sin teléfono"]].map(([v,t])=>`<button onclick="TEL_SOLO_SIN=${v};render()" style="flex:1;padding:9px 4px;border-radius:10px;border:1.5px solid ${TEL_SOLO_SIN===v?"#1B4332":"#E3DDD2"};background:${TEL_SOLO_SIN===v?"#1B4332":"#fff"};color:${TEL_SOLO_SIN===v?"#fff":"#3B3B3B"};font-size:13px;font-weight:700;cursor:pointer">${t}</button>`).join("")}</div>
-    ${lista(asoc).map(fila).join("")}${lista(terc).map(fila).join("")}
+    <input id="tel-search" type="search" placeholder="Buscar por nombre…" value="${escH(_BUSCA.tel||"")}" oninput="_BUSCA.tel=this.value;filtrarEnVivo(this.value,'#mg-tel-lista')" class="mas-sub-busca">
+    <div id="mg-tel-lista">${lista(asoc).map(fila).join("")}${lista(terc).map(fila).join("")}</div>
     ${!lista(asoc).length&&!lista(terc).length?`<div style="text-align:center;color:var(--muted);font-size:13px;padding:10px">✓ Todos tienen teléfono</div>`:""}
   </div>`;
   return h;
