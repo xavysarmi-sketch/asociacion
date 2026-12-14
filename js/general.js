@@ -492,10 +492,36 @@ function _nhVentanaSale(prev){
 }
 function _nhAccesible(){ try{ const a=document.getElementById("app")||document.body; _nhNombrarInterruptores(a); _nhFilasDesplegables(a); _nhEtiquetarCampos(document.body); _nhVentanas(); _nhCampos16(); _nhMovimientos(); }catch(e){} }
 // v46.5: en lo pintado, el número y su «€» o «%» van siempre juntos (espacio que no se parte). Solo cambia cómo se ve.
+// v47.12 · NH 48b bloque 4: ningún texto de pantalla por debajo de 14 px (administrador) ni de 15 px (asociados), y sin
+// medios puntos (14,5 → 15). Se hace tras cada pintado y solo dentro de #app: no toca los documentos del mes (.doc-a4), los
+// dibujos (svg), las tarjetas de WhatsApp ni los PDF (se hacen fuera de #app) ni el menú de abajo (14 px en el CSS).
+// Con zoom, algunos navegadores dan el tamaño ya agrandado: por eso se mide primero una muestra de 100 px.
+function _nhLetraMinima(){ try{
+  const a=document.getElementById("app"); if(!a||(typeof DOC_IMP!=="undefined"&&DOC_IMP))return;
+  const min=window.NH_ES_APP_ASOCIADOS?15:14;
+  const pr=document.createElement("span"); pr.style.cssText="font-size:100px;position:absolute;visibility:hidden;left:0;top:0"; pr.textContent="A"; a.appendChild(pr);
+  const f=(parseFloat(getComputedStyle(pr).fontSize)||100)/100; pr.remove();
+  const w=document.createTreeWalker(a,NodeFilter.SHOW_TEXT), vis=new Set(), cam=[]; let n;
+  while((n=w.nextNode())){ const e=n.parentElement; if(!e||vis.has(e)||!n.nodeValue.trim())continue; vis.add(e);
+    if(/^(SCRIPT|STYLE|OPTION|TEXTAREA)$/.test(e.nodeName)||e.closest(".doc-a4,svg,.nav-inf,.nha-nav,.nh-letra-aa"))continue;
+    const fs=parseFloat(getComputedStyle(e).fontSize)/f; if(!(fs>0))continue;
+    const r=Math.round(fs*100)/100, nv=r<min?min:(r%1?Math.round(r):0); if(nv)cam.push([e,nv]); }
+  // sin animación: algunos botones tienen «transition:all» y se verían crecer
+  cam.forEach(x=>{ const e=x[0]; x[2]=e.style.getPropertyValue("transition"); x[3]=e.style.getPropertyPriority("transition"); e.style.setProperty("transition","none","important"); e.style.setProperty("font-size",x[1]+"px","important"); });
+  if(cam.length){ void a.offsetHeight; cam.forEach(([e,,t,p])=>{ if(t)e.style.setProperty("transition",t,p); else e.style.removeProperty("transition"); }); }
+}catch(err){} }
+// v47.12: si con la letra grande un nombre del menú de abajo se parte en dos líneas («Mi grupo»), el menú se agranda un poco
+// menos (nunca por debajo del tamaño normal).
+function _nhMenuCabe(){ try{
+  const nav=document.querySelector("#app .nha-nav, #app .nav-inf"); if(!nav)return; nav.style.zoom="";
+  const e=nhEscalaLetra(); if(!(e>1))return;
+  const parte=()=>[...nav.querySelectorAll("button span")].some(s=>{ const lh=parseFloat(getComputedStyle(s).lineHeight)||parseFloat(getComputedStyle(s).fontSize)*1.3; return s.getClientRects().length&&s.offsetHeight>lh*1.5; });
+  let z=1; while(parte()&&z>1/e+0.001){ z=Math.max(1/e,Math.round((z-0.05)*1000)/1000); nav.style.zoom=String(z); }
+}catch(err){} }
 function _nhSinPartir(){ try{ const app=document.getElementById("app"); if(!app)return; const w=document.createTreeWalker(app,NodeFilter.SHOW_TEXT); let n;
   while((n=w.nextNode())){ const v=n.nodeValue; if(v.indexOf(" €")<0&&v.indexOf(" %")<0)continue; const p=n.parentNode; if(p&&/^(TEXTAREA|SCRIPT|STYLE|OPTION)$/.test(p.nodeName))continue;
     const nv=v.replace(/(\d) (€|%)/g,"$1\u00A0$2"); if(nv!==v)n.nodeValue=nv; } }catch(e){} }
-function render(){ if(window.NH_ENLACE_RETIRADO)return; /* v46.4 */ if(typeof _usoTick==="function")_usoTick(); /* v46.50 · v46.51: protegido */ _MEMO_RENDER={}; const _vPrev=document.querySelector(".modal-bg:not(.nh-sale)"); try{ _renderPantalla(); } finally { _MEMO_RENDER=null; _nhBuscarOtraVez(); _nhAplicarLetra(); _nhAccesible(); _nhMasFijas(); _nhSinPartir(); try{ _nhVentanaSale(_vPrev&&!_vPrev.isConnected?_vPrev:null); }catch(e){} } }
+function render(){ if(window.NH_ENLACE_RETIRADO)return; /* v46.4 */ if(typeof _usoTick==="function")_usoTick(); /* v46.50 · v46.51: protegido */ _MEMO_RENDER={}; const _vPrev=document.querySelector(".modal-bg:not(.nh-sale)"); try{ _renderPantalla(); } finally { _MEMO_RENDER=null; _nhBuscarOtraVez(); _nhAplicarLetra(); _nhAccesible(); _nhMasFijas(); _nhLetraMinima(); _nhMenuCabe(); _nhSinPartir(); try{ _nhVentanaSale(_vPrev&&!_vPrev.isConnected?_vPrev:null); }catch(e){} } }
 function _renderPantalla(){
   // v45.39: el nuevo orden y la letra más grande son solo para la app del administrador
   // (los enlaces de los asociados, «Así lo ve» y los papeles del mes se ven como siempre)
