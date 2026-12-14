@@ -687,7 +687,13 @@ function nhaAyudasHTML(m){
   if(sal&&sal.ayudaDescontada>0)h+=`<div class="nha-aviso" style="font-size:15px">Lo que te queda por pagar de tu ayuda (<b>${fmtEur(sal.ayudaDescontada)}&nbsp;€</b>) <b>no tienes que pagarlo</b>: ya está descontado de lo que recibes al salir.</div>`;
   if(!sal&&m.loans&&m.loans.length){ const pd=pendAll(m); let fin=null; // v46.35: resumen arriba (lo que queda y cuándo termina)
     m.loans.forEach(l=>(l.pays||[]).forEach(p=>{ if(!p.paid){ const ix=_idxMes(p.m,p.y); if(fin==null||ix>fin)fin=ix; } }));
-    if(pd>0&&fin!=null)h+=`<div class="nha-card nha-resumen">Te quedan por devolver <b>${fmtEur(pd)}&nbsp;€</b><small>Terminas en ${escH(_txtIdx(fin))}</small></div>`; }
+    // v47.20 · NH 49 bloque 3: «Te quedan 4 cuotas de 125 €» (si no son iguales, «4 cuotas: 2 de 134 € y 2 de 133 €»)
+    const imps=[]; m.loans.forEach(l=>(l.pays||[]).forEach((p,i)=>{ if(!p.paid)imps.push(cuotaDe(l,i)); }));
+    const por={}; imps.forEach(v=>por[v]=(por[v]||0)+1); const ks=Object.keys(por).map(Number).sort((a,b)=>b-a), nC=imps.length;
+    const cuo=n=>n===1?"1 cuota":n+" cuotas";
+    const frase=!nC?"":ks.length===1?`Te ${nC===1?"queda":"quedan"} <b>${cuo(nC)} de ${fmtEur(ks[0])}&nbsp;€</b>`
+      :ks.length<=3?`Te quedan <b>${cuo(nC)}</b>: ${ks.map(k=>`${por[k]} de ${fmtEur(k)}&nbsp;€`).join(ks.length===2?" y ":", ").replace(/, ([^,]*)$/," y $1")}`:`Te quedan <b>${cuo(nC)}</b>`;
+    if(pd>0&&fin!=null)h+=`<div class="nha-card nha-resumen">${frase}<small>${fmtEur(pd)}&nbsp;€ en total · Terminas en ${escH(_txtIdx(fin))}</small></div>`; }
   h+=a.cuerpo;
   if(sal)return h;
   if(!esTerc&&m.joinMonth)h+=`<div class="nha-card nha-pedir"><div class="nha-card-tit">¿Necesitas una ayuda?</div>

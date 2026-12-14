@@ -655,3 +655,7 @@ body.nh-app .toast{top:auto;bottom:calc(96px + env(safe-area-inset-bottom));whit
 .nha-aldia-t{display:flex;justify-content:space-between;gap:10px;align-items:baseline;margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.35);color:#fff;font-size:17px;font-weight:800}
 .nha-aldia-t b{font-size:26px;white-space:nowrap}
 .nha-aldia-n{margin-top:4px;font-size:15px;color:#F8D9B8}
+/* v47.20 · NH 49 bloque 3: cuotas de meses pasados sin pagar, en naranja suave (sin rojo) */
+.nha-main .cuota-atras{background:#FFF3EA;outline:2px solid #F2C29E;border-radius:10px}
+.nha-main .cuota-atras *{color:#8A4A1C!important}
+.nha-main .cuota-paid .cuota-status{font-weight:700}

@@ -1308,7 +1308,10 @@ function _fichaHTMLbase(m,readonly=false){
         loan.pays.forEach((p,pi)=>{
           const isActive=(pi===activeIdx)&&!esCerrada;
           const st=(p.aplazada&&!p.paid)?"aplazada":p.paid?"paid":isActive?"due":"future";
-          if(readonly){
+          if(readonly&&typeof NHA!=="undefined"&&!esCerrada){ // v47.20 · NH 49 bloque 3 (app de asociados): cada cuota con su estado
+            const ixP=_idxMes(p.m,p.y), ixR=_idxMes(rm,ry), sa=(p.aplazada&&!p.paid)?"aplazada":p.paid?"paid":ixP<ixR?"atras":ixP===ixR?"due":"future";
+            c+=`<div class="cuota cuota-${sa}${esUltimaCuota(loan,pi)?" cuota-ultima":""}" style="cursor:default"><div class="cuota-month">${p.m}</div><div class="cuota-val" style="white-space:nowrap">${fmtEur(cuotaDe(loan,pi))} €</div><div class="cuota-status">${{aplazada:"⏸ APLAZ.",paid:"PAGADA",atras:"SIN PAGAR",due:"ESTE MES",future:"—"}[sa]}</div></div>`;
+          } else if(readonly){
             c+=`<div class="cuota cuota-${st}${esUltimaCuota(loan,pi)?" cuota-ultima":""}" style="cursor:default"><div class="cuota-month">${p.m}</div><div class="cuota-val" style="white-space:nowrap">${fmtEur(cuotaDe(loan,pi))} €</div><div class="cuota-status">${p.aplazada&&!p.paid?"⏸ APLAZ.":p.paid?"PAGADO":isActive?"POR PAGAR":"—"}</div></div>`;
           } else {
             c+=`<button class="cuota cuota-${st}${esUltimaCuota(loan,pi)?" cuota-ultima":""}" onclick="togglePay('${esc(m.id)}','${esc(loan.id)}',${pi});render()"><div class="cuota-month">${p.m}</div><div class="cuota-val" style="white-space:nowrap">${fmtEur(cuotaDe(loan,pi))} €</div><div class="cuota-status">${p.aplazada&&!p.paid?"⏸ APLAZ.":p.paid?"PAGADO":isActive?"POR PAGAR":"—"}</div>${p.paid&&p.fecha?`<div class="cuota-fecha">${_fechaCorta(p.fecha)}</div>`:""}</button>`; // v45.39: día del cobro
@@ -1342,8 +1345,9 @@ function _fichaHTMLbase(m,readonly=false){
         h+=dropFicha(mid,"ayudaspag","✅ Ayudas pagadas ("+pagadasL.length+")",totalPag+" €",contP,isOpen("ayudaspag"));
       }
 
-      // Total
-      h+=`<div class="ft-card ft-card-soft">
+      // Total (v47.20: en la app de asociados se llama «Ayudas ya terminadas» y no sale si es 0: antes ponía 0 € con una ayuda activa)
+      if(typeof NHA!=="undefined"){ if(totalAyudasRec>0)h+=`<div class="ft-card ft-card-soft"><div class="ft-row ft-total"><span class="ft-lbl">Ayudas ya terminadas</span><span class="ft-val" style="color:#1B4332">${fmtEur(totalAyudasRec)} €</span></div></div>`; }
+      else h+=`<div class="ft-card ft-card-soft">
         <div class="ft-row ft-total"><span class="ft-lbl">Total de ayudas recibidas</span><span class="ft-val" style="color:#A64B19">${fmtEur(totalAyudasRec)} €</span></div>
       </div>`;
     }
