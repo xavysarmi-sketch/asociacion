@@ -234,6 +234,10 @@ function setSearch(val){
   });
 }
 
+// v47.05 · NH 48 bloque 2: lo escrito en los buscadores de Personas y Cobros se conserva al abrir una ficha y volver, al marcar
+// a alguien o al cambiar de pestaña (solo en memoria; al recargar la app se vacía). Tras cada pintado se vuelve a filtrar.
+let _BUSCA={asoc:"",cierre:""};
+function _nhBuscarOtraVez(){ try{ [["asoc","#asoc-listas"],["cierre","#cierre-listas"]].forEach(([k,sel])=>{ if(_BUSCA[k]&&document.querySelector(sel))filtrarEnVivo(_BUSCA[k],sel); }); }catch(e){} }
 function filtrarEnVivo(texto, scopeSelector){
   const q=(texto||"").toLowerCase().trim();
   const scope=document.querySelector(scopeSelector)||document;
@@ -273,6 +277,24 @@ function nhLetraSistema(){
   }catch(err){}
   _NH_LETRA_SIS=Math.round(Math.min(1.2,Math.max(1,e))*100)/100;
   return _NH_LETRA_SIS;
+}
+// v47.05 · NH 48 bloque 2: dónde estabas en cada pantalla (solo en memoria, nunca en DATA ni en la nube). Al cambiar de
+// pantalla, _renderPantalla apunta la posición de la que dejas; al volver a ella desde el menú de abajo, vuelves a ese sitio.
+// Tocar la pestaña en la que ya estás sube arriba (como en el iPhone). Ficha y grupo abierto cuentan como pantallas aparte.
+let _Y_VISTA={}, _VISTA_ANT=null;
+function _nhVista(){
+  if(FICHA_ID)return "ficha:"+FICHA_ID;
+  if(TAB==="mes"){ const g=gruposCierre().find(x=>!!DESP["grupo-"+x.id]); if(g)return "grupo:"+g.id; }
+  return TAB;
+}
+function _nhApuntarVista(){ const v=_nhVista(); if(v!==_VISTA_ANT){ if(_VISTA_ANT!=null)_Y_VISTA[_VISTA_ANT]=window.scrollY||0; _VISTA_ANT=v; } }
+function navIr(tab){
+  const act=(TAB==="historico"||TAB==="torre")?"manage":TAB, enSuLista=act===tab&&!FICHA_ID&&TAB!=="historico"&&TAB!=="torre";
+  const grAb=TAB==="mes"?gruposCierre().find(x=>!!DESP["grupo-"+x.id]):null;
+  _TAB_LISTA=null;
+  if(enSuLista&&grAb){ DESP["grupo-"+grAb.id]=false; CG_FORM=null; render(); window.scrollTo(0,_Y_GRUPOS||0); return; } // en un grupo abierto: a la lista de grupos
+  if(tab==="manage"){ FICHA_ID=null; irGestion(); } else { TAB=tab; FICHA_ID=null; render(); }
+  window.scrollTo(0,enSuLista?0:(_Y_VISTA[_nhVista()]||0));
 }
 // v47.04 · NH 48 bloque 1: barra fija arriba con «← Volver» y el nombre de la pantalla (css .nh-barra-volver). titulo ya escapado.
 function barraVolverHTML(accion,txt,titulo){
@@ -389,7 +411,7 @@ function _nhAccesible(){ try{ const a=document.getElementById("app")||document.b
 function _nhSinPartir(){ try{ const app=document.getElementById("app"); if(!app)return; const w=document.createTreeWalker(app,NodeFilter.SHOW_TEXT); let n;
   while((n=w.nextNode())){ const v=n.nodeValue; if(v.indexOf(" €")<0&&v.indexOf(" %")<0)continue; const p=n.parentNode; if(p&&/^(TEXTAREA|SCRIPT|STYLE|OPTION)$/.test(p.nodeName))continue;
     const nv=v.replace(/(\d) (€|%)/g,"$1\u00A0$2"); if(nv!==v)n.nodeValue=nv; } }catch(e){} }
-function render(){ if(window.NH_ENLACE_RETIRADO)return; /* v46.4 */ if(typeof _usoTick==="function")_usoTick(); /* v46.50 · v46.51: protegido */ _MEMO_RENDER={}; const _vPrev=document.querySelector(".modal-bg:not(.nh-sale)"); try{ _renderPantalla(); } finally { _MEMO_RENDER=null; _nhAplicarLetra(); _nhAccesible(); _nhSinPartir(); try{ _nhVentanaSale(_vPrev&&!_vPrev.isConnected?_vPrev:null); }catch(e){} } }
+function render(){ if(window.NH_ENLACE_RETIRADO)return; /* v46.4 */ if(typeof _usoTick==="function")_usoTick(); /* v46.50 · v46.51: protegido */ _MEMO_RENDER={}; const _vPrev=document.querySelector(".modal-bg:not(.nh-sale)"); try{ _renderPantalla(); } finally { _MEMO_RENDER=null; _nhBuscarOtraVez(); _nhAplicarLetra(); _nhAccesible(); _nhSinPartir(); try{ _nhVentanaSale(_vPrev&&!_vPrev.isConnected?_vPrev:null); }catch(e){} } }
 function _renderPantalla(){
   // v45.39: el nuevo orden y la letra más grande son solo para la app del administrador
   // (los enlaces de los asociados, «Así lo ve» y los papeles del mes se ven como siempre)
@@ -399,6 +421,7 @@ function _renderPantalla(){
   if(VISTA_ASOC){if(DATA.members.some(x=>x.id===VISTA_ASOC.mid)){renderVistaAsoc();return;}VISTA_ASOC=null;}
   if(ES_MODO_GRUPO){renderGrupo();return;}
   if(DOC_IMP){renderDocImp();return;} // v44.17: documento del mes para imprimir
+  _nhApuntarVista(); // v47.05 · NH 48 bloque 2: recuerda dónde estabas en la pantalla que dejas (solo memoria; no toca DATA)
   const{reportMonth:rm,reportYear:ry,monthlyFee:fee}=DATA;
   const asoc=DATA.members.filter(m=>m.type==="asociado");
   const terc=DATA.members.filter(m=>m.type==="tercero");
@@ -476,7 +499,7 @@ function _renderPantalla(){
       ${cgAvisoRetenidoHTML()}
       ${typeof libBotonHTML==="function"?libBotonHTML():""}
       ${mesCerrado(getMesKey(rm,ry))?`<div style="margin:0 0 10px;padding:9px 11px;border-radius:10px;background:#1B4332;color:#fff;font-size:14px;font-weight:800">🔒 Este mes está cerrado: no se puede marcar ni desmarcar nada. Para cambiarlo, reábrelo abajo.</div>`:""}
-      <input id="cierre-search" type="text" placeholder="Buscar persona…" oninput="filtrarEnVivo(this.value,'#cierre-listas')"
+      <input id="cierre-search" type="text" placeholder="Buscar persona…" value="${escH(_BUSCA.cierre||"")}" oninput="_BUSCA.cierre=this.value;filtrarEnVivo(this.value,'#cierre-listas')"
         style="width:100%;padding:11px 14px;border:1.5px solid var(--border);border-radius:12px;font-size:15px;box-sizing:border-box">
     </div>`;
     }
@@ -860,7 +883,7 @@ function _renderPantalla(){
       {
         h+=`<div class="mes-title" style="margin:6px 2px 10px">👥 <span>Personas <span style="font-weight:600;color:var(--muted)">· ${nAsociados} asociados${nTerc>0?` + ${nTerc} terceros`:""}</span></span></div>`; // v46.2: título y cifras en un solo bloque (antes se descolocaba)
         // Buscador de miembros
-        h+=`<input id="asoc-search" type="text" placeholder="Buscar por nombre…" oninput="filtrarEnVivo(this.value,'#asoc-listas')"
+        h+=`<input id="asoc-search" type="text" placeholder="Buscar por nombre…" value="${escH(_BUSCA.asoc||"")}" oninput="_BUSCA.asoc=this.value;filtrarEnVivo(this.value,'#asoc-listas')"
           style="width:100%;padding:12px 14px;border:1.5px solid var(--border);border-radius:12px;font-size:16px;box-sizing:border-box;margin-bottom:10px">`;
         // Botones de filtro
         h+=`<div class="rep-filtros">

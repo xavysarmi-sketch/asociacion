@@ -7,8 +7,8 @@
 // ── Barra de abajo ──────────────────────────────────────────────────────────
 function navInferiorHTML(){
   const act=(TAB==="historico"||TAB==="torre")?"manage":TAB; // v46.50: la Torre también vive dentro de «Más»
-  const b=(tab,ic,txt,fn)=>`<button class="nav-btn${act===tab?" on":""}" onclick="_TAB_LISTA=null;${fn||`TAB='${tab}';FICHA_ID=null;render();window.scrollTo(0,0)`}">${_icSVG(ic)}<span>${txt}</span></button>`;
-  return `<nav class="nav-inf">${b("inicio","home","Inicio")}${b("mes","cash","Cobros")}${b("asociados","users","Personas")}${b("ayudas","hand","Ayudas")}${b("manage","settings","Más","irGestion();window.scrollTo(0,0)")}</nav>`;
+  const b=(tab,ic,txt)=>`<button class="nav-btn${act===tab?" on":""}" onclick="navIr('${tab}')">${_icSVG(ic)}<span>${txt}</span></button>`; // v47.05 · NH 48: vuelve donde estabas (navIr, js/general.js)
+  return `<nav class="nav-inf">${b("inicio","home","Inicio")}${b("mes","cash","Cobros")}${b("asociados","users","Personas")}${b("ayudas","hand","Ayudas")}${b("manage","settings","Más")}</nav>`;
 }
 
 // ── Fecha corta de un cobro: "2026-10-04" → "4 oct" ──────────────────────────

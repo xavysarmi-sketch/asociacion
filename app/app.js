@@ -85,7 +85,7 @@ async function nhaArrancar(){
   _renderPantalla=nhaPantalla; // render() (js/general.js) pinta ahora la app de asociados
   // Los simuladores (js/ayudas.js) se usan tal cual, pero en una pantalla propia («Simular») en vez de en una ventana:
   const _simPintarBase=simPintar; simPintar=function(){ const prev=MODAL; if(!MODAL&&NHA.pant==="simular"&&NHA.m)MODAL={type:"sim",mid:NHA.m.id}; try{ _simPintarBase(); } finally { MODAL=prev; } nhaPedirActualizar(); }; // al mover las barras, el cuadro «Pídelo» también
-  const _abrirSimBase=abrirSimulador; abrirSimulador=function(mid,tab){ _abrirSimBase(mid,tab); nhaSimSinCifras(); MODAL=null; if(NHA.pant!=="simular")NHA.simDesde=NHA.pant; NHA.pant="simular"; render(); window.scrollTo(0,0); };
+  const _abrirSimBase=abrirSimulador; abrirSimulador=function(mid,tab){ _abrirSimBase(mid,tab); nhaSimSinCifras(); MODAL=null; if(NHA.pant!=="simular"){ NHA.simDesde=NHA.pant; _nhaApuntarY(); } NHA.pant="simular"; render(); window.scrollTo(0,0); };
   setCurrentMonthYear();      // mes operativo de hoy (solo en pantalla: aquí no se guarda nada)
   SYNC_STATUS="ok";
   render();
@@ -182,10 +182,13 @@ function _nhaToca(m){
 function nhaGrupo(m){ return (DATA.gruposCierre||[]).find(g=>g&&g.principalId===m.id)||null; }
 function nhaPrimerNombre(m){ return escH(String(m.name||"").trim().split(/\s+/)[0]||""); }
 function nhaIniciales(m){ return escH(String(nombreCorto(m)||"").trim().split(/\s+/).slice(0,2).map(w=>w[0]||"").join("").toUpperCase()); } // v46.85: del nombre corto
-function nhaIr(p){ if(p!==NHA.pant&&NHA.pant!=="simular")NHA.prev=NHA.pant; NHA.pant=p; MODAL=null; render(); window.scrollTo(0,0); }
+// v47.05 · NH 48 bloque 2: cada pantalla recuerda dónde estabas (NHA.y, solo en memoria). Desde el menú de abajo (deMenu) y con
+// «Volver» se vuelve a ese sitio; tocar la pestaña en la que ya estás sube arriba; un enlace dentro de una pantalla abre la otra arriba.
+function _nhaApuntarY(){ if(!NHA.y)NHA.y={}; NHA.y[NHA.pant]=window.scrollY||0; }
+function nhaIr(p,deMenu){ const ya=p===NHA.pant; _nhaApuntarY(); if(p!==NHA.pant&&NHA.pant!=="simular")NHA.prev=NHA.pant; NHA.pant=p; MODAL=null; render(); window.scrollTo(0,deMenu&&!ya?(NHA.y[p]||0):0); }
 // v45.59: «‹ Atrás» arriba en cualquier pantalla que no sea Inicio (vuelve a la anterior o a Inicio)
 function nhaAtras(){ if(NHA.pant==="permanencia"&&NHA.mpVista){ nhaMpVer(null); return; } // v46.83: de Ampliar/Pausar/Terminar, a Mi permanencia
-  const p=NHA.pant==="simular"?(NHA.simDesde||"inicio"):(NHA.prev&&NHA.prev!==NHA.pant?NHA.prev:"inicio"); NHA.prev="inicio"; NHA.pant=p; MODAL=null; render(); window.scrollTo(0,0); }
+  const p=NHA.pant==="simular"?(NHA.simDesde||"inicio"):(NHA.prev&&NHA.prev!==NHA.pant?NHA.prev:"inicio"); NHA.prev="inicio"; NHA.pant=p; MODAL=null; render(); window.scrollTo(0,(NHA.y&&NHA.y[p])||0); } // v47.05: al sitio donde estabas
 function nhaFecha(ts){ return ts?new Date(ts).toLocaleDateString("es-ES",{day:"numeric",month:"long",year:"numeric"}):"—"; }
 const _nhaDots=`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg>`;
 
@@ -215,7 +218,7 @@ function nhaPantalla(){
   else if(NHA.pant==="permanencia")h+=nhaMpHTML(m); // v46.83 · GE-9
   else h+=nhaMasHTML(m);
   h+=`<div class="nha-pie">Datos al ${escH(nhaFecha(NHA.publicada))} · <button class="nha-pie-b" onclick="location.reload()">🔄 Actualizar</button><br>Solo consulta: los pagos los anota el coordinador · ${escH(APP_VERSION)}</div></main>`;
-  h+=`<nav class="nha-nav">${pants.map(([id,ic,txt])=>`<button class="nha-nav-btn${NHA.pant===id?" on":""}" onclick="nhaIr('${id}')">${ic?_icSVG(ic):_nhaDots}<span>${txt}</span></button>`).join("")}</nav>`;
+  h+=`<nav class="nha-nav">${pants.map(([id,ic,txt])=>`<button class="nha-nav-btn${NHA.pant===id?" on":""}" onclick="nhaIr('${id}',1)">${ic?_icSVG(ic):_nhaDots}<span>${txt}</span></button>`).join("")}</nav>`;
   if(MODAL){
     let c="";
     if(MODAL.type==="history")c=historyModalHTML();
@@ -836,7 +839,7 @@ function nhaSimularHTML(m){
   const t=document.createElement("template"); t.innerHTML=s; const tit=t.content.querySelector(".modal-title"); if(tit){ const bar=tit.nextElementSibling; tit.remove(); if(bar)bar.remove(); } // título y pestañas propios
   const seg=(id,ic,txt)=>`<button class="${SIM.tab===id?"on":""}" onclick="SIM.tab='${id}';render()">${_icSVG(ic)}<span>${txt}</span></button>`;
   const desde=NHA.simDesde&&NHA.simDesde!=="simular"?NHA.simDesde:"inicio", nomDesde={inicio:"Inicio",aportes:"Aportes",ayudas:"Ayudas",grupo:"Mi grupo",mas:"Más"}[desde]||"Inicio";
-  return `<button class="nha-volver" onclick="nhaIr('${desde}')">‹ Volver a ${nomDesde}</button>`+nhaTitulo(m,"Haz tus cuentas","Con tus datos. Es solo una simulación: no cambia nada.","sim")
+  return `<button class="nha-volver" onclick="nhaAtras()">‹ Volver a ${nomDesde}</button>`+nhaTitulo(m,"Haz tus cuentas","Con tus datos. Es solo una simulación: no cambia nada.","sim")
     +(m.type==="tercero"?"":`<div class="nha-seg">${seg("ayuda","bulb","¿Cuánto puedo pedir?")}${seg("ben","sprout","¿Cuánto puedo ganar?")}</div>`)
     +`<div class="nha-card nha-sim">${t.innerHTML}${nhaPedirHTML(m)}</div>`;
 }
