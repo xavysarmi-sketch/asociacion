@@ -370,7 +370,7 @@ function cgColaModalHTML(){
   const todos=!!MODAL.todos, lista=_cgColaLista(todos), nDeben=_cgColaLista(false).length, nTodos=_cgColaLista(true).length;
   const mes=MONTHS_FULL[MONTHS.indexOf(DATA.reportMonth)].toLowerCase(), sig=lista.find(x=>!MODAL.hechos.includes(x.g.id));
   const pos=sig?lista.indexOf(sig)+1:0;
-  const chip=(v,t)=>`<button onclick="MODAL.todos=${v};render()" class="cgt-b ${todos===v?"pri":""}" style="min-height:40px">${t}</button>`;
+  const chip=(v,t)=>`<button onclick="MODAL.todos=${v};render()" class="cgt-b ${todos===v?"pri":""}" style="min-height:48px">${t}</button>`;
   let h=`<div class="modal-title">💬 Cuentas de ${mes} a los responsables</div>
     <div class="cgt-btns" style="margin:0 0 10px">${chip(false,`Los que deben (${nDeben})`)}${chip(true,`Todos (${nTodos})`)}</div>`;
   if(!lista.length)return h+`<div class="ini-sin" style="margin:6px 0 14px">Nadie te debe nada este mes. Si quieres mandar la cuenta igualmente, elige «Todos».</div><button class="m-sec" onclick="closeModal()">Cerrar</button>`;

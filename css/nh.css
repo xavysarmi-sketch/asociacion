@@ -1844,3 +1844,8 @@ button.cgc2-tit{width:100%;display:flex;align-items:flex-start;gap:8px;padding:0
 .mg-acc-head.mg-fija::after{content:"Cerrar";flex:0 0 auto;order:2;margin-left:2px;padding:6px 10px;border-radius:10px;background:#E8F2EC;color:#1B4332;font-size:.875rem;font-weight:800;line-height:1.1}
 .mg-cerrar-fin{display:block;width:100%;min-height:48px;margin:8px 0 0;padding:10px 14px;border:2px solid #1B4332;border-radius:12px;background:#fff;color:#1B4332;font-size:1rem;font-weight:800;cursor:pointer;font-family:inherit}
 .mg-cerrar-fin:active{opacity:.75}
+/* v47.09 · NH 48b bloque 1: todo lo que se toca en pantalla mide al menos 48 px (los documentos del mes no cambian) */
+body.nh-admin #app button:not(.toggle-btn),body.nh-admin #app select,body.nh-admin #app input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=range]):not([type=file]){min-height:48px}
+body.nh-admin #app button.cgp-dot{width:3rem;height:3rem}
+body.nh-admin #app .cgp-nom{align-items:center}
+body.nh-admin #app .cg-det-btn{display:flex;align-items:center;justify-content:space-between;gap:10px}

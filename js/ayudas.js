@@ -293,7 +293,7 @@ function retenidoInfoHTML(d){
 }
 function origenCobradoHTML(d){
   const ab=!!DESP["ay-origen"];
-  let h=`<button class="ay-desp" aria-expanded="${ab?"true":"false"}" onclick="DESP['ay-origen']=!DESP['ay-origen'];render()" style="display:flex;align-items:center;gap:10px;min-height:44px;background:none;border:none;color:#2D6A4F;font-size:14.5px;font-weight:700;cursor:pointer;padding:8px 0 0">¿De dónde viene lo cobrado? <span class="mg-acc-fl${ab?" ab":""}" aria-hidden="true"></span></button>`;
+  let h=`<button class="ay-desp" aria-expanded="${ab?"true":"false"}" onclick="DESP['ay-origen']=!DESP['ay-origen'];render()" style="display:flex;align-items:center;gap:10px;min-height:48px;background:none;border:none;color:#2D6A4F;font-size:14.5px;font-weight:700;cursor:pointer;padding:8px 0 0">¿De dónde viene lo cobrado? <span class="mg-acc-fl${ab?" ab":""}" aria-hidden="true"></span></button>`;
   if(ab){
     h+=`<div style="margin-top:6px">`;
     d.grupos.forEach(x=>{ const ok=x.cobrado>=x.total&&x.total>0; h+=`<div style="display:flex;justify-content:space-between;gap:8px;font-size:13.5px;padding:5px 0;border-bottom:1px solid #EFEAE0"><span>Grupo de ${escH(x.p.name.split(" ")[0])}</span><span style="white-space:nowrap"><b style="color:${ok?"#2D6A4F":"var(--dark)"}">${fmtEur(x.cobrado)} €</b> <span style="color:var(--muted);font-size:12px">de ${fmtEur(x.total)} €</span></span></div>`; });
@@ -336,8 +336,8 @@ function ayudasTabHTML(){
         ${_solHistHTML(so)}
         <div class="${repA[so.id]&&!repA[so.id].ok?"sol-falta":"sol-ok"}">${_solAlcanzaHTML(repA[so.id])}</div>
         ${repA[so.id]&&!repA[so.id].ok?`<div style="display:flex;gap:6px;margin-top:8px">
-          <button onclick="solPasarMes('${so.id}')" style="flex:1;min-height:44px;padding:8px;border-radius:10px;border:1.5px solid #2D6A4F;background:#fff;color:#1B4332;font-size:13.5px;font-weight:800;cursor:pointer">Pasar a ${escH(mesSigTxt.toLowerCase())}</button>
-          <button onclick="openModal('soltemporal',{sol:'${so.id}',falta:${repA[so.id].falta}})" style="flex:1;min-height:44px;padding:8px;border-radius:10px;border:1.5px solid #2D6A4F;background:#fff;color:#1B4332;font-size:13.5px;font-weight:800;cursor:pointer">Aporte temporal</button></div>`:""}
+          <button onclick="solPasarMes('${so.id}')" style="flex:1;min-height:48px;padding:8px;border-radius:10px;border:1.5px solid #2D6A4F;background:#fff;color:#1B4332;font-size:13.5px;font-weight:800;cursor:pointer">Pasar a ${escH(mesSigTxt.toLowerCase())}</button>
+          <button onclick="openModal('soltemporal',{sol:'${so.id}',falta:${repA[so.id].falta}})" style="flex:1;min-height:48px;padding:8px;border-radius:10px;border:1.5px solid #2D6A4F;background:#fff;color:#1B4332;font-size:13.5px;font-weight:800;cursor:pointer">Aporte temporal</button></div>`:""}
         <div class="sol-bot" style="display:flex;gap:6px;margin-top:8px">
           <button onclick="solOtorgar('${so.id}')" style="flex:2;padding:9px;border-radius:9px;border:none;background:#1B4332;color:#fff;font-size:13px;font-weight:800;cursor:pointer">Otorgar</button>
           <button onclick="DESP['soled-${so.id}']=!DESP['soled-${so.id}'];render()" aria-expanded="${DESP['soled-'+so.id]?"true":"false"}" style="flex:1;padding:9px;border-radius:9px;border:1px solid var(--border);background:#fff;color:#1B4332;font-size:12.5px;font-weight:800;cursor:pointer">Importe</button>
@@ -379,7 +379,7 @@ function ayudasTabHTML(){
     const gids=[...new Set(pendT.map(x=>x.grupoGid).filter(Boolean))].filter(gid=>gruposCierre().some(g=>g.id===gid));
     if(gids.length&&!SOL_FORM)h+=`<div style="margin-top:14px;padding-top:10px;border-top:1px solid var(--border)"><div style="font-size:13.5px;font-weight:800;color:#1B4332;margin-bottom:6px">💬 Avisar a los responsables de que están apuntadas</div>
       <div style="display:flex;flex-wrap:wrap;gap:6px">${gids.map(gid=>{ const g=gruposCierre().find(x=>x.id===gid), p=DATA.members.find(m=>m.id===g.principalId), n=pendT.filter(x=>x.grupoGid===gid).length;
-        return p?`<button class="cgt-b" style="flex:1 1 45%;background:#15803D;border-color:#15803D;color:#fff;min-height:44px" onclick="solAvisarGrupo('${gid}')">💬 ${escH(p.name.split(" ")[0])} (${n})</button>`:""; }).join("")}</div></div>`; }
+        return p?`<button class="cgt-b" style="flex:1 1 45%;background:#15803D;border-color:#15803D;color:#fff;min-height:48px" onclick="solAvisarGrupo('${gid}')">💬 ${escH(p.name.split(" ")[0])} (${n})</button>`:""; }).join("")}</div></div>`; }
   h+=sinAtenderHTML(); // v46.54 · AY-9
   if(SOL_FORM){
     const asoc=DATA.members.filter(m=>m.type==="asociado"&&activoEnReporte(m)).sort((a,b)=>a.name.localeCompare(b.name)), terc=DATA.members.filter(m=>m.type==="tercero"&&activoEnReporte(m)).sort((a,b)=>a.name.localeCompare(b.name));
@@ -410,7 +410,7 @@ function ayudasTabHTML(){
       <div style="font-size:12.5px;color:var(--muted);margin-top:5px;line-height:1.4">Se otorga en el momento si es para este mes, no hay otras solicitudes delante y el dinero alcanza. Si no, queda en la lista.</div></div>`; // v45.45
   } else h+=`<button onclick="SOL_FORM=true;render()" style="width:100%;margin-top:10px;padding:12px;border-radius:12px;border:1.5px dashed #2D6A4F;background:#fff;color:#1B4332;font-size:14px;font-weight:800;cursor:pointer">＋ Nueva solicitud</button>`;
   // Otorgadas este mes y no otorgadas
-  const desp=(k,t,lista,fn)=>{ if(!lista.length)return ""; const o=!!DESP[k]; let x=`<button class="ay-desp" aria-expanded="${o?"true":"false"}" onclick="DESP['${k}']=!DESP['${k}'];render()" style="display:flex;align-items:center;gap:10px;min-height:44px;background:none;border:none;color:#2D6A4F;font-size:14.5px;font-weight:700;cursor:pointer;padding:8px 0 0">${t} (${lista.length}) <span class="mg-acc-fl${o?" ab":""}" aria-hidden="true"></span></button>`; if(o)x+=lista.map(fn).join(""); return x; };
+  const desp=(k,t,lista,fn)=>{ if(!lista.length)return ""; const o=!!DESP[k]; let x=`<button class="ay-desp" aria-expanded="${o?"true":"false"}" onclick="DESP['${k}']=!DESP['${k}'];render()" style="display:flex;align-items:center;gap:10px;min-height:48px;background:none;border:none;color:#2D6A4F;font-size:14.5px;font-weight:700;cursor:pointer;padding:8px 0 0">${t} (${lista.length}) <span class="mg-acc-fl${o?" ab":""}" aria-hidden="true"></span></button>`; if(o)x+=lista.map(fn).join(""); return x; };
   h+=desp("ay-otor",`Otorgadas en ${mesTxt}`,otor,so=>{ const gp=so.entregaGid&&gruposCierre().find(g=>g.id===so.entregaGid), pp=gp&&DATA.members.find(m=>m.id===gp.principalId);
     return `<div style="display:flex;justify-content:space-between;gap:8px;font-size:13.5px;padding:6px 0;border-bottom:1px solid #EFEAE0"><span>✅ ${escH(so.nombre)} <span style="color:var(--muted);font-size:12px">· ${so.cuotasOtorgadas||so.cuotas} cuotas${pp?` · la entrega ${escH(pp.name.split(" ")[0])}`:""}</span></span><b style="white-space:nowrap">${fmtEur(so.capitalOtorgado||so.capital)} €</b></div>`; });
   h+=desp("ay-no","No otorgadas",noOt,so=>{ const kb="solbor-"+so.id, arm=!!DESP[kb];

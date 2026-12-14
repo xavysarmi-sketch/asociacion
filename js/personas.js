@@ -368,7 +368,7 @@ function nombresPorCorregirHTML(){
   const l=_nombresMal(); if(!l.length)return "";
   return `<div class="mes-card" style="border:1.5px solid #B7D9C3;background:#F4F9F6"><div class="mes-title" style="margin-bottom:6px">✏️ Nombres por corregir · ${l.length}</div>
     ${l.map(m=>`<div style="display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid #DCEBE1;font-size:14.5px"><span style="color:var(--muted)">${escH(m.name)}</span><b>→ ${escH(nombreBonito(m.name))}</b></div>`).join("")}
-    <button class="cgt-b pri" style="width:100%;margin-top:10px;min-height:46px" onclick="corregirNombres()">✓ Corregir ${l.length===1?"el nombre":"los "+l.length+" nombres"}</button>
+    <button class="cgt-b pri" style="width:100%;margin-top:10px;min-height:48px" onclick="corregirNombres()">✓ Corregir ${l.length===1?"el nombre":"los "+l.length+" nombres"}</button>
     <div class="ini-sin" style="margin-top:6px">Sus enlaces no cambian (van por número, no por nombre).</div></div>`;
 }
 // v45.50: cambiar el nombre de una persona (también en sus solicitudes y en los bonos por referido que la nombran)
@@ -763,7 +763,7 @@ function tbCompartir(){
 }
 function tarjetaBienvenidaHTML(m){
   if(m.type!=="asociado")return "";
-  const sx=MODAL.tbSexo||_tbSexoInicial(m), b=(v,t)=>`<button onclick="MODAL.tbSexo='${v}';render()" class="cgt-b ${sx===v?"pri":""}" style="min-height:40px;flex:1">${t}</button>`;
+  const sx=MODAL.tbSexo||_tbSexoInicial(m), b=(v,t)=>`<button onclick="MODAL.tbSexo='${v}';render()" class="cgt-b ${sx===v?"pri":""}" style="min-height:48px;flex:1">${t}</button>`;
   setTimeout(tbPintar,0);
   return `<div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border)"><div class="m-label" style="margin-bottom:6px">🎉 Tarjeta para el grupo de asociados</div>
     <div style="display:flex;gap:8px;margin-bottom:8px">${b("f","Bienvenida (ella)")}${b("m","Bienvenido (él)")}</div>
@@ -1088,7 +1088,7 @@ function _fichaHTMLbase(m,readonly=false){
   const tog=(k)=>`DESP['${mid}-${k}']=!DESP['${mid}-${k}'];render()`;
 
   // v47.04 · NH 48 bloque 1: «← Personas · nombre» en una barra fija arriba (se ve aunque bajes); «Ver como lo ve», debajo
-  let h=readonly?"":barraVolverHTML("nhVolver()",escH(nhVolverTxt()),escH(nombreCorto(m)))+`<div class="nh-bv-extra"><button class="btn-back" style="width:auto;min-width:0;min-height:44px;color:#3D4080" onclick="verAppDe('${esc(m.id)}')">👁️ Ver como lo ve</button></div>`;
+  let h=readonly?"":barraVolverHTML("nhVolver()",escH(nhVolverTxt()),escH(nombreCorto(m)))+`<div class="nh-bv-extra"><button class="btn-back" style="width:auto;min-width:0;min-height:48px;color:#3D4080" onclick="verAppDe('${esc(m.id)}')">👁️ Ver como lo ve</button></div>`;
 
   /* ────────────────────────────────────────────────
      1. TARJETA DE IDENTIDAD
@@ -1397,11 +1397,11 @@ function _fichaHTMLbase(m,readonly=false){
           ${readonly||vistaPersonal()||ap.devuelto?"":(DESP[k]?`<div style="flex-basis:100%;background:#FDF0EE;border:1.5px solid #C0492C;border-radius:10px;padding:10px;margin-top:6px;font-size:13px;color:#7A2418;line-height:1.45">
               <b>¿Anular este aporte?</b> Úsalo solo si se registró por error. Deja de contar en la caja y en lo que se le debe. No se borra: queda marcado como anulado.
               <input id="puanu-mot-${esc(m.id)}-${api}" class="m-input" maxlength="200" placeholder="Motivo (opcional): p. ej. mes equivocado" style="margin:8px 0;font-size:14px">
-              <div style="display:flex;flex-wrap:wrap;gap:6px"><button onclick="puntualAnular('${esc(m.id)}',${api})" style="flex:1 1 8rem;min-height:44px;border-radius:9px;border:none;background:#C0492C;color:#fff;font-weight:800;cursor:pointer;font-family:inherit">Sí, anular</button>
-              <button onclick="DESP['${k}']=false;render()" style="flex:1 1 8rem;min-height:44px;border-radius:9px;border:1px solid #D9C9B0;background:#fff;color:#6E6048;font-weight:700;cursor:pointer;font-family:inherit">No, dejarlo</button></div></div>`
+              <div style="display:flex;flex-wrap:wrap;gap:6px"><button onclick="puntualAnular('${esc(m.id)}',${api})" style="flex:1 1 8rem;min-height:48px;border-radius:9px;border:none;background:#C0492C;color:#fff;font-weight:800;cursor:pointer;font-family:inherit">Sí, anular</button>
+              <button onclick="DESP['${k}']=false;render()" style="flex:1 1 8rem;min-height:48px;border-radius:9px;border:1px solid #D9C9B0;background:#fff;color:#6E6048;font-weight:700;cursor:pointer;font-family:inherit">No, dejarlo</button></div></div>`
             :`<div style="flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">
-              <button onclick="puntualCorregir('${esc(m.id)}',${api})" style="flex:1 1 7rem;min-height:40px;border-radius:9px;border:1.5px solid #2D6A4F;background:#fff;color:#1B4332;font-size:13px;font-weight:800;cursor:pointer;font-family:inherit">✏️ Corregir</button>
-              <button onclick="puntualAnularPedir('${esc(m.id)}',${api})" style="flex:1 1 7rem;min-height:40px;border-radius:9px;border:1.5px solid #D9C9B0;background:#fff;color:#8A4F12;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit">Anular (registrado por error)</button></div>`)}
+              <button onclick="puntualCorregir('${esc(m.id)}',${api})" style="flex:1 1 7rem;min-height:48px;border-radius:9px;border:1.5px solid #2D6A4F;background:#fff;color:#1B4332;font-size:13px;font-weight:800;cursor:pointer;font-family:inherit">✏️ Corregir</button>
+              <button onclick="puntualAnularPedir('${esc(m.id)}',${api})" style="flex:1 1 7rem;min-height:48px;border-radius:9px;border:1.5px solid #D9C9B0;background:#fff;color:#8A4F12;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit">Anular (registrado por error)</button></div>`)}
         </div>`;
       });
       h+=`</div>`;
@@ -1772,7 +1772,7 @@ ${REGLAS.APORTE_TEMPORAL_PLAZOS.map(p=>`  <button class="m-opt pu-pl-opt${p===pl
 </div>
 <div id="pu-aviso" role="status" aria-live="polite" style="font-size:14px;font-weight:700;color:#1B4332;background:#FFF8EC;border:1.5px solid #E8C88A;border-radius:12px;padding:10px 12px;margin-bottom:14px;line-height:1.45${c0?"":";display:none"}">${c0?escH(_puntAviso(c0)):""}</div>
 <button id="pu-guardar" class="m-primary" onclick="puntualGuardar('${esc(m.id)}')">${ed?"Guardar la corrección":"Guardar aporte temporal"}</button>
-<button onclick="closeModal()" style="width:100%;margin-top:8px;min-height:44px;padding:10px;border-radius:14px;background:var(--bg);color:var(--dark);font-size:14px;font-weight:700;border:2px solid var(--border);cursor:pointer;font-family:inherit">Cancelar</button>`;
+<button onclick="closeModal()" style="width:100%;margin-top:8px;min-height:48px;padding:10px;border-radius:14px;background:var(--bg);color:var(--dark);font-size:14px;font-weight:700;border:2px solid var(--border);cursor:pointer;font-family:inherit">Cancelar</button>`;
 }
 function _puntLeer(){
   return {cap:parseInt(document.getElementById("pu-monto")?.value)||0,

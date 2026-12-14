@@ -666,7 +666,7 @@ function _appColaLista(modo){ if(modo===true)modo="todos"; if(!modo)modo="sin"; 
 function abrirColaApp(modo){ openModal("app_cola",{modo:modo||"sin",hechos:[]}); if(!APP_INST)cargarInstalaciones(true); }
 function appColaModalHTML(){
   const modo=MODAL.modo||(MODAL.todos?"todos":"sin"), lista=_appColaLista(modo), env=_appEnviados(), sig=lista.find(m=>!MODAL.hechos.includes(m.id));
-  const chip=(v,t)=>`<button onclick="MODAL.modo='${v}';MODAL.hechos=[];render()" class="cgt-b ${modo===v?"pri":""}" style="min-height:40px">${t}</button>`;
+  const chip=(v,t)=>`<button onclick="MODAL.modo='${v}';MODAL.hechos=[];render()" class="cgt-b ${modo===v?"pri":""}" style="min-height:48px">${t}</button>`;
   let h=`<div class="modal-title">💬 Enviar la app, uno a uno</div>
     <div class="cgt-btns" style="margin:0 0 10px;flex-wrap:wrap">${chip("sin",`Sin enviar (${_appColaLista("sin").length})`)}${chip("noinst",`Sin instalar (${APP_INST?_appColaLista("noinst").length:"…"})`)}${chip("todos",`Todos (${_appColaLista("todos").length})`)}</div>`;
   if(modo==="noinst"&&!APP_INST)return h+`<div class="ini-sin" style="margin:6px 0 14px">Comprobando quién la tiene instalada…</div><button class="m-sec" onclick="closeModal()">Cerrar</button>`;

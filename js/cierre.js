@@ -400,7 +400,7 @@ function cierreMesHTML(){
       <div class="ay-fila ay-total"><span>En caja al cerrar</span><b>${fmtEur(r.enCaja)} €</b></div>`:""}
       ${(c.conAvisos||[]).length?`<div style="margin-top:6px;font-size:13px;color:#8A4F12">${c.conAvisos.map(x=>"⚠️ "+escH(x)).join("<br>")}</div>`:""}
       ${papeles}
-      <button onclick="reabrirMesToque()" class="cgt-b ${armR?"arm":""}" style="width:100%;margin-top:12px;min-height:44px;${armR?"":"border-color:#C9BFAF;color:#5F5A55"}">${armR?"¿Reabrir "+mesTxt+"? Toca otra vez":"🔓 Reabrir el mes"}</button></div>`;
+      <button onclick="reabrirMesToque()" class="cgt-b ${armR?"arm":""}" style="width:100%;margin-top:12px;min-height:48px;${armR?"":"border-color:#C9BFAF;color:#5F5A55"}">${armR?"¿Reabrir "+mesTxt+"? Toca otra vez":"🔓 Reabrir el mes"}</button></div>`;
   }
   const k=comprobacionCierre(), malos=k.lista.filter(x=>!x.ok).length, arm=!!DESP["cerrar-mes"], nErrA=auditarNHCached().errores.length; // v46.5: con errores no se cierra
   return `<div class="mes-card" id="cierre-mes"><div class="mes-title" style="margin-bottom:8px">🔒 Cierre de ${mesTxt}</div>

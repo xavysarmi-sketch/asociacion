@@ -184,12 +184,12 @@ function _torreFichaHTML(p,d){
   if(!p.decidible) pie=`<div style="font-size:12.5px;color:#A93C25">Nombre de ficha no válido: pide a Claude que la renombre (AAAA-MM-DD_autor_tema).</div>`;
   else if(guardando) pie=`<div style="font-size:13px;color:var(--muted)">Guardando…</div>`;
   else if(!dec) pie=_torreBotonesHTML(p);
-  else if(cambiando) pie=_torreBotonesHTML(p)+`<button onclick="TORRE_CAMBIANDO=null;render()" style="margin-top:6px;min-height:40px;background:none;border:none;color:var(--muted);font-size:13px;font-weight:700;cursor:pointer;padding:6px 0">No cambiar</button>`;
+  else if(cambiando) pie=_torreBotonesHTML(p)+`<button onclick="TORRE_CAMBIANDO=null;render()" style="margin-top:6px;min-height:48px;background:none;border:none;color:var(--muted);font-size:13px;font-weight:700;cursor:pointer;padding:6px 0">No cambiar</button>`;
   else{
     const chip=`<span style="font-size:12.5px;font-weight:700;color:#14432A;background:#D8F3DC;padding:3px 10px;border-radius:20px">${_TORRE_DEC_TXT[dec.d]||escH(dec.d)} · ${escH(new Date(dec.t).toLocaleDateString("es-ES",{day:"2-digit",month:"2-digit"}))}</span>`;
     const bloqueo=p.bloqueo&&dec.d!=="mas_tarde"&&!(d&&d.generado&&dec.t>d.generado)?`<div style="font-size:12.5px;color:#A64B19;margin-top:6px">⚠️ ${escH(p.bloqueo)}</div>`:"";
     pie=`<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">${chip}
-        <button onclick="TORRE_CAMBIANDO='${esc(p.id)}';render()" style="margin-left:auto;min-height:40px;padding:6px 12px;border-radius:10px;border:1.5px solid #1B4332;background:#fff;color:#1B4332;font-size:13px;font-weight:800;cursor:pointer">Cambiar decisión</button>
+        <button onclick="TORRE_CAMBIANDO='${esc(p.id)}';render()" style="margin-left:auto;min-height:48px;padding:6px 12px;border-radius:10px;border:1.5px solid #1B4332;background:#fff;color:#1B4332;font-size:13px;font-weight:800;cursor:pointer">Cambiar decisión</button>
       </div>${bloqueo}`;
   }
   return `<div style="padding:10px 0;border-top:1px solid #EFEAE0">
@@ -211,7 +211,7 @@ function _torreBandejaHTML(d){
   sin.concat(hechas).forEach(p=>{ h+=_torreFichaHTML(p,d); });
   if(tarde.length){
     const ab=!!DESP["torre-tarde"];
-    h+=`<button aria-expanded="${ab?"true":"false"}" onclick="DESP['torre-tarde']=!DESP['torre-tarde'];render()" style="display:flex;align-items:center;gap:10px;width:100%;min-height:44px;background:none;border:none;border-top:1px solid #EFEAE0;color:#2D6A4F;font-size:14.5px;font-weight:700;cursor:pointer;padding:8px 0 0;text-align:left">⏳ ${tarde.length} en «Más tarde» <span class="mg-acc-fl${ab?" ab":""}" aria-hidden="true"></span></button>`;
+    h+=`<button aria-expanded="${ab?"true":"false"}" onclick="DESP['torre-tarde']=!DESP['torre-tarde'];render()" style="display:flex;align-items:center;gap:10px;width:100%;min-height:48px;background:none;border:none;border-top:1px solid #EFEAE0;color:#2D6A4F;font-size:14.5px;font-weight:700;cursor:pointer;padding:8px 0 0;text-align:left">⏳ ${tarde.length} en «Más tarde» <span class="mg-acc-fl${ab?" ab":""}" aria-hidden="true"></span></button>`;
     if(ab) tarde.forEach(p=>{ h+=_torreFichaHTML(p,d); });
   }
   h+=`<div style="font-size:11.5px;color:var(--muted);margin-top:10px">Cada noche el revisor ordena lo decidido: las aprobadas pasan a «aprobadas» (sin aplicar nada: las aplica Claude Code con tu OK) y las descartadas, a «descartadas».</div></div>`;

@@ -637,3 +637,8 @@ body.nh-app .toast{top:auto;bottom:calc(96px + env(safe-area-inset-bottom));whit
 .nha-atras span{font-size:26px;line-height:.8;margin-top:-3px}
 .nha-top.sec .nha-logo{display:none}
 .nha-top.sec .nha-top-sub{display:none}
+/* v47.09 · NH 48b bloque 1: todo lo que se toca mide al menos 48 px */
+.nh-app #app button,.nh-app #app select,.nh-app #app input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=range]):not([type=file]){min-height:48px}
+.nha-ctl-c{flex:0 0 48px;width:48px;height:48px}
+.nha-gfl{min-width:48px;display:inline-flex;align-items:center;justify-content:center}
+.nha-pie-b{padding:2px 10px}
