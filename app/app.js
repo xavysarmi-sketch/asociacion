@@ -790,6 +790,7 @@ function nhaMasHTML(m){
   if(nhaMpPuede(m))h+=`<button class="nha-invitar" onclick="nhaMpAbrir()"><span class="nha-acc-ic">${_icSVG("sprout")}</span><span><b>Mi permanencia</b><small>Ampliar, pausar o terminar</small></span><span class="nha-fl-c">›</span></button>`; // v46.83 · GE-9
   if(aval)h+=`<div class="ft-card"><div class="ft-card-title">🤝 Aval</div>${aval}</div>`;
   if(!esTerc&&m.joinMonth&&NHA_PRUEBA_INV)h+=`<button class="nha-invitar" onclick="nhaIr('invitar')"><span class="nha-acc-ic">${_icSVG("share")}</span><span><b>Invitar a alguien</b><small>Mándale la información por WhatsApp</small></span><span class="nha-fl-c">›</span></button>`; // v46.18
+  h+=`<div class="nha-card"><div class="nha-card-tit" style="margin-bottom:4px">Tamaño de letra</div><div class="nha-txt" style="margin:0 0 10px">Agranda toda la app en este teléfono.</div>${tamanoLetraHTML()}</div>`; // v47.11 · NH 48b bloque 3
   h+=`<div class="nha-sec">Preguntas frecuentes</div>`+nhaFaqHTML();
   h+=`<div class="nha-sec">Tu enlace es privado</div><div class="nha-card nha-txt">Con tu enlace se ve tu cuenta: <b>no lo compartas</b>. Si crees que alguien más lo tiene, pídele al coordinador uno nuevo y el antiguo dejará de funcionar.</div>`;
   return h;

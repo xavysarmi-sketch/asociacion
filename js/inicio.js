@@ -191,15 +191,10 @@ function ayudaOkEnviarWA(){
 }
 
 // ── Texto grande (por aparato; se guarda en este teléfono) ───────────────────
-function textoGrandeActivo(){ try{ return localStorage.getItem("nh-texto-grande")==="1"; }catch(e){ return false; } }
-function cambiarTextoGrande(){
-  const v=!textoGrandeActivo();
-  try{ localStorage.setItem("nh-texto-grande",v?"1":"0"); }catch(e){}
-  render(); toast(v?"Texto grande activado":"Texto normal");
-}
+// v47.11: el interruptor «Texto grande» pasa a ser «Tamaño de letra» con tres tamaños (tamanoLetraHTML, js/general.js)
+function textoGrandeActivo(){ return nhLetraElegida()>1; }
 function pantallaAjustesHTML(){
-  const on=textoGrandeActivo();
-  return `<div class="mes-card"><div class="mes-title" style="margin-bottom:8px">👁️ Pantalla</div>
-    <button onclick="cambiarTextoGrande()" class="ini-fila-claro"><span>Texto grande <span class="ini-sin" style="display:block;margin:2px 0 0">Agranda toda la app en este teléfono</span></span><b class="interruptor${on?" on":""}"><i></i></b></button>
+  return `<div class="mes-card"><div class="mes-title" style="margin-bottom:4px">👁️ Tamaño de letra</div>
+    <div class="ini-sin" style="margin:0 0 10px">Agranda toda la app en este teléfono.</div>${tamanoLetraHTML()}
   </div>`;
 }

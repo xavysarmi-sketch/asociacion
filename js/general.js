@@ -362,9 +362,31 @@ function navIr(tab){
 function barraVolverHTML(accion,txt,titulo){
   return `<div class="nh-barra-volver"><button class="nh-bv-btn" onclick="${accion}">← ${txt}</button>${titulo?`<div class="nh-bv-tit">${titulo}</div>`:""}</div>`;
 }
+// v47.11 · NH 48b bloque 3: «Tamaño de letra» en Más (Normal · Grande +15 % · Muy grande +30 %), guardado solo en este
+// teléfono (administrador: nh-letra; asociados: nha-letra, para que no se mezclen en el mismo móvil). Manda lo mayor entre
+// lo elegido y el tamaño del iPhone. Quien tenía «Texto grande» (nh-texto-grande, v45.39) empieza en Grande.
+const NH_LETRAS=[[1,"Normal"],[1.15,"Grande"],[1.3,"Muy grande"]];
+function _nhLetraClave(){ return window.NH_ES_APP_ASOCIADOS?"nha-letra":"nh-letra"; }
+function nhLetraElegida(){
+  try{ const g=localStorage.getItem(_nhLetraClave());
+    if(g!==null){ const v=parseFloat(g); return v===1.15||v===1.3?v:1; }
+    if(!window.NH_ES_APP_ASOCIADOS&&localStorage.getItem("nh-texto-grande")==="1")return 1.15;
+  }catch(e){}
+  return 1;
+}
+function nhCambiarLetra(v){
+  try{ localStorage.setItem(_nhLetraClave(),String(v)); }catch(e){}
+  render(); const n=NH_LETRAS.find(x=>x[0]===v); toast("Letra: "+(n?n[1]:"Normal"));
+}
+function tamanoLetraHTML(){
+  const el=nhLetraElegida(), sis=nhLetraSistema();
+  return `<div class="nh-letra-sel" role="group" aria-label="Tamaño de letra">${NH_LETRAS.map(([v,t],i)=>`<button type="button" class="${el===v?"on":""}" aria-pressed="${el===v}" onclick="nhCambiarLetra(${v})"><span class="nh-letra-aa" style="font-size:${[15,19,23][i]}px" aria-hidden="true">Aa</span><span>${t}</span></button>`).join("")}</div>`
+    +(sis>el?`<div class="nh-letra-nota">Tu iPhone ya tiene la letra más grande, y aquí manda la mayor de las dos.</div>`:"");
+}
 function nhEscalaLetra(){
   let e=nhLetraSistema();
-  try{ if(!window.NH_ES_APP_ASOCIADOS&&document.body.classList.contains("nh-grande"))e=Math.max(e,1.12); }catch(err){}
+  try{ const usa=window.NH_ES_APP_ASOCIADOS?!(typeof NHA_ADM!=="undefined"&&NHA_ADM):document.body.classList.contains("nh-grande"); // «Ver como lo ve»: sin lo elegido aquí
+    if(usa)e=Math.max(e,nhLetraElegida()); }catch(err){}
   return e;
 }
 function _nhAplicarLetra(){
@@ -478,7 +500,7 @@ function _renderPantalla(){
   // v45.39: el nuevo orden y la letra más grande son solo para la app del administrador
   // (los enlaces de los asociados, «Así lo ve» y los papeles del mes se ven como siempre)
   document.body.classList.toggle("nh-admin",!READONLY_ID&&!VISTA_ASOC&&!ES_MODO_GRUPO&&!DOC_IMP);
-  document.body.classList.toggle("nh-grande",!READONLY_ID&&!VISTA_ASOC&&!ES_MODO_GRUPO&&!DOC_IMP&&textoGrandeActivo());
+  document.body.classList.toggle("nh-grande",!READONLY_ID&&!VISTA_ASOC&&!ES_MODO_GRUPO&&!DOC_IMP&&nhLetraElegida()>1); // v47.11
   if(READONLY_ID){renderReadonly();return;}
   if(VISTA_ASOC){if(DATA.members.some(x=>x.id===VISTA_ASOC.mid)){renderVistaAsoc();return;}VISTA_ASOC=null;}
   if(ES_MODO_GRUPO){renderGrupo();return;}
