@@ -236,8 +236,8 @@ function setSearch(val){
 
 // v47.05 · NH 48 bloque 2: lo escrito en los buscadores de Personas y Cobros se conserva al abrir una ficha y volver, al marcar
 // a alguien o al cambiar de pestaña (solo en memoria; al recargar la app se vacía). Tras cada pintado se vuelve a filtrar.
-let _BUSCA={asoc:"",cierre:"",app:"",tel:""}; // v47.13: también los buscadores de App de asociados y Teléfonos
-function _nhBuscarOtraVez(){ try{ [["asoc","#asoc-listas"],["cierre","#cierre-listas"],["app","#mg-app-lista"],["tel","#mg-tel-lista"]].forEach(([k,sel])=>{ if(_BUSCA[k]&&document.querySelector(sel))filtrarEnVivo(_BUSCA[k],sel); }); }catch(e){} }
+let _BUSCA={asoc:"",cierre:"",app:"",tel:"",g:""}; // v47.13: también los buscadores de App de asociados y Teléfonos
+function _nhBuscarOtraVez(){ try{ if(MODAL&&MODAL.type==="buscar"&&_BUSCA.g)_nhBuscaG(_BUSCA.g); [["asoc","#asoc-listas"],["cierre","#cierre-listas"],["app","#mg-app-lista"],["tel","#mg-tel-lista"]].forEach(([k,sel])=>{ if(_BUSCA[k]&&document.querySelector(sel))filtrarEnVivo(_BUSCA[k],sel); }); }catch(e){} }
 function filtrarEnVivo(texto, scopeSelector){
   const q=(texto||"").toLowerCase().trim();
   const scope=document.querySelector(scopeSelector)||document;
@@ -335,7 +335,7 @@ function _nhMasFijas(){ try{
 // La app NUNCA llama a history.back(): uno de más sacaría de la app.
 function nhGuardaAtras(){ try{ if(!(history.state&&history.state.nhSim))history.pushState({nhSim:1,nhNav:1},""); }catch(e){} }
 let _NH_DATOS_ARM=0;
-function _nhVentanaConDatos(){ const r=document.querySelector(".modal-bg .modal-sheet"); if(!r)return false;
+function _nhVentanaConDatos(){ if(MODAL&&MODAL.type==="buscar")return false; const r=document.querySelector(".modal-bg .modal-sheet"); if(!r)return false;
   return [...r.querySelectorAll("input,textarea,select")].some(el=>{ if(el.type==="checkbox"||el.type==="radio")return el.checked!==el.defaultChecked;
     if(el.tagName==="SELECT")return [...el.options].some(o=>o.selected!==o.defaultSelected); if(el.type==="range"||el.type==="hidden")return false; return el.value!==el.defaultValue; }); }
 function nhAtrasNavegador(){
@@ -372,6 +372,32 @@ function navIr(tab){
   if(tab==="manage"){ FICHA_ID=null; irGestion(); } else { TAB=tab; FICHA_ID=null; render(); }
   if(tab==="inicio")_PILA_NAV=[]; // v47.06: Inicio, abajo, empieza el recorrido de cero
   window.scrollTo(0,enSuLista?0:(_Y_VISTA[_nhVista()]||0));
+}
+// v47.14 · NH 48c bloque 1: buscador desde cualquier pantalla (lupa arriba, en la cabecera). Ventana «buscar» (MODAL), con la
+// lista de todas las personas ya pintada y oculta: al escribir se filtra sin volver a pintar (el teclado no se cierra). Sin
+// acentos ni mayúsculas («angel» encuentra «Ángel»). Desde cada persona: su ficha, sus aportes, sus ayudas o copiar su enlace.
+// Al abrir la ficha, «← Volver» y el Atrás del móvil vuelven a donde estabas (el recorrido de la v47.06). Solo lee DATA.
+function _nhSinAcentos(t){ return String(t||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,""); }
+function nhBuscarAbrir(){ _BUSCA.g=""; openModal("buscar"); const i=document.getElementById("busca-g"); if(i)i.focus(); } // el foco, en el mismo toque: así el iPhone abre el teclado
+function _nhBuscaG(t){
+  const q=_nhSinAcentos(t).trim(), cont=document.getElementById("busca-g-res"); if(!cont)return;
+  let n=0; cont.querySelectorAll(".bg-fila").forEach(f=>{ const v=!!q&&f.getAttribute("data-n").includes(q); f.style.display=v?"":"none"; if(v)n++; });
+  const ay=document.getElementById("busca-g-vacio"); if(ay)ay.textContent=!q?"Escribe parte del nombre.":n?"":"No hay nadie con ese nombre.";
+  if(ay)ay.style.display=!q||!n?"":"none";
+}
+function _nhBuscaIr(mid,tab){ MODAL=null; openFicha(mid); if(tab&&tab!=="resumen"){ FICHA_TAB=tab; render(); window.scrollTo(0,0); } }
+function buscarModalHTML(){
+  const L=DATA.members.slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),"es"));
+  const fila=m=>{ const terc=m.type==="tercero", sal=!!m.baja, enl=tieneFichaApp(m)&&m.codigoApp;
+    const tipo=sal?"Salió":terc?"Tercero":"Asociado";
+    const b=(fn,ic,txt)=>`<button type="button" class="bg-b" onclick="${fn}">${ic} ${txt}</button>`;
+    return `<div class="bg-fila" data-n="${escH(_nhSinAcentos(m.name+" "+(m.nombreCorto||"")))}" style="display:none">
+      <div class="bg-nom">${escH(m.name)} <span class="bg-tipo${sal?" sal":terc?" ter":""}">${tipo}</span></div>
+      <div class="bg-bs">${b(`_nhBuscaIr('${esc(m.id)}','resumen')`,"👤","Ficha")}${terc?"":b(`_nhBuscaIr('${esc(m.id)}','aportes')`,"💰","Aportes")}${b(`_nhBuscaIr('${esc(m.id)}','ayudas')`,"🤝","Ayudas")}${enl?b(`copiarEnlaceApp('${esc(m.id)}')`,"🔗","Copiar enlace"):""}</div></div>`; };
+  return `<div class="modal-title">🔍 Buscar persona</div>
+    <input id="busca-g" class="bg-input" type="search" inputmode="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Nombre o parte del nombre" value="${escH(_BUSCA.g||"")}" oninput="_BUSCA.g=this.value;_nhBuscaG(this.value)">
+    <div id="busca-g-vacio" class="bg-vacio">Escribe parte del nombre.</div>
+    <div id="busca-g-res">${L.map(fila).join("")}</div>`;
 }
 // v47.04 · NH 48 bloque 1: barra fija arriba con «← Volver» y el nombre de la pantalla (css .nh-barra-volver). titulo ya escapado.
 function barraVolverHTML(accion,txt,titulo){
@@ -556,6 +582,7 @@ function _renderPantalla(){
   const yOpts=YEARS.map(y=>`<option value="${y}"${y===ry?" selected":""}>${y}</option>`).join("");
 
   let h=`<div class="header">
+    ${READONLY_ID||VISTA_ASOC||ES_MODO_GRUPO||DOC_IMP?"":`<button type="button" class="h-buscar" onclick="nhBuscarAbrir()" aria-label="Buscar persona">${_icSVG("search")}</button>`}<!-- v47.14 -->
     <div class="h-title">NUEVOS HORIZONTES</div>
     <div class="h-date-row">
       <span style="color:rgba(255,255,255,.75);font-size:13px;font-weight:600">📅 <span class="h-mes-txt">Mes de trabajo</span></span>
@@ -1144,7 +1171,7 @@ function _renderPantalla(){
 
   if(MODAL){
     const dismissable=MODAL.type!=="wa_queue"&&MODAL.type!=="sync_conflict";
-    h+=`<div class="modal-bg" ${dismissable?`onclick="closeModal()"`:""} ><div class="modal-sheet" onclick="event.stopPropagation()"><div class="modal-handle"></div>${_nhCerrarFijoHTML()}`; // v46.86: «✕ Cerrar» fijo
+    h+=`<div class="modal-bg${MODAL.type==="buscar"?" nh-busca":""}" ${dismissable?`onclick="closeModal()"`:""} ><div class="modal-sheet" onclick="event.stopPropagation()"><div class="modal-handle"></div>${_nhCerrarFijoHTML()}`; // v46.86: «✕ Cerrar» fijo
     if(MODAL.type==="member")h+=memberFormHTML();
     if(MODAL.type==="loan")h+=loanFormHTML();
     if(MODAL.type==="cierreloan")h+=cierreLoanFormHTML();
@@ -1172,6 +1199,7 @@ function _renderPantalla(){
     if(MODAL.type==="importar")h+=importarModalHTML(); // v45.21
     if(MODAL.type==="bienvenida")h+=bienvenidaModalHTML(); // v45.21
     if(MODAL.type==="telefono")h+=telefonoModalHTML(); // v45.22
+    if(MODAL.type==="buscar")h+=buscarModalHTML(); // v47.14
     if(MODAL.type==="ayuda_ok")h+=ayudaOkModalHTML(); // v45.39
     if(MODAL.type==="solvarias")h+=solVariasModalHTML(); // v46.54 · AY-9
     if(MODAL.type==="soltemporal")h+=solTemporalModalHTML(); // v46.54 · AT-1

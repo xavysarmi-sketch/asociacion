@@ -1860,3 +1860,22 @@ body.nh-admin #app .cg-det-btn{display:flex;align-items:center;justify-content:s
 /* v47.13 · NH 48b bloque 5: App de asociados, Teléfonos y Permanencias en pantalla propia (desde Más) */
 .mas-sub-tit{margin:16px 0 8px;font-size:16px;font-weight:800;color:var(--dark)}
 .mas-sub-busca{width:100%;padding:12px 14px;border:1.5px solid var(--border);border-radius:12px;font-size:16px;box-sizing:border-box;margin:0 0 10px;background:#fff}
+/* v47.14 · NH 48c bloque 1: buscador desde cualquier pantalla */
+.h-buscar{position:absolute;top:calc(22px + env(safe-area-inset-top));right:10px;z-index:2;width:48px;height:48px;min-height:48px;display:flex;align-items:center;justify-content:center;border:none;border-radius:14px;background:rgba(255,255,255,.16);color:#fff;cursor:pointer;padding:0}
+.h-buscar .ic{width:24px;height:24px}
+@media screen and (max-width:767px){ .header:has(.h-buscar) .h-title{min-height:48px;display:flex;align-items:center;justify-content:center;padding:0 52px;box-sizing:border-box} }
+@media screen and (max-width:359px){ body.nh-admin .header:has(.h-buscar) .h-title{font-size:18px;letter-spacing:.5px} }
+.h-buscar:active{background:rgba(255,255,255,.3)}
+.modal-bg.nh-busca{align-items:flex-start}
+.modal-bg.nh-busca .modal-sheet{border-radius:0 0 20px 20px;padding-top:calc(16px + env(safe-area-inset-top));max-height:92vh}
+.bg-input{width:100%;box-sizing:border-box;padding:12px 14px;border:2px solid #1B4332;border-radius:12px;font-size:17px;margin:4px 0 10px;background:#fff;-webkit-appearance:none;appearance:none}
+.bg-vacio{color:var(--muted);font-size:15px;padding:6px 2px}
+.bg-fila{padding:10px 0 12px;border-bottom:1px solid #EFEAE0}
+.bg-nom{font-size:16px;font-weight:800;color:var(--dark);margin-bottom:8px}
+.bg-tipo{display:inline-block;margin-left:6px;padding:2px 9px;border-radius:20px;background:#E8F2EC;color:#1B4332;font-size:14px;font-weight:700;vertical-align:1px}
+.bg-tipo.ter{background:#FBEEDF;color:#8A4F12}
+.bg-tipo.sal{background:#EEE;color:#555}
+.bg-bs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.bg-b{min-height:48px;padding:8px 6px;border:1.5px solid #2D6A4F;border-radius:12px;background:#fff;color:#1B4332;font-size:15px;font-weight:700;font-family:inherit;cursor:pointer}
+.bg-b:active{background:#E8F2EC}
+@media screen and (min-width:768px){ body.nh-admin:not(.doc-abierto) .header .h-buscar{top:50%;transform:translateY(-50%);right:16px;background:#E8F2EC;color:#1B4332;border:1px solid #CFE3D6} body.nh-admin:not(.doc-abierto) .header .h-buscar:hover{background:#D5EADD} }
