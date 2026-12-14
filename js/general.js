@@ -393,14 +393,17 @@ function _nhBuscaG(t){
 // «Descartar» y a las 24 horas. No se usa al ver una ficha (?socio=), al ver la app como un asociado ni con &adm=1.
 // Administrador: las ventanas de la lista _NH_BORR_TIPOS y la «Nueva solicitud» de Ayudas (se copian sus casillas).
 // Asociados: la persona autorizada, el cambio de la solicitud y «Pedir una ayuda» del simulador (con el comentario).
-const _NH_BORR_CLAVE="nh-borrador", _NH_BORR_MAX=24*3600e3;
+const _NH_BORR_MAX=24*3600e3;
+// v47.18 (NH 49 bloque 1): cada app en su propio hueco. Las dos están en la misma dirección y comparten lo guardado en el
+// teléfono: con un solo «nh-borrador», al abrir una app se borraba lo que la otra tenía a medias.
+function _nhBorrClave(){ return _nhBorrAso()?"nha-borrador":"nh-borrador"; }
 const _NH_BORR_TIPOS={member:"Alta de persona",baja:"Baja",puntual:"Aporte puntual",extra:"Aporte extra",referido:"Referido",ciclo:"Cambio de permanencia",avalista:"Avalista",pausa:"Pausa",retirada:"Retirada",telefono:"Teléfono",autorizado:"Persona autorizada",nombre:"Cambio de nombre",editloan:"Corregir una ayuda",cierreloan:"Cerrar una ayuda",histloan:"Ayuda antigua",soltemporal:"Aporte temporal",solvarias:"Varias solicitudes"};
 let _nhBorrListo=false, _nhBorrToc=null, _nhBorrT=null, _nhBorrRest=false;
 const _nhBorrAso=()=>typeof NHA!=="undefined";
 function _nhBorrFuera(){ if(_nhBorrAso())return !!(typeof NHA_ADM!=="undefined"&&NHA_ADM); // en la app de asociados VISTA_ASOC es la propia persona
   return !!((typeof READONLY_ID!=="undefined"&&READONLY_ID)||(typeof VISTA_ASOC!=="undefined"&&VISTA_ASOC)||(typeof DOC_IMP!=="undefined"&&DOC_IMP)); }
-function _nhBorrLeer(){ try{ const d=JSON.parse(localStorage.getItem(_NH_BORR_CLAVE)||"null"); return d&&typeof d==="object"&&d.k?d:null; }catch(e){ return null; } }
-function _nhBorrQuitar(){ try{ localStorage.removeItem(_NH_BORR_CLAVE); }catch(e){} }
+function _nhBorrLeer(){ try{ const d=JSON.parse(localStorage.getItem(_nhBorrClave())||"null"); return d&&typeof d==="object"&&d.k?d:null; }catch(e){ return null; } }
+function _nhBorrQuitar(){ try{ localStorage.removeItem(_nhBorrClave()); }catch(e){} }
 function _nhBorrRaiz(){ if(_nhBorrAso())return null;
   if(MODAL&&_NH_BORR_TIPOS[MODAL.type])return document.querySelector(".modal-bg .modal-sheet");
   if(!MODAL&&TAB==="ayudas"&&typeof SOL_FORM!=="undefined"&&SOL_FORM)return document.getElementById("so-form"); return null; }
@@ -423,7 +426,7 @@ function _nhBorrFoto(k){ // lo escrito ahora, o null si no hay nada que guardar
   let modal=null; try{ modal=MODAL?JSON.parse(JSON.stringify(MODAL)):null; }catch(e){ return null; }
   return {k,t:Date.now(),tab:TAB,ficha:FICHA_ID||null,modal,c,b:bs}; }
 function _nhBorrGuardar(){ clearTimeout(_nhBorrT); _nhBorrT=null; if(!_nhBorrListo||_nhBorrRest||_nhBorrFuera())return; const k=_nhBorrClase(); if(!k)return;
-  const f=_nhBorrFoto(k); if(!f)return; try{ localStorage.setItem(_NH_BORR_CLAVE,JSON.stringify(f)); }catch(e){} }
+  const f=_nhBorrFoto(k); if(!f)return; try{ localStorage.setItem(_nhBorrClave(),JSON.stringify(f)); }catch(e){} }
 function _nhBorrPronto(ev){ if(!_nhBorrListo||_nhBorrFuera())return; const k=_nhBorrClase(); if(!k)return;
   if(!_nhBorrAso()){ const r=_nhBorrRaiz(); if(!r||!ev||!r.contains(ev.target))return; if(ev.type!=="click")_nhBorrToc=k; else if(_nhBorrToc!==k)return; }
   clearTimeout(_nhBorrT); _nhBorrT=setTimeout(_nhBorrGuardar,ev&&ev.type==="click"?80:400); }
