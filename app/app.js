@@ -964,7 +964,7 @@ function nhaFaq(){
       +`El aporte de ${R.APORTE_ALTO} € cuenta desde que pagas tu primer mes a ${R.APORTE_ALTO} €. Si pides más de lo que podrías con ${R.APORTE_MINIMO} €, mantienes ese aporte hasta pagar tu última cuota. Por encima de ${_miles(R.AYUDA_MAX_SIN_APROBACION)} € o de ${R.CUOTAS_SIN_APROBACION} cuotas, la aprueba antes el coordinador. La última cuota cae, como mucho, en el último mes de tu permanencia. Si ya tienes una ayuda o una solicitud, lo que te queda por devolver se resta: con un máximo de 1.000 € y 250 € por devolver, puedes pedir hasta 750 €.<br><br>Si necesitas más, puedes ampliar tu permanencia o aumentar tus aportes, y con ello también tus beneficios. Pruébalo en «¿Cuánto puedo pedir?».`], // v46.56: AY-10 (Maestro v18.82)
     ["¿Cómo pido una ayuda?",`En <b>Ayudas → ¿Cuánto puedo pedir?</b> elige la cantidad y los meses. Si te encaja, toca <b>«Pedir esta ayuda»</b>. Al coordinador le llega tu petición, la revisa y te avisa. Si se aprueba, la verás en «Ayudas».`],
     ["¿Qué es la permanencia?",`Es el tiempo que te comprometes a estar en el fondo: <b>12, 24 o 36 meses</b>. Cuanto más larga, más beneficio ganas y más grandes son las ayudas que puedes pedir. Puedes ampliarla cuando quieras.`],
-    ["¿Puedo descansar unos meses?",`Sí. Puedes pedir una <b>pausa de 1 a 3 meses</b> sin aportar. Habla con el coordinador.`],
+    ["¿Puedo descansar unos meses?",`Sí. Puedes pedir una <b>pausa de 1 a 3 meses</b> sin aportar, en <b>Más → Mi permanencia → Pausar mis aportes</b>. La aprueba el coordinador.<br><br>Para pedirla tienes que estar al día con tus aportes y haber pagado tus ayudas (la última cuota la puedes pagar en el primer mes de pausa).`], // v47.21: como la Guía (punto 8) y GE-9; antes «Habla con el coordinador»
     ["Si salgo hoy, ¿cuánto recibo?",`<b>Siempre recuperas todo lo que aportaste.</b> Del beneficio, te llevas el de los bloques de 12 meses que completaste; el del bloque que dejas a medias se queda en el fondo.`
       +tabla(["Si te vas…","Recibes"],[["Antes de pagar 12 meses","Todo lo que aportaste"],["Con 12 a 23 meses pagados","Lo aportado + el beneficio de los meses 1 a 12"],["Con 24 a 35 meses pagados","Lo aportado + el beneficio de los meses 1 a 24"]])
       +(hoy?`<b>Con tus datos de hoy:</b><div style="margin-top:8px">${hoy}</div>`:`<b>Ejemplo:</b> Lucía eligió 36 meses, pone ${R.BLOQUE_APORTE} € al mes y se va en el mes 29:`
@@ -982,10 +982,27 @@ function nhaFaqTercero(){
     ["¿Quién ve mis datos?",`Solo tú, con tu enlace, y el coordinador.`],
   ];
 }
+// v47.21 · NH 49 bloque 4: cada pregunta lleva a donde se hace (solo si esa persona puede usarlo)
+function _nhaFaqIr(q){
+  const m=NHA.m; if(!m)return null; const id=esc(m.id), esTerc=m.type==="tercero", aso=!esTerc&&!!m.joinMonth;
+  const sim=t=>`abrirSimulador('${id}','${t}')`, mp=nhaMpPuede(m)?["Mi permanencia","nhaMpAbrir()"]:null;
+  const ir={
+    "¿Qué es el aporte del mes?":aso?["Ver mis aportes","nhaIr('aportes')"]:null,
+    "¿Cómo gano beneficios?":aso?["¿Cuánto puedo ganar?",sim("ben")]:null,
+    "¿Cuánta ayuda puedo pedir?":aso?["¿Cuánto puedo pedir?",sim("ayuda")]:null,
+    "¿Cómo pido una ayuda?":aso?["¿Cuánto puedo pedir?",sim("ayuda")]:null,
+    "¿Qué es la permanencia?":mp,
+    "¿Puedo descansar unos meses?":mp,
+    "Si salgo hoy, ¿cuánto recibo?":mp,
+    "¿Qué gano si traigo a alguien?":aso&&NHA_PRUEBA_INV?["Invitar a alguien","nhaIr('invitar')"]:null,
+    "¿Puedo pedir otra ayuda?":esTerc?["¿Cuánto puedo pedir?",sim("ayuda")]:null,
+  };
+  return ir[q]||null;
+}
 function nhaFaqHTML(){
   const esTerc=NHA.m&&NHA.m.type==="tercero";
-  return `<div class="nha-card nha-faq">`+(esTerc?nhaFaqTercero():nhaFaq()).map(([q,a],i)=>{ const ab=!!NHA.faq[i];
-    return `<button class="nha-faq-q${ab?" ab":""}" onclick="NHA.faq[${i}]=!NHA.faq[${i}];render()"><span>${q}</span><span class="nha-faq-fl">›</span></button>${ab?`<div class="nha-faq-a">${a}</div>`:""}`; }).join("")+`</div>`;
+  return `<div class="nha-card nha-faq">`+(esTerc?nhaFaqTercero():nhaFaq()).map(([q,a],i)=>{ const ab=!!NHA.faq[i], ir=ab?_nhaFaqIr(q):null;
+    return `<button class="nha-faq-q${ab?" ab":""}" onclick="NHA.faq[${i}]=!NHA.faq[${i}];render()"><span>${q}</span><span class="nha-faq-fl">›</span></button>${ab?`<div class="nha-faq-a">${a}${ir?`<button class="nha-ver nha-faq-ir" onclick="${ir[1]}">${ir[0]} ›</button>`:""}</div>`:""}`; }).join("")+`</div>`;
 }
 
 // ── Bienvenida e instalación (la primera vez que se abre el enlace, si aún no está instalada) ──
