@@ -162,7 +162,10 @@ let USO_ACTUAL={tab:null,t0:0}, USO_SESION={pantallas:{}}, USO_SUBIDO=false;
 if(!window.NH_APP_ASOCIADOS){
   document.addEventListener("visibilitychange",()=>{ if(document.hidden)_usoCerrarYSubir(); });
   // v46.68: el gesto o botón «atrás» del iPhone cierra el simulador y deja donde estabas (simAtrasNavegador, js/ayudas.js)
-  window.addEventListener("popstate",()=>{ if(typeof simAtrasNavegador==="function")simAtrasNavegador(); });
+  // v47.07 · NH 48 bloque 4: y ahora cualquier pantalla (nhAtrasNavegador, js/general.js). La entrada propia del historial se pone al
+  // tocar la pantalla (Chrome se salta las que se ponen sin tocar nada) y tras cada Atrás atendido.
+  window.addEventListener("popstate",()=>{ if(typeof nhAtrasNavegador==="function")nhAtrasNavegador(); else if(typeof simAtrasNavegador==="function")simAtrasNavegador(); });
+  document.addEventListener("click",()=>{ if(typeof nhGuardaAtras==="function")nhGuardaAtras(); },true);
   // v47.03: fichas pendientes → se reintentan en cuanto vuelve la conexión o la app vuelve a primer plano (el iPhone para los relojes en segundo plano)
   window.addEventListener("online",()=>{ if(typeof fichasAlVolverConexion==="function")fichasAlVolverConexion(); });
   document.addEventListener("visibilitychange",()=>{ if(!document.hidden&&typeof fichasAlVolverConexion==="function")fichasAlVolverConexion(); });

@@ -193,6 +193,17 @@ function nhaIr(p,deMenu){ const ya=p===NHA.pant; _nhaApuntarY(); _nhaApilar(p); 
 // v45.59: «‹ Atrás» arriba en cualquier pantalla que no sea Inicio (vuelve a la anterior o a Inicio)
 function nhaAtras(){ if(NHA.pant==="permanencia"&&NHA.mpVista){ nhaMpVer(null); return; } // v46.83: de Ampliar/Pausar/Terminar, a Mi permanencia
   _nhaApuntarY(); const p=(NHA.pila&&NHA.pila.pop())||"inicio"; NHA.pant=p; MODAL=null; render(); window.scrollTo(0,(NHA.y&&NHA.y[p])||0); } // v47.05: al sitio donde estabas · v47.06: un paso atrás (NHA.pila)
+// v47.07 · NH 48 bloque 4: el Atrás del móvil (gesto o botón) hace lo mismo que «‹ Volver»: cierra la ventana abierta, vuelve un paso
+// y, en Inicio, avisa «Pulsa Atrás otra vez para salir». Una sola entrada propia en el historial, puesta al tocar la pantalla; la app
+// nunca llama a history.back(). Para la ficha del administrador vista «como asociado» (NHA_ADM) no se toca el historial.
+function nhaGuardaAtras(){ try{ if(!NHA_ADM&&!(history.state&&history.state.nhSim))history.pushState({nhSim:1,nhNav:1},""); }catch(e){} }
+function nhaAtrasNavegador(){
+  if(NHA_ADM)return;
+  if(MODAL){ MODAL=null; render(); nhaGuardaAtras(); return; }
+  if(NHA.instPanel&&!NHA.bienvenida){ NHA.instPanel=false; render(); nhaGuardaAtras(); return; }
+  if(!NHA.bienvenida&&NHA.pant!=="inicio"){ nhaAtras(); nhaGuardaAtras(); return; }
+  try{ toast("Pulsa Atrás otra vez para salir de la app",3000); }catch(e){}
+}
 function nhaFecha(ts){ return ts?new Date(ts).toLocaleDateString("es-ES",{day:"numeric",month:"long",year:"numeric"}):"—"; }
 const _nhaDots=`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg>`;
 
@@ -1161,4 +1172,6 @@ function nhaCerrarAvisoVersion(){ NHA_UPD_CERRADO=true; const d=document.getElem
 setTimeout(nhaComprobarVersion,4000);
 setInterval(nhaComprobarVersion,3*60*1000);
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden)nhaComprobarVersion(); });
+window.addEventListener("popstate",()=>{ try{ nhaAtrasNavegador(); }catch(e){} }); // v47.07 · NH 48 bloque 4
+document.addEventListener("click",()=>{ try{ nhaGuardaAtras(); }catch(e){} },true);
 nhaArrancar();

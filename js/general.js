@@ -297,6 +297,28 @@ function _nhApuntarVista(){ const v=_nhVista(); if(v!==_VISTA_ANT){
       if(top&&top.v===v)_PILA_NAV.pop(); else if(_EST_ANT){ _PILA_NAV.push(Object.assign({},_EST_ANT,{y:window.scrollY||0})); if(_PILA_NAV.length>30)_PILA_NAV.shift(); } }
     _VISTA_ANT=v; }
   _EST_ANT=_nhEstadoVista(); }
+// v47.07 · NH 48 bloque 4: el Atrás del navegador (gesto o botón del móvil) hace lo mismo que «← Volver», en este orden: cierra la
+// ventana abierta (si tiene datos escritos, pide pulsar otra vez), sale de «Ver como lo ve» o del documento, retrocede un paso del
+// recorrido, va a Inicio y, en Inicio, avisa: «Pulsa Atrás otra vez para salir». Hay UNA sola entrada propia en el historial
+// ({nhSim:1,nhNav:1}, la misma que usaba el simulador desde la v46.68); se pone al tocar la pantalla y tras cada Atrás atendido.
+// La app NUNCA llama a history.back(): uno de más sacaría de la app.
+function nhGuardaAtras(){ try{ if(!(history.state&&history.state.nhSim))history.pushState({nhSim:1,nhNav:1},""); }catch(e){} }
+let _NH_DATOS_ARM=0;
+function _nhVentanaConDatos(){ const r=document.querySelector(".modal-bg .modal-sheet"); if(!r)return false;
+  return [...r.querySelectorAll("input,textarea,select")].some(el=>{ if(el.type==="checkbox"||el.type==="radio")return el.checked!==el.defaultChecked;
+    if(el.tagName==="SELECT")return [...el.options].some(o=>o.selected!==o.defaultSelected); if(el.type==="range"||el.type==="hidden")return false; return el.value!==el.defaultValue; }); }
+function nhAtrasNavegador(){
+  const ahora=Date.now();
+  if(MODAL){
+    if(MODAL.type==="sim"){ _simDejar(); nhGuardaAtras(); return; }
+    if(_nhVentanaConDatos()&&ahora-_NH_DATOS_ARM>5000){ _NH_DATOS_ARM=ahora; toast("Tienes datos sin guardar. Pulsa Atrás otra vez para cerrar sin guardar.",5000); nhGuardaAtras(); return; }
+    _NH_DATOS_ARM=0; closeModal(); nhGuardaAtras(); return; }
+  if(VISTA_ASOC){ salirVistaAsoc(); nhGuardaAtras(); return; }
+  if(DOC_IMP){ cerrarDocImp(); nhGuardaAtras(); return; }
+  if(_PILA_NAV.length){ nhVolver(); nhGuardaAtras(); return; }
+  if(TAB!=="inicio"||FICHA_ID){ navIr("inicio"); nhGuardaAtras(); return; }
+  toast("Pulsa Atrás otra vez para salir de la app",3000); // sin entrada propia: el siguiente Atrás sale
+}
 // Nombre de la pantalla a la que lleva «← …»
 function nhVolverTxt(){ const e=_PILA_NAV[_PILA_NAV.length-1]; if(!e)return "Inicio";
   if(e.FICHA_ID){ const m=DATA.members.find(x=>x.id===e.FICHA_ID); return m?nombreCorto(m):"Personas"; }
