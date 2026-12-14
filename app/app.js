@@ -85,7 +85,7 @@ async function nhaArrancar(){
   _renderPantalla=nhaPantalla; // render() (js/general.js) pinta ahora la app de asociados
   // Los simuladores (js/ayudas.js) se usan tal cual, pero en una pantalla propia («Simular») en vez de en una ventana:
   const _simPintarBase=simPintar; simPintar=function(){ const prev=MODAL; if(!MODAL&&NHA.pant==="simular"&&NHA.m)MODAL={type:"sim",mid:NHA.m.id}; try{ _simPintarBase(); } finally { MODAL=prev; } nhaPedirActualizar(); }; // al mover las barras, el cuadro «Pídelo» también
-  const _abrirSimBase=abrirSimulador; abrirSimulador=function(mid,tab){ _abrirSimBase(mid,tab); nhaSimSinCifras(); MODAL=null; if(NHA.pant!=="simular"){ NHA.simDesde=NHA.pant; _nhaApuntarY(); } NHA.pant="simular"; render(); window.scrollTo(0,0); };
+  const _abrirSimBase=abrirSimulador; abrirSimulador=function(mid,tab){ _abrirSimBase(mid,tab); nhaSimSinCifras(); MODAL=null; if(NHA.pant!=="simular"){ NHA.simDesde=NHA.pant; _nhaApuntarY(); _nhaApilar("simular"); } NHA.pant="simular"; render(); window.scrollTo(0,0); };
   setCurrentMonthYear();      // mes operativo de hoy (solo en pantalla: aquí no se guarda nada)
   SYNC_STATUS="ok";
   render();
@@ -185,10 +185,14 @@ function nhaIniciales(m){ return escH(String(nombreCorto(m)||"").trim().split(/\
 // v47.05 · NH 48 bloque 2: cada pantalla recuerda dónde estabas (NHA.y, solo en memoria). Desde el menú de abajo (deMenu) y con
 // «Volver» se vuelve a ese sitio; tocar la pestaña en la que ya estás sube arriba; un enlace dentro de una pantalla abre la otra arriba.
 function _nhaApuntarY(){ if(!NHA.y)NHA.y={}; NHA.y[NHA.pant]=window.scrollY||0; }
-function nhaIr(p,deMenu){ const ya=p===NHA.pant; _nhaApuntarY(); if(p!==NHA.pant&&NHA.pant!=="simular")NHA.prev=NHA.pant; NHA.pant=p; MODAL=null; render(); window.scrollTo(0,deMenu&&!ya?(NHA.y[p]||0):0); }
+// v47.06 · NH 48 bloque 3: el recorrido (NHA.pila, solo en memoria). Cada pantalla nueva apunta la que dejas; «‹ Volver» quita la
+// última y vuelve a ella. Si vas desde el menú a la pantalla que está arriba del montón, cuenta como volver. «Inicio» abajo lo vacía.
+function _nhaApilar(p){ if(!NHA.pila)NHA.pila=[]; const top=NHA.pila[NHA.pila.length-1];
+  if(top===p)NHA.pila.pop(); else if(p!==NHA.pant){ NHA.pila.push(NHA.pant); if(NHA.pila.length>30)NHA.pila.shift(); } }
+function nhaIr(p,deMenu){ const ya=p===NHA.pant; _nhaApuntarY(); _nhaApilar(p); if(p==="inicio"&&deMenu)NHA.pila=[]; NHA.pant=p; MODAL=null; render(); window.scrollTo(0,deMenu&&!ya?(NHA.y[p]||0):0); }
 // v45.59: «‹ Atrás» arriba en cualquier pantalla que no sea Inicio (vuelve a la anterior o a Inicio)
 function nhaAtras(){ if(NHA.pant==="permanencia"&&NHA.mpVista){ nhaMpVer(null); return; } // v46.83: de Ampliar/Pausar/Terminar, a Mi permanencia
-  const p=NHA.pant==="simular"?(NHA.simDesde||"inicio"):(NHA.prev&&NHA.prev!==NHA.pant?NHA.prev:"inicio"); NHA.prev="inicio"; NHA.pant=p; MODAL=null; render(); window.scrollTo(0,(NHA.y&&NHA.y[p])||0); } // v47.05: al sitio donde estabas
+  _nhaApuntarY(); const p=(NHA.pila&&NHA.pila.pop())||"inicio"; NHA.pant=p; MODAL=null; render(); window.scrollTo(0,(NHA.y&&NHA.y[p])||0); } // v47.05: al sitio donde estabas · v47.06: un paso atrás (NHA.pila)
 function nhaFecha(ts){ return ts?new Date(ts).toLocaleDateString("es-ES",{day:"numeric",month:"long",year:"numeric"}):"—"; }
 const _nhaDots=`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg>`;
 
@@ -894,7 +898,7 @@ async function nhaPedir(){
   try{
     const ok=await window._fbFichas.pedir(NHA.codigo+"_"+ts,obj); if(!ok)throw new Error("sin conexión");
     try{ localStorage.setItem("nha-pet-"+NHA.codigo,JSON.stringify({capital:obj.capital,cuotas:obj.cuotas,ts})); }catch(e){}
-    NHA.enviando=false; MODAL=null; SIM=null; NHA.pant="inicio"; render(); window.scrollTo(0,0);
+    NHA.enviando=false; MODAL=null; SIM=null; NHA.pant="inicio"; NHA.pila=[]; render(); window.scrollTo(0,0);
     toast("✓ Enviada. El coordinador la revisará y te avisará.",5000);
   }catch(e){ console.error("[NH app] petición:",e); NHA.enviando=false; render(); toast(_nhaErrEnvio(e),5000); }
 }
@@ -944,7 +948,7 @@ function nhaFaqHTML(){
 // ── Bienvenida e instalación (la primera vez que se abre el enlace, si aún no está instalada) ──
 function nhaInstalada(){ try{ return window.navigator.standalone===true||matchMedia("(display-mode: standalone)").matches||matchMedia("(display-mode: fullscreen)").matches; }catch(e){ return false; } }
 function nhaBienvenidaVista(){ try{ return localStorage.getItem("nha-bv-"+NHA.codigo)==="1"; }catch(e){ return false; } }
-function nhaEntrar(){ try{ localStorage.setItem("nha-bv-"+NHA.codigo,"1"); }catch(e){} NHA.bienvenida=false; NHA.pant="inicio"; render(); window.scrollTo(0,0); }
+function nhaEntrar(){ try{ localStorage.setItem("nha-bv-"+NHA.codigo,"1"); }catch(e){} NHA.bienvenida=false; NHA.pant="inicio"; NHA.pila=[]; render(); window.scrollTo(0,0); }
 function nhaVerBienvenida(){ NHA.bienvenida=true; MODAL=null; render(); window.scrollTo(0,0); }
 function nhaSistema(){
   const ua=navigator.userAgent||"", ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);

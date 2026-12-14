@@ -57,7 +57,7 @@ function torreGestionHeadHTML(){
 
 // ── Pantalla completa (TAB==="torre", se abre desde Más o desde la línea de Inicio) ────────
 function torreHTML(){
-  let h=barraVolverHTML("irGestion();window.scrollTo(0,_Y_MAS||0)","Más",""); // v47.04 · NH 48: barra fija
+  let h=barraVolverHTML("nhVolver()",escH(nhVolverTxt()),""); // v47.06: un paso atrás (Más, o Inicio si vienes de allí) // v47.04 · NH 48: barra fija
   const d=TORRE&&TORRE.datos;
   h+=`<div class="mes-card"><div class="mes-title" style="margin-bottom:4px">🗼 Torre de control</div>`;
   if(TORRE&&TORRE.cargando&&!d){

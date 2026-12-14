@@ -287,13 +287,34 @@ function _nhVista(){
   if(TAB==="mes"){ const g=gruposCierre().find(x=>!!DESP["grupo-"+x.id]); if(g)return "grupo:"+g.id; }
   return TAB;
 }
-function _nhApuntarVista(){ const v=_nhVista(); if(v!==_VISTA_ANT){ if(_VISTA_ANT!=null)_Y_VISTA[_VISTA_ANT]=window.scrollY||0; _VISTA_ANT=v; } }
+// v47.06 · NH 48 bloque 3: el recorrido (_PILA_NAV, solo en memoria). Cada cambio de pantalla apunta la que dejas; si vuelves a la
+// que está arriba del montón (con «← …», cerrando un grupo o desde el menú), se quita en vez de añadirse. «Inicio» abajo lo vacía.
+let _PILA_NAV=[], _EST_ANT=null;
+function _nhEstadoVista(){ const g=TAB==="mes"&&!FICHA_ID?gruposCierre().find(x=>!!DESP["grupo-"+x.id]):null; return {v:_nhVista(),TAB,FICHA_ID,FICHA_TAB,gid:g?g.id:null,lista:_TAB_LISTA}; }
+function _nhApuntarVista(){ const v=_nhVista(); if(v!==_VISTA_ANT){
+    if(_VISTA_ANT!=null){ _Y_VISTA[_VISTA_ANT]=window.scrollY||0;
+      const top=_PILA_NAV[_PILA_NAV.length-1];
+      if(top&&top.v===v)_PILA_NAV.pop(); else if(_EST_ANT){ _PILA_NAV.push(Object.assign({},_EST_ANT,{y:window.scrollY||0})); if(_PILA_NAV.length>30)_PILA_NAV.shift(); } }
+    _VISTA_ANT=v; }
+  _EST_ANT=_nhEstadoVista(); }
+// Nombre de la pantalla a la que lleva «← …»
+function nhVolverTxt(){ const e=_PILA_NAV[_PILA_NAV.length-1]; if(!e)return "Inicio";
+  if(e.FICHA_ID){ const m=DATA.members.find(x=>x.id===e.FICHA_ID); return m?nombreCorto(m):"Personas"; }
+  if(e.gid){ const g=gruposCierre().find(x=>x.id===e.gid), p=g&&DATA.members.find(x=>x.id===g.principalId); return p?"Grupo de "+nombreCorto(p):"Cobros"; }
+  return ({inicio:"Inicio",mes:"Cobros",asociados:"Personas",ayudas:"Ayudas",manage:"Más",historico:"Histórico",torre:"Torre"})[e.TAB]||"Inicio"; }
+// «← …»: un paso atrás, al sitio donde estabas
+function nhVolver(){ const e=_PILA_NAV[_PILA_NAV.length-1]||{TAB:"inicio",y:0};
+  gruposCierre().forEach(g=>{ if(DESP["grupo-"+g.id])DESP["grupo-"+g.id]=false; }); CG_FORM=null;
+  TAB=e.TAB||"inicio"; FICHA_ID=e.FICHA_ID||null; if(e.FICHA_ID)FICHA_TAB=e.FICHA_TAB||"resumen"; if(e.gid)DESP["grupo-"+e.gid]=true; _TAB_LISTA=e.lista||null;
+  if(TAB==="manage"&&typeof irGestion==="function"){ irGestion(); } else render();
+  window.scrollTo(0,e.y||0); }
 function navIr(tab){
   const act=(TAB==="historico"||TAB==="torre")?"manage":TAB, enSuLista=act===tab&&!FICHA_ID&&TAB!=="historico"&&TAB!=="torre";
   const grAb=TAB==="mes"?gruposCierre().find(x=>!!DESP["grupo-"+x.id]):null;
   _TAB_LISTA=null;
   if(enSuLista&&grAb){ DESP["grupo-"+grAb.id]=false; CG_FORM=null; render(); window.scrollTo(0,_Y_GRUPOS||0); return; } // en un grupo abierto: a la lista de grupos
   if(tab==="manage"){ FICHA_ID=null; irGestion(); } else { TAB=tab; FICHA_ID=null; render(); }
+  if(tab==="inicio")_PILA_NAV=[]; // v47.06: Inicio, abajo, empieza el recorrido de cero
   window.scrollTo(0,enSuLista?0:(_Y_VISTA[_nhVista()]||0));
 }
 // v47.04 · NH 48 bloque 1: barra fija arriba con «← Volver» y el nombre de la pantalla (css .nh-barra-volver). titulo ya escapado.
@@ -642,7 +663,7 @@ function _renderPantalla(){
     const grupos=gruposCierre();
     if(grAbierto){
     { const _pp=DATA.members.find(x=>x.id===_grDet.principalId); // v47.04 · NH 48: barra fija con el grupo abierto
-      h+=barraVolverHTML(`DESP['grupo-${_grDet.id}']=false;CG_FORM=null;render();window.scrollTo(0,_Y_GRUPOS||0)`,"Todos los grupos",_pp?"Grupo de "+escH(nombreCorto(_pp)):""); }
+      h+=barraVolverHTML("nhVolver()",escH(nhVolverTxt()==="Cobros"?"Todos los grupos":nhVolverTxt()),_pp?"Grupo de "+escH(nombreCorto(_pp)):""); }
     h+=`<div class="mes-card" style="padding-bottom:18px">`;
     {
       h+=`<div>`;
@@ -925,7 +946,7 @@ function _renderPantalla(){
       const ka=a.baja.year*12+MONTHS.indexOf(a.baja.month), kb=b.baja.year*12+MONTHS.indexOf(b.baja.month);
       return kb-ka || a.name.localeCompare(b.name);
     });
-    h+=barraVolverHTML("irGestion();window.scrollTo(0,_Y_MAS||0)","Más",""); // v45.39: el Histórico está dentro de «Más» · v47.04: barra fija
+    h+=barraVolverHTML("nhVolver()",escH(nhVolverTxt()),""); // v45.39: el Histórico está dentro de «Más» · v47.04: barra fija
     h+=`<div class="mes-card"><div class="mes-title" style="margin-bottom:10px">📜 Histórico — Bajas de asociados</div>`;
     if(bajas.length===0){
       h+=`<div style="text-align:center;padding:16px;color:var(--muted);font-size:13px">Aún no hay bajas registradas.</div>`;

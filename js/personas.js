@@ -1088,7 +1088,7 @@ function _fichaHTMLbase(m,readonly=false){
   const tog=(k)=>`DESP['${mid}-${k}']=!DESP['${mid}-${k}'];render()`;
 
   // v47.04 · NH 48 bloque 1: «← Personas · nombre» en una barra fija arriba (se ve aunque bajes); «Ver como lo ve», debajo
-  let h=readonly?"":barraVolverHTML("closeFicha()",({inicio:"Inicio",mes:"Cobros",ayudas:"Ayudas",manage:"Más",historico:"Histórico"})[_TAB_LISTA]||"Personas",escH(nombreCorto(m)))+`<div class="nh-bv-extra"><button class="btn-back" style="width:auto;min-width:0;min-height:44px;color:#3D4080" onclick="verAppDe('${esc(m.id)}')">👁️ Ver como lo ve</button></div>`;
+  let h=readonly?"":barraVolverHTML("nhVolver()",escH(nhVolverTxt()),escH(nombreCorto(m)))+`<div class="nh-bv-extra"><button class="btn-back" style="width:auto;min-width:0;min-height:44px;color:#3D4080" onclick="verAppDe('${esc(m.id)}')">👁️ Ver como lo ve</button></div>`;
 
   /* ────────────────────────────────────────────────
      1. TARJETA DE IDENTIDAD
