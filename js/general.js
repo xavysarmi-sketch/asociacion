@@ -386,6 +386,86 @@ function _nhBuscaG(t){
   if(ay)ay.style.display=!q||!n?"":"none";
   const rec=document.getElementById("busca-g-rec"); if(rec)rec.style.display=q?"none":""; // v47.15
 }
+// v47.17 · NH 48c bloque 5: no perder lo escrito. Mientras rellenas un formulario, lo escrito se guarda en este teléfono
+// (localStorage «nh-borrador», nunca en la nube). Si el iPhone cierra la app (p. ej. mientras miras WhatsApp), al volver
+// a abrirla sale «Tenías a medias: … · Seguir · Descartar». «Seguir» vuelve a abrir el formulario y lo rellena; NUNCA
+// guarda nada: lo guardas tú, como siempre. El borrador se borra al guardar, cancelar o cerrar el formulario, al
+// «Descartar» y a las 24 horas. No se usa al ver una ficha (?socio=), al ver la app como un asociado ni con &adm=1.
+// Administrador: las ventanas de la lista _NH_BORR_TIPOS y la «Nueva solicitud» de Ayudas (se copian sus casillas).
+// Asociados: la persona autorizada, el cambio de la solicitud y «Pedir una ayuda» del simulador (con el comentario).
+const _NH_BORR_CLAVE="nh-borrador", _NH_BORR_MAX=24*3600e3;
+const _NH_BORR_TIPOS={member:"Alta de persona",baja:"Baja",puntual:"Aporte puntual",extra:"Aporte extra",referido:"Referido",ciclo:"Cambio de permanencia",avalista:"Avalista",pausa:"Pausa",retirada:"Retirada",telefono:"Teléfono",autorizado:"Persona autorizada",nombre:"Cambio de nombre",editloan:"Corregir una ayuda",cierreloan:"Cerrar una ayuda",histloan:"Ayuda antigua",soltemporal:"Aporte temporal",solvarias:"Varias solicitudes"};
+let _nhBorrListo=false, _nhBorrToc=null, _nhBorrT=null, _nhBorrRest=false;
+const _nhBorrAso=()=>typeof NHA!=="undefined";
+function _nhBorrFuera(){ return (typeof READONLY_ID!=="undefined"&&READONLY_ID)||(typeof VISTA_ASOC!=="undefined"&&VISTA_ASOC)||(typeof NHA_ADM!=="undefined"&&NHA_ADM)||(typeof DOC_IMP!=="undefined"&&DOC_IMP); }
+function _nhBorrLeer(){ try{ const d=JSON.parse(localStorage.getItem(_NH_BORR_CLAVE)||"null"); return d&&typeof d==="object"&&d.k?d:null; }catch(e){ return null; } }
+function _nhBorrQuitar(){ try{ localStorage.removeItem(_NH_BORR_CLAVE); }catch(e){} }
+function _nhBorrRaiz(){ if(_nhBorrAso())return null;
+  if(MODAL&&_NH_BORR_TIPOS[MODAL.type])return document.querySelector(".modal-bg .modal-sheet");
+  if(!MODAL&&TAB==="ayudas"&&typeof SOL_FORM!=="undefined"&&SOL_FORM)return document.getElementById("so-form"); return null; }
+function _nhBorrClase(){ // qué formulario está abierto ahora (o null)
+  if(_nhBorrAso()){ if(!NHA.m)return null; if(NHA.confForm)return "a:conf"; if(NHA.solCam)return "a:cam";
+    if(NHA.pant==="simular"&&typeof SIM!=="undefined"&&SIM&&SIM.tab==="ayuda")return "a:pedir"; return null; }
+  if(MODAL&&_NH_BORR_TIPOS[MODAL.type])return "m:"+MODAL.type;
+  if(!MODAL&&TAB==="ayudas"&&typeof SOL_FORM!=="undefined"&&SOL_FORM)return "sol"; return null; }
+const _NH_BORR_ASO_TIT={"a:conf":"Tu persona autorizada","a:cam":"Cambiar tu solicitud","a:pedir":"Pedir una ayuda"};
+function _nhBorrTitulo(k){ return k==="sol"?"Nueva solicitud de ayuda":k.startsWith("m:")?(_NH_BORR_TIPOS[k.slice(2)]||"Un formulario"):(_NH_BORR_ASO_TIT[k]||"Un formulario"); }
+function _nhBorrFoto(k){ // lo escrito ahora, o null si no hay nada que guardar
+  if(_nhBorrAso()){ const b={k,t:Date.now(),cod:NHA.codigo||"",pant:NHA.pant};
+    if(k==="a:conf"){ b.txt=NHA.confTxt||""; return b.txt.trim()?b:null; }
+    if(k==="a:cam"){ b.cap=NHA.solCapTxt!=null?NHA.solCapTxt:null; b.n=NHA.solN||null; return b.cap!=null||b.n?b:null; }
+    if(k==="a:pedir"){ if(!(typeof nhaSimListo==="function"&&nhaSimListo()))return null; const t=document.getElementById("nha-nota");
+      Object.assign(b,{cap:SIM.cap,n:SIM.n,ciclo:SIM.ciclo,ap:SIM.ap,nota:t?t.value:""}); return b; } return null; }
+  if(_nhBorrToc!==k)return null; const r=_nhBorrRaiz(); if(!r)return null;
+  const c=[], bs=[]; r.querySelectorAll("input,select,textarea").forEach((e,i)=>{ if(/^(search|hidden|file|password|button|submit)$/.test(e.type))return; c.push({i,id:e.id||"",v:(e.type==="checkbox"||e.type==="radio")?e.checked:e.value}); });
+  r.querySelectorAll("button").forEach((e,i)=>{ const oc=e.getAttribute("onclick")||""; if((e.classList.contains("active")||e.classList.contains("on"))&&!/Submit|uardar|closeModal|save\(|confirmar|otorgar/i.test(oc)&&!e.classList.contains("m-primary"))bs.push(i); });
+  let modal=null; try{ modal=MODAL?JSON.parse(JSON.stringify(MODAL)):null; }catch(e){ return null; }
+  return {k,t:Date.now(),tab:TAB,ficha:FICHA_ID||null,modal,c,b:bs}; }
+function _nhBorrGuardar(){ clearTimeout(_nhBorrT); _nhBorrT=null; if(!_nhBorrListo||_nhBorrRest||_nhBorrFuera())return; const k=_nhBorrClase(); if(!k)return;
+  const f=_nhBorrFoto(k); if(!f)return; try{ localStorage.setItem(_NH_BORR_CLAVE,JSON.stringify(f)); }catch(e){} }
+function _nhBorrPronto(ev){ if(!_nhBorrListo||_nhBorrFuera())return; const k=_nhBorrClase(); if(!k)return;
+  if(!_nhBorrAso()){ const r=_nhBorrRaiz(); if(!r||!ev||!r.contains(ev.target))return; if(ev.type!=="click")_nhBorrToc=k; else if(_nhBorrToc!==k)return; }
+  clearTimeout(_nhBorrT); _nhBorrT=setTimeout(_nhBorrGuardar,ev&&ev.type==="click"?80:400); }
+document.addEventListener("input",_nhBorrPronto,true); document.addEventListener("change",_nhBorrPronto,true); document.addEventListener("click",_nhBorrPronto,true);
+document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="hidden"&&_nhBorrT)_nhBorrGuardar(); });
+window.addEventListener("pagehide",()=>{ if(_nhBorrT)_nhBorrGuardar(); });
+function _nhBorrRevisar(){ // tras cada pintado: al empezar, ofrece el borrador; después, lo borra si ese formulario ya no está abierto
+  try{
+    if(!_nhBorrListo){ if(_nhBorrFuera()){ _nhBorrListo=true; return; } if(_nhBorrAso()&&!NHA.m)return; if(!_nhBorrAso()&&!(DATA&&DATA.members))return;
+      const d=_nhBorrLeer(), mal=!d||!(Date.now()-d.t<_NH_BORR_MAX&&Date.now()-d.t>-6e4)||(_nhBorrAso()?!/^a:/.test(d.k)||d.cod!==(NHA.codigo||""):/^a:/.test(d.k));
+      if(mal){ _nhBorrQuitar(); _nhBorrListo=true; return; } _nhBorrOferta(d); return; }
+    if(_nhBorrRest)return; const k=_nhBorrClase(); if(k!==_nhBorrToc&&!_nhBorrAso())_nhBorrToc=null;
+    const d=_nhBorrLeer(); if(d&&d.k!==k){ _nhBorrQuitar(); }
+  }catch(e){}
+}
+function _nhBorrHace(t){ const m=Math.max(0,Math.round((Date.now()-t)/6e4)); return m<1?"hace un momento":m<60?`hace ${m} min`:`hace ${Math.round(m/60)} h`; }
+function _nhBorrOferta(d){ if(document.getElementById("nh-borr"))return; const x=document.createElement("div"); x.id="nh-borr"; x.className="nh-borr"; x.setAttribute("role","alertdialog"); x.setAttribute("aria-label","Tenías algo a medias");
+  x.innerHTML=`<div class="nh-borr-t">💾 Tenías a medias: <b>${escH(_nhBorrTitulo(d.k))}</b> <span>(${_nhBorrHace(d.t)})</span></div><div class="nh-borr-bs"><button type="button" class="nh-borr-si" onclick="nhBorradorSeguir()">Seguir</button><button type="button" class="nh-borr-no" onclick="nhBorradorDescartar()">Descartar</button></div>`;
+  document.body.appendChild(x); _nhSubirPronto(); }
+function _nhBorrCerrarOferta(){ const x=document.getElementById("nh-borr"); if(x)x.remove(); _nhBorrListo=true; _nhSubirPronto(); }
+function nhBorradorDescartar(){ _nhBorrQuitar(); _nhBorrCerrarOferta(); toast("Descartado"); }
+function nhBorradorSeguir(){
+  const d=_nhBorrLeer(); _nhBorrCerrarOferta(); if(!d)return; _nhBorrRest=true;
+  try{
+    if(_nhBorrAso()){
+      if(d.k==="a:pedir"){ abrirSimulador(NHA.m.id,"ayuda"); Object.assign(SIM,{cap:d.cap,n:d.n,ciclo:d.ciclo,ap:d.ap,tocCap:true,tocN:true}); render(); const t=document.getElementById("nha-nota"); if(t)t.value=d.nota||""; }
+      else { if(d.pant&&d.pant!==NHA.pant)nhaIr(d.pant,1);
+        if(d.k==="a:conf"){ Object.assign(NHA,{confForm:true,confTxt:d.txt||"",confArm:false}); }
+        if(d.k==="a:cam"){ Object.assign(NHA,{solCam:true,solCamArm:null,solCapTxt:d.cap,solN:d.n}); } render(); }
+    } else {
+      TAB=d.tab||TAB; FICHA_ID=d.ficha||null; if(d.k==="sol"){ MODAL=null; SOL_FORM=true; } else MODAL=d.modal; render();
+      const R=()=>_nhBorrRaiz(); if(!R())throw 0;
+      (d.b||[]).forEach(i=>{ const x=R()&&R().querySelectorAll("button")[i]; if(x&&!x.classList.contains("active")&&!x.classList.contains("on"))x.click(); });
+      (d.c||[]).forEach(f=>{ const r=R(); if(!r)return; const e=(f.id&&r.querySelector("#"+CSS.escape(f.id)))||r.querySelectorAll("input,select,textarea")[f.i]; if(!e)return;
+        if(e.type==="checkbox"||e.type==="radio"){ if(e.checked!==f.v){ e.checked=!!f.v; e.dispatchEvent(new Event("change",{bubbles:true})); } return; }
+        if(e.value===f.v)return; if(e.tagName==="SELECT"&&![...e.options].some(o=>o.value===f.v))return;
+        e.value=f.v; e.dispatchEvent(new Event("input",{bubbles:true})); e.dispatchEvent(new Event("change",{bubbles:true})); });
+      _nhBorrToc=d.k;
+    }
+    toast("Está como lo dejaste. Revísalo y guarda ✓",3500);
+  }catch(e){ toast("No se pudo volver a abrir. Empieza de nuevo, por favor.",4000); }
+  finally{ _nhBorrRest=false; _nhBorrGuardar(); }
+}
 // v47.16 · NH 48c bloque 4: botón «↑ Arriba» para las pantallas largas, en las dos apps (este archivo lo cargan las dos).
 // Un solo botón, fuera de #app (los pintados no lo borran). Sale cuando has bajado más de dos pantallas y se va al
 // volver arriba. Se coloca justo encima del menú de abajo (lo mide), y no sale con una ventana abierta, un documento
@@ -401,7 +481,7 @@ function _nhSubirEl(){
 function _nhSubir(){
   try{
     const b=_nhSubirEl(), vv=window.visualViewport, teclado=vv&&vv.height<innerHeight*0.75;
-    const tapa=document.querySelector(".modal-bg,.nha-inst-panel,.update-banner.show,.nha-upd,.doc-a4")||teclado||document.body.classList.contains("doc-abierto");
+    const tapa=document.querySelector(".modal-bg,.nha-inst-panel,.update-banner.show,.nha-upd,.doc-a4,.nh-borr")||teclado||document.body.classList.contains("doc-abierto");
     const ver=!tapa&&(window.scrollY||0)>innerHeight*2;
     if(ver){ // el menú de abajo (en el ordenador es la barra de la izquierda: esa no cuenta)
       const r=[...document.querySelectorAll(".nav-inf,.nha-nav")].map(n=>n.getBoundingClientRect()).find(r=>r.height>0&&r.top>innerHeight/2&&r.top<innerHeight);
@@ -602,7 +682,7 @@ function _nhMenuCabe(){ try{
 function _nhSinPartir(){ try{ const app=document.getElementById("app"); if(!app)return; const w=document.createTreeWalker(app,NodeFilter.SHOW_TEXT); let n;
   while((n=w.nextNode())){ const v=n.nodeValue; if(v.indexOf(" €")<0&&v.indexOf(" %")<0)continue; const p=n.parentNode; if(p&&/^(TEXTAREA|SCRIPT|STYLE|OPTION)$/.test(p.nodeName))continue;
     const nv=v.replace(/(\d) (€|%)/g,"$1\u00A0$2"); if(nv!==v)n.nodeValue=nv; } }catch(e){} }
-function render(){ if(window.NH_ENLACE_RETIRADO)return; /* v46.4 */ if(typeof _usoTick==="function")_usoTick(); /* v46.50 · v46.51: protegido */ _MEMO_RENDER={}; const _vPrev=document.querySelector(".modal-bg:not(.nh-sale)"); try{ _renderPantalla(); } finally { _MEMO_RENDER=null; _nhBuscarOtraVez(); _nhAplicarLetra(); _nhAccesible(); _nhMasFijas(); _nhLetraMinima(); _nhMenuCabe(); _nhSinPartir(); _nhSubirPronto(); try{ _nhVentanaSale(_vPrev&&!_vPrev.isConnected?_vPrev:null); }catch(e){} } }
+function render(){ if(window.NH_ENLACE_RETIRADO)return; /* v46.4 */ if(typeof _usoTick==="function")_usoTick(); /* v46.50 · v46.51: protegido */ _MEMO_RENDER={}; const _vPrev=document.querySelector(".modal-bg:not(.nh-sale)"); try{ _renderPantalla(); } finally { _MEMO_RENDER=null; _nhBuscarOtraVez(); _nhAplicarLetra(); _nhAccesible(); _nhMasFijas(); _nhLetraMinima(); _nhMenuCabe(); _nhSinPartir(); _nhSubirPronto(); _nhBorrRevisar(); try{ _nhVentanaSale(_vPrev&&!_vPrev.isConnected?_vPrev:null); }catch(e){} } }
 function _renderPantalla(){
   // v45.39: el nuevo orden y la letra más grande son solo para la app del administrador
   // (los enlaces de los asociados, «Así lo ve» y los papeles del mes se ven como siempre)

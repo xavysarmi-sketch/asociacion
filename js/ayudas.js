@@ -383,7 +383,7 @@ function ayudasTabHTML(){
   h+=sinAtenderHTML(); // v46.54 · AY-9
   if(SOL_FORM){
     const asoc=DATA.members.filter(m=>m.type==="asociado"&&activoEnReporte(m)).sort((a,b)=>a.name.localeCompare(b.name)), terc=DATA.members.filter(m=>m.type==="tercero"&&activoEnReporte(m)).sort((a,b)=>a.name.localeCompare(b.name));
-    h+=`<div style="border:1.5px solid #2D6A4F;border-radius:12px;padding:12px;margin-top:10px;background:#F4F9F6">
+    h+=`<div id="so-form" style="border:1.5px solid #2D6A4F;border-radius:12px;padding:12px;margin-top:10px;background:#F4F9F6"><!-- v47.17: id para «no perder lo escrito» -->
       <div style="font-size:15px;font-weight:800;color:#1B4332;margin-bottom:6px">Nueva solicitud</div>
       <label class="m-label">¿Quién la pide?</label>
       <select id="so-mid" class="m-select" style="font-size:15px" onchange="soMidCambio()"><option value="">— Elegir —</option>
