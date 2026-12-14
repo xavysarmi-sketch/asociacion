@@ -397,7 +397,8 @@ const _NH_BORR_CLAVE="nh-borrador", _NH_BORR_MAX=24*3600e3;
 const _NH_BORR_TIPOS={member:"Alta de persona",baja:"Baja",puntual:"Aporte puntual",extra:"Aporte extra",referido:"Referido",ciclo:"Cambio de permanencia",avalista:"Avalista",pausa:"Pausa",retirada:"Retirada",telefono:"Teléfono",autorizado:"Persona autorizada",nombre:"Cambio de nombre",editloan:"Corregir una ayuda",cierreloan:"Cerrar una ayuda",histloan:"Ayuda antigua",soltemporal:"Aporte temporal",solvarias:"Varias solicitudes"};
 let _nhBorrListo=false, _nhBorrToc=null, _nhBorrT=null, _nhBorrRest=false;
 const _nhBorrAso=()=>typeof NHA!=="undefined";
-function _nhBorrFuera(){ return (typeof READONLY_ID!=="undefined"&&READONLY_ID)||(typeof VISTA_ASOC!=="undefined"&&VISTA_ASOC)||(typeof NHA_ADM!=="undefined"&&NHA_ADM)||(typeof DOC_IMP!=="undefined"&&DOC_IMP); }
+function _nhBorrFuera(){ if(_nhBorrAso())return !!(typeof NHA_ADM!=="undefined"&&NHA_ADM); // en la app de asociados VISTA_ASOC es la propia persona
+  return !!((typeof READONLY_ID!=="undefined"&&READONLY_ID)||(typeof VISTA_ASOC!=="undefined"&&VISTA_ASOC)||(typeof DOC_IMP!=="undefined"&&DOC_IMP)); }
 function _nhBorrLeer(){ try{ const d=JSON.parse(localStorage.getItem(_NH_BORR_CLAVE)||"null"); return d&&typeof d==="object"&&d.k?d:null; }catch(e){ return null; } }
 function _nhBorrQuitar(){ try{ localStorage.removeItem(_NH_BORR_CLAVE); }catch(e){} }
 function _nhBorrRaiz(){ if(_nhBorrAso())return null;
@@ -415,7 +416,7 @@ function _nhBorrFoto(k){ // lo escrito ahora, o null si no hay nada que guardar
     if(k==="a:conf"){ b.txt=NHA.confTxt||""; return b.txt.trim()?b:null; }
     if(k==="a:cam"){ b.cap=NHA.solCapTxt!=null?NHA.solCapTxt:null; b.n=NHA.solN||null; return b.cap!=null||b.n?b:null; }
     if(k==="a:pedir"){ if(!(typeof nhaSimListo==="function"&&nhaSimListo()))return null; const t=document.getElementById("nha-nota");
-      Object.assign(b,{cap:SIM.cap,n:SIM.n,ciclo:SIM.ciclo,ap:SIM.ap,nota:t?t.value:""}); return b; } return null; }
+      Object.assign(b,{cap:SIM.cap,n:SIM.n,ciclo:SIM.ciclo,ap:SIM.ap,nota:t?t.value:""}); return b.nota.trim()?b:null; } return null; } // solo si ha escrito un comentario: mover el simulador no es «escribir»
   if(_nhBorrToc!==k)return null; const r=_nhBorrRaiz(); if(!r)return null;
   const c=[], bs=[]; r.querySelectorAll("input,select,textarea").forEach((e,i)=>{ if(/^(search|hidden|file|password|button|submit)$/.test(e.type))return; c.push({i,id:e.id||"",v:(e.type==="checkbox"||e.type==="radio")?e.checked:e.value}); });
   r.querySelectorAll("button").forEach((e,i)=>{ const oc=e.getAttribute("onclick")||""; if((e.classList.contains("active")||e.classList.contains("on"))&&!/Submit|uardar|closeModal|save\(|confirmar|otorgar/i.test(oc)&&!e.classList.contains("m-primary"))bs.push(i); });
@@ -435,7 +436,7 @@ function _nhBorrRevisar(){ // tras cada pintado: al empezar, ofrece el borrador;
       const d=_nhBorrLeer(), mal=!d||!(Date.now()-d.t<_NH_BORR_MAX&&Date.now()-d.t>-6e4)||(_nhBorrAso()?!/^a:/.test(d.k)||d.cod!==(NHA.codigo||""):/^a:/.test(d.k));
       if(mal){ _nhBorrQuitar(); _nhBorrListo=true; return; } _nhBorrOferta(d); return; }
     if(_nhBorrRest)return; const k=_nhBorrClase(); if(k!==_nhBorrToc&&!_nhBorrAso())_nhBorrToc=null;
-    const d=_nhBorrLeer(); if(d&&d.k!==k){ _nhBorrQuitar(); }
+    const d=_nhBorrLeer(); if(d&&(d.k!==k||(_nhBorrAso()&&!_nhBorrFoto(k)))){ _nhBorrQuitar(); } // otro formulario, o ya no hay nada escrito
   }catch(e){}
 }
 function _nhBorrHace(t){ const m=Math.max(0,Math.round((Date.now()-t)/6e4)); return m<1?"hace un momento":m<60?`hace ${m} min`:`hace ${Math.round(m/60)} h`; }

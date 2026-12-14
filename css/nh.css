@@ -1904,7 +1904,7 @@ body.nh-admin #app .cg-det-btn{display:flex;align-items:center;justify-content:s
 .nh-borr-t{font-size:16px;line-height:1.35;margin-bottom:10px}
 .nh-borr-t span{color:#7A5A12;font-size:15px}
 .nh-borr-bs{display:grid;grid-template-columns:2fr 1fr;gap:8px}
-.nh-borr-bs button{min-height:48px;border-radius:12px;font:800 16px/1.2 inherit;font-family:inherit;cursor:pointer}
+.nh-borr-bs button{min-height:48px;border-radius:12px;font-weight:800;font-size:17px;line-height:1.2;font-family:inherit;cursor:pointer}
 .nh-borr-si{border:none;background:#1B4332;color:#fff}
 .nh-borr-no{border:1.5px solid #C9B27A;background:#fff;color:#5A4410}
 @media screen and (min-width:768px){ body.nh-admin .nh-borr{bottom:24px;left:auto;right:24px;width:420px} }
