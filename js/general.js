@@ -386,6 +386,34 @@ function _nhBuscaG(t){
   if(ay)ay.style.display=!q||!n?"":"none";
   const rec=document.getElementById("busca-g-rec"); if(rec)rec.style.display=q?"none":""; // v47.15
 }
+// v47.16 · NH 48c bloque 4: botón «↑ Arriba» para las pantallas largas, en las dos apps (este archivo lo cargan las dos).
+// Un solo botón, fuera de #app (los pintados no lo borran). Sale cuando has bajado más de dos pantallas y se va al
+// volver arriba. Se coloca justo encima del menú de abajo (lo mide), y no sale con una ventana abierta, un documento
+// del mes, el aviso de versión nueva ni el teclado abierto. Solo mueve la pantalla.
+let _NH_SUBIR=null, _nhSubirPend=false;
+function _nhSubirEl(){
+  if(_NH_SUBIR&&document.body.contains(_NH_SUBIR))return _NH_SUBIR;
+  const b=document.createElement("button"); b.type="button"; b.className="nh-subir"; b.setAttribute("aria-label","Volver arriba");
+  b.innerHTML=`<span aria-hidden="true">↑</span><span class="nh-subir-t">Arriba</span>`;
+  b.onclick=()=>{ const suave=!(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches); try{ window.scrollTo({top:0,behavior:suave?"smooth":"auto"}); }catch(e){ window.scrollTo(0,0); } };
+  document.body.appendChild(b); _NH_SUBIR=b; return b;
+}
+function _nhSubir(){
+  try{
+    const b=_nhSubirEl(), vv=window.visualViewport, teclado=vv&&vv.height<innerHeight*0.75;
+    const tapa=document.querySelector(".modal-bg,.nha-inst-panel,.update-banner.show,.nha-upd,.doc-a4")||teclado||document.body.classList.contains("doc-abierto");
+    const ver=!tapa&&(window.scrollY||0)>innerHeight*2;
+    if(ver){ // el menú de abajo (en el ordenador es la barra de la izquierda: esa no cuenta)
+      const r=[...document.querySelectorAll(".nav-inf,.nha-nav")].map(n=>n.getBoundingClientRect()).find(r=>r.height>0&&r.top>innerHeight/2&&r.top<innerHeight);
+      const abajo=r?innerHeight-r.top+12:20;
+      b.style.bottom=Math.round(abajo)+"px"; }
+    b.classList.toggle("ver",ver); b.tabIndex=ver?0:-1;
+  }catch(e){}
+}
+function _nhSubirPronto(){ if(_nhSubirPend)return; _nhSubirPend=true; requestAnimationFrame(()=>{ _nhSubirPend=false; _nhSubir(); }); }
+window.addEventListener("scroll",_nhSubirPronto,{passive:true});
+window.addEventListener("resize",_nhSubirPronto);
+if(window.visualViewport)visualViewport.addEventListener("resize",_nhSubirPronto);
 // v47.15 · NH 48c bloque 2: las últimas 5 personas abiertas (su ficha). Solo el código interno de cada una, en este
 // teléfono (localStorage «nh-recientes»), nunca en la nube. Salen en Inicio y arriba del buscador; un toque abre su ficha.
 const _NH_REC_CLAVE="nh-recientes";
@@ -574,7 +602,7 @@ function _nhMenuCabe(){ try{
 function _nhSinPartir(){ try{ const app=document.getElementById("app"); if(!app)return; const w=document.createTreeWalker(app,NodeFilter.SHOW_TEXT); let n;
   while((n=w.nextNode())){ const v=n.nodeValue; if(v.indexOf(" €")<0&&v.indexOf(" %")<0)continue; const p=n.parentNode; if(p&&/^(TEXTAREA|SCRIPT|STYLE|OPTION)$/.test(p.nodeName))continue;
     const nv=v.replace(/(\d) (€|%)/g,"$1\u00A0$2"); if(nv!==v)n.nodeValue=nv; } }catch(e){} }
-function render(){ if(window.NH_ENLACE_RETIRADO)return; /* v46.4 */ if(typeof _usoTick==="function")_usoTick(); /* v46.50 · v46.51: protegido */ _MEMO_RENDER={}; const _vPrev=document.querySelector(".modal-bg:not(.nh-sale)"); try{ _renderPantalla(); } finally { _MEMO_RENDER=null; _nhBuscarOtraVez(); _nhAplicarLetra(); _nhAccesible(); _nhMasFijas(); _nhLetraMinima(); _nhMenuCabe(); _nhSinPartir(); try{ _nhVentanaSale(_vPrev&&!_vPrev.isConnected?_vPrev:null); }catch(e){} } }
+function render(){ if(window.NH_ENLACE_RETIRADO)return; /* v46.4 */ if(typeof _usoTick==="function")_usoTick(); /* v46.50 · v46.51: protegido */ _MEMO_RENDER={}; const _vPrev=document.querySelector(".modal-bg:not(.nh-sale)"); try{ _renderPantalla(); } finally { _MEMO_RENDER=null; _nhBuscarOtraVez(); _nhAplicarLetra(); _nhAccesible(); _nhMasFijas(); _nhLetraMinima(); _nhMenuCabe(); _nhSinPartir(); _nhSubirPronto(); try{ _nhVentanaSale(_vPrev&&!_vPrev.isConnected?_vPrev:null); }catch(e){} } }
 function _renderPantalla(){
   // v45.39: el nuevo orden y la letra más grande son solo para la app del administrador
   // (los enlaces de los asociados, «Así lo ve» y los papeles del mes se ven como siempre)
