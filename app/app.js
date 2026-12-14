@@ -152,6 +152,29 @@ function _nhaProxCuota(m,rm,ry){ // v46.35: la siguiente cuota sin pagar despué
     if(!r||ix<r.idx)r={idx:ix,imp:cuotaDe(l,i)}; else if(ix===r.idx)r.imp=_r2(r.imp+cuotaDe(l,i)); }));
   return r;
 }
+// v47.19 · NH 49 bloque 2: «Para ponerte al día». Lo que falta de meses anteriores, mes a mes: las cuotas sin pagar de
+// cualquier mes anterior (no las aplazadas, AY-7) y el aporte del mes anterior (como pendienteMesAnterior). Solo suma cifras que
+// la app ya calcula (cuotaDe, aporteNetoMes); no cambia ninguna regla. Sin rojo ni ⚠️: naranja suave y texto neutro (Maestro,
+// tabla de días de retraso: «recordatorio amable»; decisión de Ángel de no meter prisa con las fechas).
+function _nhaAtrasos(m,rm,ry){
+  const rep=_idxMes(rm,ry), por={};
+  const add=(ix,imp)=>{ por[ix]=por[ix]||{idx:ix,imp:0,aporteAbierto:false}; por[ix].imp=_r2(por[ix].imp+imp); return por[ix]; };
+  [...(m.loans||[]),...(m.closedLoans||[])].forEach(l=>(l.pays||[]).forEach((p,i)=>{ if(p.paid||p.aplazada)return; const ix=_idxMes(p.m,p.y); if(ix<rep)add(ix,cuotaDe(l,i)); }));
+  const pa=pendienteMesAnterior(m,rm,ry), ixA=_idxMes(pa.mes,pa.anio), cuoA=por[ixA]?por[ixA].imp:0, apA=_r2((pa.pendiente||0)-cuoA);
+  if(apA>0.004)add(ixA,apA); if(pa.aporteAbierto)add(ixA,0).aporteAbierto=true;
+  return Object.values(por).filter(x=>x.imp>0||x.aporteAbierto).sort((a,b)=>a.idx-b.idx);
+}
+function _nhaAlDiaHTML(m,rm,ry,t){
+  if(m.baja)return pendienteMesAnteriorHTML(m,rm,ry); // quien ya ha salido: como antes
+  const L=_nhaAtrasos(m,rm,ry); if(!L.length)return "";
+  const mesTxt=ix=>{ const s=_txtIdx(ix); return s.charAt(0).toLowerCase()+s.slice(1); };
+  const ab=L.filter(x=>x.aporteAbierto), tot=_r2(L.reduce((s,x)=>s+x.imp,0)+(t.pendiente||0));
+  let h=`<div class="nha-aldia">`;
+  L.forEach(x=>{ h+=`<div class="nha-aldia-f"><span>De ${escH(mesTxt(x.idx))}${x.aporteAbierto?`<small>${x.imp>0?"y ":""}tu aporte de ese mes</small>`:""}</span><b>${x.imp>0?`${fmtEur(x.imp)}&nbsp;€`:"Tú eliges"}</b></div>`; });
+  h+=`<div class="nha-aldia-t"><span>Para ponerte al día</span><b>${fmtEur(tot)}&nbsp;€</b></div>`;
+  if(ab.length)h+=`<div class="nha-aldia-n">Más ${ab.length===1?"el aporte":"los aportes"} que elijas de ${ab.map(x=>escH(mesTxt(x.idx))).join(" y ")}.</div>`;
+  return h+`</div>`;
+}
 function nhaTocaHTML(m){ return _enVistaPersonal(_nhaToca)(m); }
 function _nhaToca(m){
   const rm=DATA.reportMonth, ry=DATA.reportYear, esTerc=m.type==="tercero", t=totalDelMes(m,rm,ry);
@@ -177,7 +200,7 @@ function _nhaToca(m){
   // v46.35: si este mes no hay cuota pero quedan, se dice cuál es la próxima; y un enlace al detalle de la ayuda
   if(!t.cuotas.length){ const px=_nhaProxCuota(m,rm,ry); if(px)h+=`<div class="nha-s-prox">Tu próxima cuota: <b>${fmtEur(px.imp)}&nbsp;€</b> en ${escH(_txtIdx(px.idx))}</div>`; }
   if((m.loans||[]).some(l=>(l.pays||[]).some(p=>!p.paid)))h+=`<button class="nha-ver" onclick="nhaIr('ayudas')">Ver las cuotas de mi ayuda ›</button>`;
-  return h+pendienteMesAnteriorHTML(m,rm,ry)+`</div>`;
+  return h+_nhaAlDiaHTML(m,rm,ry,t)+`</div>`; // v47.19: antes pendienteMesAnteriorHTML (solo el mes anterior, sin total)
 }
 function nhaGrupo(m){ return (DATA.gruposCierre||[]).find(g=>g&&g.principalId===m.id)||null; }
 function nhaPrimerNombre(m){ return escH(String(m.name||"").trim().split(/\s+/)[0]||""); }
@@ -612,6 +635,7 @@ function nhaImportanteHTML(m,g){
   (m.loans||[]).forEach(l=>{ const i=(l.pays||[]).findIndex(p=>!p.paid); if(i<0)return;
     const p=l.pays[i], pag=l.pays.filter(x=>x.paid).length, ult=esUltimaCuota(l,i);
     if(p.m===DATA.reportMonth&&p.y===DATA.reportYear)return; // v46.1: la de este mes ya sale en «Lo que te toca»
+    if(_idxMes(p.m,p.y)<rep){ items.push([_icSVG("cal"),`Cuota de ${MONTHS_FULL[MONTHS.indexOf(p.m)].toLowerCase()}, sin pagar`,`${fmtEur(cuotaDe(l,i))} € de tu ayuda de ${fmtEur(l.capital)} € · llevas ${pag} de ${l.n} pagadas`,"ayudas"]); return; } // v47.19: ya pasó: no es la «próxima»
     items.push([_icSVG("cal"),`${ult?"Última cuota":"Próxima cuota"} de tu ayuda de ${fmtEur(l.capital)} €`,`${fmtEur(cuotaDe(l,i))} € · ${MONTHS_FULL[MONTHS.indexOf(p.m)].toLowerCase()} ${p.y} · llevas ${pag} de ${l.n} pagadas`,"ayudas"]); });
   (DATA.solicitudes||[]).forEach(s=>{ if(s.mid&&s.mid!==m.id)return; // v45.63: solo las suyas (la ficha ya trae solo las suyas)
     const mi=s.mes&&/^\d{4}-\d{2}$/.test(s.mes)?MONTHS_FULL[parseInt(s.mes.slice(5))-1].toLowerCase():"";

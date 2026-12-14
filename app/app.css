@@ -647,3 +647,11 @@ body.nh-app .toast{top:auto;bottom:calc(96px + env(safe-area-inset-bottom));whit
 /* v47.12: con la letra a 15 px, «Tu persona autorizada · Sin elegir ›» baja a otra línea si no cabe */
 .nha-conf-head{flex-wrap:wrap}
 .nha-conf-head-d{margin-left:auto}
+/* v47.19 · NH 49 bloque 2: «Para ponerte al día» (naranja suave, sin rojo) */
+.nha-aldia{margin-top:14px;padding:12px 14px;border-radius:14px;background:rgba(246,200,154,.14);border:1px solid rgba(246,200,154,.45)}
+.nha-aldia-f{display:flex;justify-content:space-between;gap:10px;align-items:baseline;font-size:16px;color:#F8D9B8;padding:3px 0}
+.nha-aldia-f small{display:block;font-size:15px;opacity:.9}
+.nha-aldia-f b{white-space:nowrap}
+.nha-aldia-t{display:flex;justify-content:space-between;gap:10px;align-items:baseline;margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.35);color:#fff;font-size:17px;font-weight:800}
+.nha-aldia-t b{font-size:26px;white-space:nowrap}
+.nha-aldia-n{margin-top:4px;font-size:15px;color:#F8D9B8}
