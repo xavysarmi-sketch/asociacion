@@ -853,8 +853,9 @@ function nhaSimularHTML(m){
   const prev=MODAL; MODAL={type:"sim",mid:m.id}; let s=""; try{ s=simuladorHTML(); } finally { MODAL=prev; }
   const t=document.createElement("template"); t.innerHTML=s; const tit=t.content.querySelector(".modal-title"); if(tit){ const bar=tit.nextElementSibling; tit.remove(); if(bar)bar.remove(); } // título y pestañas propios
   const seg=(id,ic,txt)=>`<button class="${SIM.tab===id?"on":""}" onclick="SIM.tab='${id}';render()">${_icSVG(ic)}<span>${txt}</span></button>`;
-  const desde=NHA.simDesde&&NHA.simDesde!=="simular"?NHA.simDesde:"inicio", nomDesde={inicio:"Inicio",aportes:"Aportes",ayudas:"Ayudas",grupo:"Mi grupo",mas:"Más"}[desde]||"Inicio";
-  return `<button class="nha-volver" onclick="nhaAtras()">‹ Volver a ${nomDesde}</button>`+nhaTitulo(m,"Haz tus cuentas","Con tus datos. Es solo una simulación: no cambia nada.","sim")
+  // v47.10 (NH 48b bloque 2): un solo «‹ Volver», el de arriba; ya no se repite «‹ Volver a …» ni el «← Volver» del simulador
+  t.content.querySelectorAll(".sim-volver").forEach(x=>x.remove());
+  return nhaTitulo(m,"Haz tus cuentas","Con tus datos. Es solo una simulación: no cambia nada.","sim")
     +(m.type==="tercero"?"":`<div class="nha-seg">${seg("ayuda","bulb","¿Cuánto puedo pedir?")}${seg("ben","sprout","¿Cuánto puedo ganar?")}</div>`)
     +`<div class="nha-card nha-sim">${t.innerHTML}${nhaPedirHTML(m)}</div>`;
 }
