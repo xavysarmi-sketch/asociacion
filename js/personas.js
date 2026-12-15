@@ -1254,9 +1254,9 @@ function _fichaHTMLbase(m,readonly=false){
   if(FICHA_TAB==="beneficios" && !isTerc && m.joinMonth){
     const cicloTxt=m.ciclo===0?"indefinida":m.ciclo!=null?`de ${m.ciclo} meses`:"(sin guardar)";
     h+=`<div class="ft-card">
-      <div class="ft-card-title">🎁 Permanencia ${cicloTxt}</div>
+      <div class="ft-card-title">${(typeof NHA!=="undefined")?"🎁 Tu beneficio · permanencia":"🎁 Permanencia"} ${cicloTxt}</div>
       <div class="ft-hero">
-        <div class="ft-hero-lbl">${retiradoF>0?"Beneficio guardado":"Total acumulado"}</div>
+        <div class="ft-hero-lbl">${retiradoF>0?"Beneficio guardado":(typeof NHA!=="undefined")?"Beneficio acumulado":"Total acumulado"}</div>
         <div class="ft-hero-val">${retiradoF>0?fmtEur(Math.max(0,_r2(acumBen-retiradoF))):fmtEur(acumBen)} €</div>
         ${retiradoF>0?`<div style="font-size:12.5px;opacity:.85;margin-top:4px">Generado ${fmtEur(acumBen)} € · retirado ${fmtEur(retiradoF)} €${retPendF?" ("+retPendF+")":""}</div>`:""}
       </div>
@@ -1266,14 +1266,14 @@ function _fichaHTMLbase(m,readonly=false){
       let cont="";
       benRows.slice().reverse().forEach(r=>{
         const etqExtra = (r.v18&&r.bloques===0)
-          ? `<div style="font-size:12px;color:#A63A20;margin-top:2px">el mes anterior no hubo aporte pagado</div>`
+          ? ((typeof NHA!=="undefined")?`<div style="font-size:12px;color:#5A5550;margin-top:2px">sin aporte el mes anterior</div>`:`<div style="font-size:12px;color:#A63A20;margin-top:2px">el mes anterior no hubo aporte pagado</div>`) // v47.23: en la app de asociados, en gris
           : r.tieneExtra
-          ? `<div style="font-size:12px;color:#B08D3E;margin-top:2px">${r.v18?`por ${r.aportado} € aportados (${r.bloques} × 50 €)`:`incluye + ${r.extra} € por aporte de 100 €`}</div>`
+          ? `<div style="font-size:12px;color:#B08D3E;margin-top:2px">${r.v18?((typeof NHA!=="undefined")?`por tu aporte de ${r.aportado} € del mes anterior`:`por ${r.aportado} € aportados (${r.bloques} × 50 €)`):`incluye + ${r.extra} € por aporte de 100 €`}</div>`
           : "";
         cont+=`<div class="ft-row"><span class="ft-lbl">${r.mes} ${r.anio}${etqExtra}</span><span class="ft-val"><span style="color:#2D6A4F;font-weight:700">+ ${fmtEur(r.bn)} €</span></span></div>`;
       });
-      cont+=`<div class="ft-row ft-total"><span class="ft-lbl">Total acumulado</span><span class="ft-val" style="color:#1B4332;font-weight:700">${fmtEur(acumBen)} €</span></div>`;
-      h+=dropFicha(mid,"benhist","📅 Historial beneficios por mes",benRows.length+" meses",cont,isOpen("benhist"));
+      cont+=`<div class="ft-row ft-total"><span class="ft-lbl">${(typeof NHA!=="undefined")?"Beneficio acumulado":"Total acumulado"}</span><span class="ft-val" style="color:#1B4332;font-weight:700">${fmtEur(acumBen)} €</span></div>`;
+      h+=dropFicha(mid,"benhist",(typeof NHA!=="undefined")?"📅 Tu beneficio, mes a mes":"📅 Historial beneficios por mes",benRows.length+" meses",cont,isOpen("benhist"));
     } else {
       h+=`<div class="ft-card"><div class="ft-empty">Aún no hay beneficios registrados.</div></div>`;
     }
@@ -1285,7 +1285,10 @@ function _fichaHTMLbase(m,readonly=false){
         El importe de cada mes sale del retorno de las ayudas cobrado por el fondo y se reparte entre los asociados con derecho. Por eso puede variar de un mes a otro y siempre depende del dinero real del fondo.`:`Los beneficios se generan <b>a mes vencido</b>, igual que para todos los asociados. El mes en que ingresaste cuenta como tu primer mes de permanencia, y su beneficio se refleja al mes siguiente.<br><br>
         <b>Ejemplo:</b> si ingresaste en <b>${mesIng}</b>, tu permanencia empieza a contar ese mes y tu primer beneficio aparece en <b>${mesSig}</b>.<br><br>
         El importe de cada mes sale del retorno de las ayudas cobrado por el fondo y se reparte entre los asociados con derecho. Por eso puede variar de un mes a otro y siempre está sujeto a la disponibilidad real del fondo.`;
-      h+=dropFicha(mid,"nota",vistaPersonal()?"ℹ️ ¿Cómo se calculan tus beneficios?":"ℹ️ ¿Cómo se calculan los beneficios?","",notaCont,isOpen("nota"));
+      // v47.23: en la app de asociados, la regla de hoy (Maestro BE-1 a BE-5). El texto de arriba era el de antes de julio 2026 (BE-6).
+      const R=REGLAS, Bn=[R.BENEFICIO_ANIO1,R.BENEFICIO_ANIO2,R.BENEFICIO_ANIO3];
+      const notaAso=`Por cada <b>${R.BLOQUE_APORTE} €</b> que aportas en un mes ganas <b>${Bn[0]} €</b> (${Bn[1]} € del mes 13 al 24 y ${Bn[2]} € desde el mes 25, según tu permanencia). Se anota el mes siguiente y lo recibes al terminar tu permanencia.<br><br><b>Ejemplo:</b> si en enero pones ${2*R.BLOQUE_APORTE} €, en febrero se te anotan ${2*Bn[0]} €.`;
+      h+=dropFicha(mid,"nota",vistaPersonal()?"ℹ️ ¿Cómo se calculan tus beneficios?":"ℹ️ ¿Cómo se calculan los beneficios?","",(typeof NHA!=="undefined")?notaAso:notaCont,isOpen("nota"));
     }
   }
 
@@ -1359,8 +1362,8 @@ function _fichaHTMLbase(m,readonly=false){
     const permTxt=m.ciclo===0?"Indefinida":m.ciclo!=null?`${m.ciclo} meses`:"⛔ sin guardar";
     h+=`<div class="ft-card">
       <div class="ft-card-title">💰 ${vistaPersonal()?"Tus aportes":"Aportes"}</div>
-      <div class="ft-row"><span class="ft-lbl">Meses aportados</span><span class="ft-val">${cuotasPagadas}</span></div>`; // v45.23: ingreso, permanencia y aporte están en «Resumen»
-    h+=`<div class="ft-row ft-total"><span class="ft-lbl">Total aportado al fondo</span><span class="ft-val" style="color:#2D6A4F">${fmtEur(totalAportado)} €</span></div>
+      <div class="ft-row"><span class="ft-lbl">${(typeof NHA!=="undefined")?"Meses que has aportado":"Meses aportados"}</span><span class="ft-val">${cuotasPagadas}</span></div>`; // v45.23: ingreso, permanencia y aporte están en «Resumen»
+    h+=`<div class="ft-row ft-total"><span class="ft-lbl">${(typeof NHA!=="undefined")?"Has aportado en total":"Total aportado al fondo"}</span><span class="ft-val" style="color:#2D6A4F">${fmtEur(totalAportado)} €</span></div>
     </div>`;
 
     // Detalle de aportes extra (con su mes)
@@ -1432,7 +1435,7 @@ function _fichaHTMLbase(m,readonly=false){
         filas.slice().reverse().forEach(f=>{
           contH+=`<div class="ft-row"><span class="ft-lbl">${escH(f.mes)} ${f.anio}</span><span class="ft-val" style="color:${f.pagado?'#1B4332':'#A63A20'}">${f.pagado?f.importe+" € ✅"+(f.fecha&&!vistaPersonal()?` <span class="ft-fecha">· ${_fechaCorta(f.fecha)}</span>`:""):vistaPersonal()?"Pendiente ⏳":f.importe+" € ⏳"}</span></div>`;
         });
-        h+=dropFicha(mid,"apthist","📅 Historial de aportes mensuales",nPag+" de "+filas.length+" pagados",contH,isOpen("apthist"));
+        h+=dropFicha(mid,"apthist",(typeof NHA!=="undefined")?"📅 Tus aportes, mes a mes":"📅 Historial de aportes mensuales",nPag+" de "+filas.length+" pagados",contH,isOpen("apthist"));
       }
     }
   }

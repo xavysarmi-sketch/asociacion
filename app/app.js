@@ -617,9 +617,9 @@ function nhaLlevasHTML(m,f){
   if(/^0(,00)?\s*€$/.test(String(tot).trim()))return `<div class="nha-card nha-llevas"><div class="nha-card-tit">Lo que llevas</div><div class="nha-txt">Empiezas este mes: tu primer aporte es el de ${escH(MONTHS_FULL[MONTHS.indexOf(DATA.reportMonth)].toLowerCase())}. Aquí irás viendo lo que llevas aportado y tus beneficios.</div></div>`;
   return `<div class="nha-card nha-llevas"><div class="nha-card-tit">Lo que llevas</div>
     <div class="nha-l-f"><span>Has aportado${desde?`<small>Desde ${escH(desde)}</small>`:""}</span><b>${num("Total aportado al fondo")}</b></div>
-    <div class="nha-l-f nha-l-c"><span>Beneficios acumulados hasta hoy</span><b class="nha-verde">${num("Beneficios acumulados").replace(/^\+\s*/,"<s>+</s>")}</b></div>
+    <div class="nha-l-f nha-l-c"><span>Beneficio acumulado</span><b class="nha-verde">${num("Beneficios acumulados").replace(/^\+\s*/,"<s>+</s>")}</b></div>
     ${ret?`<div class="nha-l-f"><span>${f[ret].lblHtml}</span><b>${f[ret].html.replace(/^−\s*/,"<s>−</s>")}</b></div>`:""}
-    <div class="nha-l-t"><span>Llevas acumulado</span><b>${num("Llevas acumulado hasta ahora")}</b></div><button class="nha-ver" onclick="nhaIr('aportes')">Ver mis aportes y beneficios ›</button></div>`;
+    <div class="nha-l-t"><span>Llevas en total</span><b>${num("Llevas acumulado hasta ahora")}</b></div><button class="nha-ver" onclick="nhaIr('aportes')">Ver mis aportes y beneficios ›</button></div>`;
 }
 // v46.9: tercero: cómo va su ayuda (cuotas pagadas, barra y cuándo termina) y su aval
 function nhaTerceroAyudaHTML(m){
