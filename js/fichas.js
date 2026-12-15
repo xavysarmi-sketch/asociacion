@@ -505,7 +505,7 @@ async function permConfirmar(pid){
   const p=permPeticiones().find(x=>x.id===pid), m=_petPersona(p); if(!p||!m)return;
   const b=_permBloqueo(p,m); if(b){ toast("⛔ "+b,5000); return; }
   if(p.tipo==="salida"){ // nunca sola: la ventana de salida de siempre, con el aviso de la fecha de envío; se cierra al anotarla
-    const t=terminarDatos(m,p.creada); openModal('baja',{mid:m.id,bajaUltimoIdx:t.ultimoIdx,bajaAvisoIdx:t.avisoIdx,bajaStep:2,petSalida:pid}); return; }
+    const t=terminarDatos(m,p.creada); openModal('baja',{mid:m.id,bajaUltimoIdx:t.ultimoIdx,bajaAvisoIdx:t.avisoIdx,bajaStep:2,petSalida:pid,...(t.enPausa?{desdePausa:t.pausaId}:{})}); return; } // v47.24: en pausa, cobra al terminarla (PE-8)
   if(_permArmar(pid+"|a"))return; _permArmada=null;
   UNDO_SNAPSHOT=JSON.stringify(DATA); let msg;
   if(p.tipo==="perm2"){ const c=parseInt(p.perm); m.ciclo=c; msg=`Permanencia de ${m.name.split(" ")[0]}: ${c} meses ✓`; }

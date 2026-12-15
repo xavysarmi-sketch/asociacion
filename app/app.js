@@ -278,6 +278,7 @@ function nhaTitulo(m,t,sub,ic){
 function nhaPedirBotonHTML(m){
   const cifra=t=>`<small class="nha-acc-cifra">${t}</small>`;
   if(m.type==="tercero"&&terceroYaTuvoSuAyuda(m))return `<span class="nha-acc-txt"><b>Tu próxima ayuda, como asociado</b>${cifra("desde "+fmtEur(limiteAyudaCon(12,REGLAS.APORTE_MINIMO))+"&nbsp;€")}</span>`;
+  { const pz=pausaBloqueaAyuda(m); if(pz)return `<span class="nha-acc-txt"><b>¿Cuánto puedo pedir?</b>${cifra("Desde "+_txtIdx(pz.desde+pz.meses))}</span>`; } // v47.24 · PE-8
   const L=limiteAyudaNuevaDe(m); // v46.65 (Maestro v18.87): menos lo que le queda por devolver
   return `<span class="nha-acc-txt"><b>¿Cuánto puedo pedir?</b>${cifra(L>=REGLAS.AYUDA_MIN?"Hasta "+fmtEur(L)+"&nbsp;€":"Ahora, ninguna más")}</span>`;
 }
@@ -572,8 +573,8 @@ function nhaMpPausaHTML(m){
 function nhaMpTerminarHTML(m){
   let h=nhaTitulo(m,"Terminar mi permanencia","","hand");
   const t=terminarDatos(m,Date.now()), hoy=new Date(), aval=m.avalaActiva, fin=t.tipo==="fin";
-  if(!fin)h+=`<div class="nha-mp-alt"><b>¿Es algo pasajero?</b> Puedes <b>pausar tus aportes de 1 a 3 meses</b> y seguir siendo asociado, sin perder lo que llevas. <button class="nha-mp-link" onclick="nhaMpVer('pausa')">Ver la pausa ›</button></div>`;
-  else h+=`<div class="nha-mp-alt"><b>Este es el último mes de tu permanencia.</b> Si quieres seguir, puedes <button class="nha-mp-link" onclick="nhaMpVer('perm2')">ampliarla ›</button></div>`;
+  if(!fin&&!pausaVigente(m))h+=`<div class="nha-mp-alt"><b>¿Es algo pasajero?</b> Puedes <b>pausar tus aportes de 1 a 3 meses</b> y seguir siendo asociado, sin perder lo que llevas. <button class="nha-mp-link" onclick="nhaMpVer('pausa')">Ver la pausa ›</button></div>`;
+  else if(fin)h+=`<div class="nha-mp-alt"><b>Este es el último mes de tu permanencia.</b> Si quieres seguir, puedes <button class="nha-mp-link" onclick="nhaMpVer('perm2')">ampliarla ›</button></div>`;
   if(aval)h+=`<div class="nha-mp-stop"><b>Ahora no puedes terminar:</b> avalas la ayuda de otra persona y todavía la está devolviendo (última cuota prevista: ${escH(_txtIdx(aval.hasta))}). Cuando termine, podrás pedirlo. Si lo necesitas antes, habla con el coordinador.</div>`;
   h+=`<div class="nha-card"><div class="nha-card-tit">${aval?"Lo que cobrarías cuando puedas":`Si lo pides hoy (${hoy.getDate()} de ${MONTHS_FULL[hoy.getMonth()].toLowerCase()})`}</div>
     ${fin?`<div class="nha-mp-tipo">🏁 Terminas tu permanencia de ${m.ciclo} meses: recibes tus aportes y <b>todo tu beneficio</b>.</div>`:""}
@@ -586,7 +587,8 @@ function nhaMpTerminarHTML(m){
     <div class="nha-mp-fila total"><span>Cobrarías, aproximadamente</span><b>${_nhaE(Math.max(0,t.cobra))}</b></div></div>`;
   if(t.perdido>0)h+=`<div class="nha-mp-aviso">${t.anios===0?"Con menos de 12 aportes pagados solo se devuelven los aportes":"Saliendo antes de terminar, solo conservas el beneficio de los años completos (12 aportes cada uno)"}: <b>perderías ${_nhaE(t.perdido)} de beneficio</b>.${t.espera?` Si sigues hasta ${escH(_txtIdx(t.espera.idx))} (${t.espera.anios*12} aportes), conservas ${_nhaE(t.espera.conservado)}.`:""}</div>`;
   if(t.ayuda.n>0)h+=`<div class="nha-mp-aviso">Tienes una ayuda sin terminar de devolver. Antes de salir, el coordinador te ofrecerá otras opciones (aplazar una cuota, pagarla con tu beneficio…). Si sales, lo que te queda se descuenta de lo que cobras.${t.cobra<0?" Tus aportes y tu beneficio no alcanzan: lo que falte lo hablas con el coordinador.":""}</div>`;
-  h+=`<div class="nha-mp-nota">${fin?"":`Si lo pides a partir del día ${REGLAS.AVISO_DIA_CORTE+1}, tu último aporte sería el del mes siguiente. `}Es una cifra aproximada: la cierra el coordinador.</div>`;
+  if(t.enPausa)h+=`<div class="nha-mp-nota">Como estás en pausa, cuenta como si tu último aporte fuera el de ${escH(_txtIdx(t.ultimoIdx))}, y cobras al terminar la pausa.</div>`; // v47.24 · PE-8
+  h+=`<div class="nha-mp-nota">${fin||t.enPausa?"":`Si lo pides a partir del día ${REGLAS.AVISO_DIA_CORTE+1}, tu último aporte sería el del mes siguiente. `}Es una cifra aproximada: la cierra el coordinador.</div>`;
   return h+_nhaMpEnviarHTML(m,"salida","Pedir terminar mi permanencia","nha-mp-btn-disc",!!aval);
 }
 let _nhaMpT=null;
@@ -907,6 +909,7 @@ function nhaSimBotonesHTML(m,solo){
 // ── Pedir una ayuda (desde el simulador) ──
 function nhaPeticionLocal(){ try{ const p=JSON.parse(localStorage.getItem("nha-pet-"+NHA.codigo)||"null"); if(p&&Date.now()-p.ts<45*864e5)return p; }catch(e){} return null; }
 function nhaPedirInfo(m){
+  { const pz=pausaBloqueaAyuda(m); if(pz){ const t=pausaAyudaTexto(pz); return {ok:false,html:t.charAt(0).toUpperCase()+t.slice(1)+"."}; } } // v47.24 · PE-8
   const need=_simPermNecesaria(m,SIM.cap,SIM.n), cur=(m.ciclo!=null?m.ciclo:12);
   if(need===null){
     { const pd=ayPendienteAplica(_idxMes(DATA.reportMonth,DATA.reportYear))?capitalPendienteDe(m):0, L=limiteAyudaNuevaDe(m); // v46.65 (Maestro v18.87)

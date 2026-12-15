@@ -213,6 +213,7 @@ function capitalPendienteDe(m,sin){
 function limiteAyudaNuevaDe(m,ciclo,sin,idxConcesion){
   const lim=limiteAyudaDe(m,ciclo); if(!m||(m.type!=="asociado"&&m.type!=="libre"))return lim;
   const i=idxConcesion!=null?idxConcesion:_idxMes(DATA.reportMonth,DATA.reportYear);
+  if(pausaBloqueaAyuda(m,i))return 0; // v47.24 · PE-8: en pausa, ninguna ayuda nueva
   return ayPendienteAplica(i)?Math.max(0,_r2(lim-capitalPendienteDe(m,sin))):lim;
 }
 function _bloqueoPendiente(m,cap,lim,ini,concedida,sin,nom,cod){
@@ -1212,6 +1213,8 @@ function validarApoyo(m,cap,nn,tipo,ciclo,ini,concedida,fechaSol,sin){ // v46.56
     return {};
   }
   if(ciclo==null)return {bloqueo:`${nom} no tiene permanencia guardada. Guárdala primero en ${dondePerm} (Maestro PE-1).`};
+  if(!concedida){ const ic=ini&&ini.m&&isFinite(ini.y)?_idxMes(ini.m,ini.y)-1:undefined, pz=pausaBloqueaAyuda(m,ic); // v47.24 · PE-8
+    if(pz)return {bloqueo:`${nom} está en pausa de aportes (${_txtIdx(pz.desde)} – ${_txtIdx(pz.desde+pz.meses-1)}): durante la pausa no puede recibir ayudas nuevas (Maestro PE-8). Puede recibirla desde ${_txtIdx(pz.desde+pz.meses)}.`}; }
   if(cap>R.AYUDA_MAX)return {bloqueo:`El máximo de una ayuda es ${_miles(R.AYUDA_MAX)} € (Maestro AY-5).`};
   if(nn>R.CUOTAS_MAX)return {bloqueo:`Una ayuda se devuelve en ${R.CUOTAS_MAX} cuotas como máximo (Maestro AY-5).`};
   if(v17){
@@ -1693,6 +1696,11 @@ function _mesesPerm(m,i){ return i-_idxMes(m.joinMonth,m.joinYear)+1-mesesPausaA
 function _finCon(m,c){ return _idxMes(m.joinMonth,m.joinYear)+c-1+mesesPausaTotal(m); }
 // Pausa en curso o por empezar (la que se gestiona)
 function pausaVigente(m){ const idx=_idxMes(DATA.reportMonth,DATA.reportYear); return pausasDe(m).find(p=>p.cierre!=="salida"&&p.desde+p.meses>idx)||null; }
+// v47.24 · Maestro PE-8: «durante la pausa no puede pedir ayudas nuevas». Devuelve la pausa que lo impide si la ayuda se concedería
+// antes de que termine (en curso o ya anotada para empezar), o null. idxConc: mes de la concesión (por defecto, el de trabajo).
+function pausaBloqueaAyuda(m,idxConc){ if(!m||m.type!=="asociado")return null; const p=pausaVigente(m); if(!p)return null;
+  const i=(idxConc!=null&&isFinite(idxConc))?idxConc:_idxMes(DATA.reportMonth,DATA.reportYear); return i<p.desde+p.meses?p:null; }
+function pausaAyudaTexto(p){ return `durante tu pausa (${p.meses===1?_txtIdx(p.desde):_txtIdx(p.desde)+" – "+_txtIdx(p.desde+p.meses-1)}) no se piden ayudas nuevas. Puedes pedirla desde ${_txtIdx(p.desde+p.meses)}`; }
 // ¿Puede empezar una pausa en 'desde'? Devuelve {ok, motivo}
 function pausaPosible(m,desde){
   if(!m||m.type!=="asociado"||!m.joinMonth||m.ciclo==null||m.baja)return {ok:false,motivo:"Solo para asociados con permanencia, sin salida anotada."};
@@ -2019,7 +2027,8 @@ function _aportesPrevistos(m,ultimoIdx){
 // anticipada (SA-2 a SA-4: solo los años completos = 12 aportes cada uno) y de la indefinida. Con ayuda propia pendiente,
 // las tres cifras (SA-10): lo que le corresponde, lo que se descuenta y lo que cobra.
 function terminarDatos(m,ts){
-  const aviso=permAvisoIdx(ts), fin=finPermanenciaIdx(m), ultimo=aviso;
+  const aviso=permAvisoIdx(ts), fin=finPermanenciaIdx(m), pz=pausaVigente(m), enPausa=!!(pz&&aviso>=pz.desde); // v47.24 · PE-8: si sale durante la pausa,
+  const ultimo=enPausa?pz.desde-1:aviso, pagoIdx=enPausa?pz.desde+pz.meses:ultimo+1; // como si su último aporte fuera el de antes de la pausa; cobra al terminarla
   const tipo=m.ciclo===0?"indefinida":(fin!=null&&ultimo>=fin)?"fin":"anticipada";
   const aps=_aportesPrevistos(m,ultimo), n=aps.length;
   const capital=_r2(aps.reduce((s,a)=>s+a.aporte,0)), generado=_r2(aps.reduce((s,a)=>s+a.ben,0));
@@ -2033,7 +2042,7 @@ function terminarDatos(m,ts){
   if(tipo!=="fin"&&anios<tope){ const faltan=(anios+1)*12-n, hasta=ultimo+faltan;
     if(faltan>0&&(fin==null||hasta<=fin)){ const a2=_aportesPrevistos(m,hasta); if(a2.length>=(anios+1)*12)
       espera={idx:hasta,anios:anios+1,conservado:_r2(a2.slice(0,(anios+1)*12).reduce((s,a)=>s+a.ben,0))}; } }
-  return {tipo,avisoIdx:aviso,ultimoIdx:ultimo,pagoIdx:ultimo+1,fin,n,capital,generado,anios,conservado,retirado,aPagar,perdido,
+  return {tipo,avisoIdx:aviso,ultimoIdx:ultimo,pagoIdx,enPausa,pausaId:enPausa?pz.id:null,fin,n,capital,generado,anios,conservado,retirado,aPagar,perdido,
     ayuda:ay,corresponde,cobra,espera};
 }
 // Ampliar: de 12 a 24 o de 24 a 36 (PE-3; la indefinida no se ofrece, D5). Fechas, máximo (AY-10) y beneficio previsto.
@@ -2057,10 +2066,13 @@ function pausaPeticionPosible(m,desde){
     const fin=finPermanenciaIdx(m); if(desde>fin)return {ok:false,motivo:"Tu permanencia termina antes de ese mes."}; }
   if(_aportePagadoKey(m,_keyDeIdx(desde)))return {ok:false,motivo:`Ya pagaste el aporte de ${_txtIdx(desde)}: la pausa tiene que empezar en un mes sin pagar.`};
   for(let i=Math.max(ini,0);i<desde;i++){ if(i<rep&&!_aportePagadoKey(m,_keyDeIdx(i))&&!enPausaIdx(m,i))return {ok:false,motivo:`Para pausar tienes que estar al día: falta el aporte de ${_txtIdx(i)}.`}; }
-  let cuotas=false; (m.loans||[]).forEach(l=>(l.pays||[]).forEach(q=>{ if(!q.paid&&_idxMes(q.m,q.y)>=desde)cuotas=true; }));
-  if(cuotas)return {ok:false,motivo:"Para pausar no puedes tener cuotas de ayuda pendientes durante la pausa. Si quieres terminar de devolverla antes, habla con el coordinador."};
+  // v47.24 · PE-8 (ejemplo de Lucía): lo que le quede de sus ayudas lo paga como tarde en el primer mes de pausa; después, nada
+  let cuotas=false, debe=0; (m.loans||[]).forEach(l=>(l.pays||[]).forEach((q,qi)=>{ if(q.paid)return; const i=_idxMes(q.m,q.y); if(i>desde)cuotas=true; else debe+=cuotaDe(l,qi); }));
+  if(cuotas)return {ok:false,motivo:`Para pausar, tu ayuda tiene que quedar pagada como tarde en ${_txtIdx(desde)}, el primer mes de la pausa. Si quieres terminar de devolverla antes, habla con el coordinador.`};
   const pend=[]; for(let i=rep;i<desde;i++)if(!_aportePagadoKey(m,_keyDeIdx(i)))pend.push(_txtIdx(i));
-  return {ok:true,aviso:pend.length?`Antes de que empiece tienes que pagar el aporte de ${pend.join(" y ")}.`:""};
+  const av=[]; if(pend.length)av.push(`Antes de que empiece tienes que pagar el aporte de ${pend.join(" y ")}.`);
+  if(debe>0)av.push(`Lo que te queda de tu ayuda (${fmtEur(_r2(debe))} €) lo pagas como tarde en ${_txtIdx(desde)}.`);
+  return {ok:true,aviso:av.join(" ")};
 }
 // ¿Hasta cuándo avala una ayuda activa de otra persona (SA-6)? Último mes con cuota sin pagar, o null si no avala ninguna.
 // Mismos casos que motivoBloqueoBaja. Va en su ficha (avalaActiva) porque su app no tiene las ayudas de los demás.

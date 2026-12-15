@@ -900,7 +900,7 @@ function simGuiadoHTML(m){
   _simgInit(m);
   const R=REGLAS, H=_simgHoy(m), esT=m.type==="tercero", esL=m.type==="libre", fuera=esT||esL, p=SIM.p, a=p==="T"?0:SIM.a;
   const L=_simgLim(p,a,m), k=_simgK(m,p,a), hL=_simgLim(H.p,H.a,m), hK=_simgK(m,H.p,H.a), ab=!!DESP["simg-hoy"];
-  const yaTuvo=esT&&terceroYaTuvoSuAyuda(m);
+  const yaTuvo=esT&&terceroYaTuvoSuAyuda(m), pz=!fuera&&pausaBloqueaAyuda(m); // v47.24 · PE-8: en pausa, ninguna ayuda nueva
   const asoc=!!window.NH_APP_ASOCIADOS&&typeof nhaCamPedir==="function"&&!fuera; // los «Quiero…», solo en la app de asociados
   // Lo que puedes pedir hoy
   // v46.59 (Ángel 18/11, 20:01 y 20:03): cada dato debajo de su nombre y cajas que bajan de línea si no caben (letra grande, pantallas estrechas)
@@ -908,12 +908,13 @@ function simGuiadoHTML(m){
   const dato=(t,v)=>`<div style="flex:1 1 100%;min-width:0"><div style="font-size:13px;color:#2D6A4F">${t}</div><b style="display:block;font-size:16px;overflow-wrap:anywhere">${v}</b></div>`;
   let h=`<div style="background:#fff;border-radius:16px;border-left:6px solid #2D6A4F;box-shadow:0 2px 6px rgba(0,0,0,.08);overflow:hidden;margin-bottom:14px">
     <button onclick="simgHoyToque()" aria-expanded="${ab}" style="width:100%;border:none;background:#fff;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;text-align:left;cursor:pointer;color:inherit">
-      <span><span style="display:block;font-size:12.5px;font-weight:700;color:#2D6A4F;letter-spacing:.3px">${yaTuvo?"TU PRÓXIMA AYUDA, COMO ASOCIADO":"PUEDES PEDIR HOY"}</span>
-      <span style="display:block;font-size:clamp(21px,6.5vw,26px);font-weight:800;color:#1B4332">${yaTuvo?`Desde ${fmtEur(limiteAyudaCon(12,R.APORTE_MINIMO))} €`:`Hasta ${fmtEur(hL)} €`}</span></span>
+      <span><span style="display:block;font-size:12.5px;font-weight:700;color:#2D6A4F;letter-spacing:.3px">${yaTuvo?"TU PRÓXIMA AYUDA, COMO ASOCIADO":pz?"DURANTE TU PAUSA":"PUEDES PEDIR HOY"}</span>
+      <span style="display:block;font-size:clamp(21px,6.5vw,26px);font-weight:800;color:#1B4332">${yaTuvo?`Desde ${fmtEur(limiteAyudaCon(12,R.APORTE_MINIMO))} €`:pz?`Pides desde ${_txtIdx(pz.desde+pz.meses)}`:`Hasta ${fmtEur(hL)} €`}</span></span>
       <span style="width:34px;height:34px;border-radius:17px;background:#EDF5EF;color:#1B4332;font-size:16px;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0">${ab?"▲":"▼"}</span></button>`;
   if(ab){
     h+=`<div style="padding:0 16px 16px">${yaTuvo?"":`<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px">${fuera?caja("Cómo pides",esL?"Como Asociado Libre":"Con aval, sin asociarte",true):caja("Permanencia",H.p===0?"Indefinida":H.p+" meses")+caja("Aporte",(H.a>=R.APORTE_ALTO?aporteQueCuenta(m):R.APORTE_MINIMO)+" € al mes")}</div>`}`;
     if(yaTuvo)h+=`<div style="background:#EDF5EF;border-radius:10px;padding:10px 12px;font-size:15px;line-height:1.45">Ya recibiste tu ayuda como tercero. Para la siguiente, asóciate.</div>`;
+    else if(pz){ const tx=pausaAyudaTexto(pz); h+=`<div style="background:#EDF5EF;border-radius:10px;padding:10px 12px;font-size:15px;line-height:1.45">${tx.charAt(0).toUpperCase()+tx.slice(1)}. Mientras tanto, puedes simular abajo cuánto podrías pedir.</div>`; }
     else h+=`<div style="background:#EDF5EF;border-radius:10px;padding:10px 12px"><div style="display:flex;flex-wrap:wrap;gap:10px 14px">${dato("Puedes pedir","hasta "+fmtEur(hL)+"&nbsp;€")}${hK>=1?dato("Cuotas","hasta "+hK)+dato("Cada cuota",fmtEur(_simgCuota(hL,hK))+"&nbsp;€ al mes"):dato("Cuotas","tu permanencia ya termina")}</div>${hK>=1?`<div style="font-size:13.5px;color:#2D6A4F;margin-top:8px">Terminas de pagar en ${_txtIdx(_idxMes(DATA.reportMonth,DATA.reportYear)+hK)}</div>`:""}</div>`;
     if(!fuera&&aporteAltoPendiente(m))h+=`<div style="font-size:13.5px;color:#7A5300;margin-top:8px">Tu aporte de ${aporteHabitualDe(m)} € cuenta desde que pagues tu primer mes a ${R.APORTE_ALTO} €.</div>`;
     { const pd=!esT&&ayPendienteAplica(_idxMes(DATA.reportMonth,DATA.reportYear))?capitalPendienteDe(m):0; // v46.65 (Maestro v18.87)
