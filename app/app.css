@@ -659,3 +659,8 @@ body.nh-app .toast{top:auto;bottom:calc(96px + env(safe-area-inset-bottom));whit
 .nha-main .cuota-atras{background:#FFF3EA;outline:2px solid #F2C29E;border-radius:10px}
 .nha-main .cuota-atras *{color:#8A4A1C!important}
 .nha-main .cuota-paid .cuota-status{font-weight:700}
+/* v47.22: cuotas que vienen, legibles (antes #AAA sobre gris claro) */
+.nha-main .cuota-future .cuota-month,.nha-main .cuota-future .cuota-val,.nha-main .cuota-future .cuota-status{color:#5A5550!important}
+.nha-main .cuota-future{outline-color:#CFC9C0}
+.nha-guia ol{margin:6px 0 0;padding-left:22px;font-size:16px;line-height:1.45;color:#111}
+.nha-guia li{margin:4px 0}

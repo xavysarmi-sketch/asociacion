@@ -1310,7 +1310,7 @@ function _fichaHTMLbase(m,readonly=false){
           const st=(p.aplazada&&!p.paid)?"aplazada":p.paid?"paid":isActive?"due":"future";
           if(readonly&&typeof NHA!=="undefined"&&!esCerrada){ // v47.20 · NH 49 bloque 3 (app de asociados): cada cuota con su estado
             const ixP=_idxMes(p.m,p.y), ixR=_idxMes(rm,ry), sa=(p.aplazada&&!p.paid)?"aplazada":p.paid?"paid":ixP<ixR?"atras":ixP===ixR?"due":"future";
-            c+=`<div class="cuota cuota-${sa}${esUltimaCuota(loan,pi)?" cuota-ultima":""}" style="cursor:default"><div class="cuota-month">${p.m}</div><div class="cuota-val" style="white-space:nowrap">${fmtEur(cuotaDe(loan,pi))} €</div><div class="cuota-status">${{aplazada:"⏸ APLAZ.",paid:"PAGADA",atras:"SIN PAGAR",due:"ESTE MES",future:"—"}[sa]}</div></div>`;
+            c+=`<div class="cuota cuota-${sa}${esUltimaCuota(loan,pi)?" cuota-ultima":""}" style="cursor:default"><div class="cuota-month">${p.m}</div><div class="cuota-val" style="white-space:nowrap">${fmtEur(cuotaDe(loan,pi))} €</div><div class="cuota-status">${{aplazada:"⏸ APLAZ.",paid:"PAGADA",atras:"SIN PAGAR",due:"ESTE MES",future:loan.pays.findIndex(q=>!q.paid&&!q.aplazada&&_idxMes(q.m,q.y)>ixR)===pi?"PRÓXIMA":"DESPUÉS"}[sa]}</div></div>`;
           } else if(readonly){
             c+=`<div class="cuota cuota-${st}${esUltimaCuota(loan,pi)?" cuota-ultima":""}" style="cursor:default"><div class="cuota-month">${p.m}</div><div class="cuota-val" style="white-space:nowrap">${fmtEur(cuotaDe(loan,pi))} €</div><div class="cuota-status">${p.aplazada&&!p.paid?"⏸ APLAZ.":p.paid?"PAGADO":isActive?"POR PAGAR":"—"}</div></div>`;
           } else {

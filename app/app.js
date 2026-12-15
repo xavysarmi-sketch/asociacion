@@ -195,7 +195,7 @@ function _nhaToca(m){
     if(imp==null)v=escH(txt);
     else{ const sg=imp<0?"−":(i>0?"+":""); v=`${sg?`<s>${sg}</s>`:""}${fmtEur(Math.abs(imp))}&nbsp;€`; i++; }
     h+=`<div class="nha-s-f"><span>${escH(l)}${nota?`<small>${escH(nota)}</small>`:""}</span><b>${v}</b></div>`; });
-  if(nNum>1)h+=`<div class="nha-s-t"><span>Total</span><b>${fmtEur(t.total)}&nbsp;€</b></div>`;
+  if(nNum>1)h+=`<div class="nha-s-t"><span>Total de ${escH(MONTHS_FULL[MONTHS.indexOf(rm)].toLowerCase())}</span><b>${fmtEur(t.total)}&nbsp;€</b></div>`;
   if(nNum>0)h+=`<div class="nha-s-est"><span class="nha-s-chip${t.alDia?" ok":""}">${t.alDia?"Al día":t.pendiente<t.total?`Falta ${fmtEur(t.pendiente)}&nbsp;€`:"Falta por pagar"}</span></div>`;
   // v46.35: si este mes no hay cuota pero quedan, se dice cuál es la próxima; y un enlace al detalle de la ayuda
   if(!t.cuotas.length){ const px=_nhaProxCuota(m,rm,ry); if(px)h+=`<div class="nha-s-prox">Tu próxima cuota: <b>${fmtEur(px.imp)}&nbsp;€</b> en ${escH(_txtIdx(px.idx))}</div>`; }
@@ -247,6 +247,7 @@ function nhaPantalla(){
   const validas=pants.map(p=>p[0]).concat(puedeSim||esTerc?["simular"]:[],puedeSim&&NHA_PRUEBA_INV?["invitar"]:[],nhaMpPuede(m)&&!salidaPend?["permanencia"]:[]); // v46.83: Mi permanencia // v46.56: el tercero también simula su ayuda
   if(!validas.includes(NHA.pant))NHA.pant="inicio";
   let h=`<header class="nha-top${NHA.pant!=="inicio"?" sec":""}">${NHA.pant!=="inicio"?`<button class="nha-atras" onclick="nhaAtras()" aria-label="Volver a la pantalla anterior"><span aria-hidden="true">‹</span> Volver</button>`:""}<div class="nha-logo nha-luz"><span>NH</span></div><div class="nha-top-txt"><div class="nha-top-hola">Hola, ${nhaPrimerNombre(m)}</div><div class="nha-top-sub">Asociación Nuevos Horizontes</div></div></header><main class="nha-main">`;
+  if(NHA.pant!=="simular")NHA.simGuia=false; // v47.22: los pasos para pedir solo cuando se llega desde la pregunta
   if(NHA.pant==="inicio")h+=nhaInicioHTML(m,salidaPend,g);
   else if(NHA.pant==="aportes")h+=nhaAportesHTML(m);
   else if(NHA.pant==="ayudas")h+=nhaAyudasHTML(m);
@@ -888,6 +889,7 @@ function nhaSimularHTML(m){
   t.content.querySelectorAll(".sim-volver").forEach(x=>x.remove());
   return nhaTitulo(m,"Haz tus cuentas","Con tus datos. Es solo una simulación: no cambia nada.","sim")
     +(m.type==="tercero"?"":`<div class="nha-seg">${seg("ayuda","bulb","¿Cuánto puedo pedir?")}${seg("ben","sprout","¿Cuánto puedo ganar?")}</div>`)
+    +(NHA.simGuia&&SIM.tab==="ayuda"?`<div class="nha-card nha-guia"><div class="nha-card-tit" style="font-size:16px">Cómo pedir una ayuda</div><ol><li>Elige cuánto quieres y en cuántos meses.</li><li>Si te encaja, toca <b>«Pedir esta ayuda»</b> (abajo).</li><li>El coordinador la revisa y te avisa. Si se aprueba, la verás en «Ayudas».</li></ol></div>`:"") // v47.22
     +`<div class="nha-card nha-sim">${t.innerHTML}${nhaPedirHTML(m)}</div>`;
 }
 // v45.55: el simulador de ayuda empieza sin cifras; las cuentas salen cuando la persona mueve las dos barras
@@ -990,10 +992,10 @@ function _nhaFaqIr(q){
     "¿Qué es el aporte del mes?":aso?["Ver mis aportes","nhaIr('aportes')"]:null,
     "¿Cómo gano beneficios?":aso?["¿Cuánto puedo ganar?",sim("ben")]:null,
     "¿Cuánta ayuda puedo pedir?":aso?["¿Cuánto puedo pedir?",sim("ayuda")]:null,
-    "¿Cómo pido una ayuda?":aso?["¿Cuánto puedo pedir?",sim("ayuda")]:null,
+    "¿Cómo pido una ayuda?":aso?["Pedir una ayuda",`abrirSimulador('${id}','ayuda');NHA.simGuia=true;render()`]:null, // v47.22: con los pasos arriba
     "¿Qué es la permanencia?":mp,
-    "¿Puedo descansar unos meses?":mp,
-    "Si salgo hoy, ¿cuánto recibo?":mp,
+    "¿Puedo descansar unos meses?":mp?["Pausar mis aportes","nhaMpAbrir();nhaMpVer('pausa')"]:null, // v47.22: el apartado exacto
+    "Si salgo hoy, ¿cuánto recibo?":mp?["Ver qué cobraría","nhaMpAbrir();nhaMpVer('salida')"]:null,
     "¿Qué gano si traigo a alguien?":aso&&NHA_PRUEBA_INV?["Invitar a alguien","nhaIr('invitar')"]:null,
     "¿Puedo pedir otra ayuda?":esTerc?["¿Cuánto puedo pedir?",sim("ayuda")]:null,
   };
