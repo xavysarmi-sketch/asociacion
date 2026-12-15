@@ -1106,7 +1106,7 @@ function simBenResHTML(m){
   const yaTienes=_r2(aportes+guardado+pend);
   const mesTxt=MONTHS_FULL[((rep%12)+12)%12].toLowerCase(), sigTxt=MONTHS_FULL[(((rep+1)%12)+12)%12].toLowerCase();
   // v45.11: nota del final (Maestro v18.6 · PE-5: se decide en el último mes, el del último aporte, qué hace el mes siguiente; PE-7: indefinida)
-  const notaDecision=m.ciclo===0?"Cada 12 meses puedes retirar tu beneficio guardado."
+  const notaDecision=m.ciclo===0?((typeof NHA!=="undefined")?"Cada 12 meses puedes retirar tu beneficio acumulado.":"Cada 12 meses puedes retirar tu beneficio guardado.")
     :fin==null?""
     :rep<fin?`En ${_txtIdx(fin)}, con tu último aporte, decides si en ${_txtIdx(fin+1)} amplías tu permanencia o te retiras.`
     :rep===fin?`Este mes es tu último aporte: decides si en ${_txtIdx(fin+1)} amplías tu permanencia o te retiras.`
@@ -1118,7 +1118,7 @@ function simBenResHTML(m){
       <span style="font-size:18px;transform:rotate(${abierto?90:0}deg)">›</span></button>`;
   if(abierto)h+=`<div style="margin-bottom:16px">`+_simCaja(`<div style="font-size:12.5px;opacity:.85;margin-bottom:4px">Tu permanencia actual es ${m.ciclo===0?"indefinida":`de ${m.ciclo} meses`}</div>`,
        _simFila("Tus aportes",fmtEur(aportes)+" €")
-      +_simFila("Tu beneficio guardado",fmtEur(guardado)+" €")
+      +_simFila((typeof NHA!=="undefined")?"Tu beneficio acumulado":"Tu beneficio guardado",fmtEur(guardado)+" €")
       +(pend?_simFila(`Beneficio de ${mesTxt} (se guarda en ${sigTxt})`,"+"+fmtEur(pend)+" €"):"")
       +_simFila("Llevas acumulado",fmtEur(yaTienes)+" €",true)
       +(notaDecision?`<div style="font-size:12.5px;opacity:.9;margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,.2)">${notaDecision}</div>`:""))+`</div>`;

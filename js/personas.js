@@ -1256,7 +1256,7 @@ function _fichaHTMLbase(m,readonly=false){
     h+=`<div class="ft-card">
       <div class="ft-card-title">${(typeof NHA!=="undefined")?"🎁 Tu beneficio · permanencia":"🎁 Permanencia"} ${cicloTxt}</div>
       <div class="ft-hero">
-        <div class="ft-hero-lbl">${retiradoF>0?"Beneficio guardado":(typeof NHA!=="undefined")?"Beneficio acumulado":"Total acumulado"}</div>
+        <div class="ft-hero-lbl">${(typeof NHA!=="undefined")?"Beneficio acumulado":retiradoF>0?"Beneficio guardado":"Total acumulado"}</div>
         <div class="ft-hero-val">${retiradoF>0?fmtEur(Math.max(0,_r2(acumBen-retiradoF))):fmtEur(acumBen)} €</div>
         ${retiradoF>0?`<div style="font-size:12.5px;opacity:.85;margin-top:4px">Generado ${fmtEur(acumBen)} € · retirado ${fmtEur(retiradoF)} €${retPendF?" ("+retPendF+")":""}</div>`:""}
       </div>

@@ -508,7 +508,7 @@ function nhaMpHTML(m){
     ${_nhaMpFila("Empezaste",escH(_txtIdx(_idxMes(m.joinMonth,m.joinYear))))}
     ${fin!=null?_nhaMpFila("Tu último aporte",escH(_txtIdx(fin))):""}
     ${_nhaMpFila("Aportes pagados",m.ciclo>0?`${pagados} de ${m.ciclo+0}`:String(pagados))}
-    ${_nhaMpFila("Beneficio guardado",_nhaE(beneficioGuardado(m)))}
+    ${_nhaMpFila("Beneficio acumulado",_nhaE(beneficioGuardado(m)))}
     ${_nhaMpFila("Ayuda máxima que puedes pedir",_nhaE(limiteAyudaDe(m)))}</div>`;
   // Tus peticiones (pendientes y respuestas)
   const est=NHA_MP_TIPOS.map(t=>[t,nhaMpEstado(m,t)]).filter(([t,e])=>e.estado);
@@ -960,7 +960,7 @@ function nhaFaq(){
     ["¿Cómo gano beneficios?",`Por cada <b>${R.BLOQUE_APORTE} €</b> que pones en un mes, ganas <b>${B[0]} €</b>. Si te quedas más tiempo, ganas más:`
       +tabla(["Si pones al mes…","Meses 1 a 12","Meses 13 a 24","Desde el mes 25"],R.APORTE_OPCIONES.map(v=>[v+" €",...B.map(b=>(v/R.BLOQUE_APORTE)*b+" €")]))
       +`Los meses 13 a 24 se ganan si tu permanencia es de 24 meses o más; desde el mes 25, si es de 36 meses.<br><br>`
-      +`<b>Ejemplo:</b> Pedro pone ${R.BLOQUE_APORTE} € cada mes. En febrero gana ${B[0]} € por lo que puso en enero, en marzo otros ${B[0]} € por febrero, y así cada mes. Cuando lleva 12 meses pagados tiene <b>${12*B[0]} € de beneficio guardado</b>.<br><br>`
+      +`<b>Ejemplo:</b> Pedro pone ${R.BLOQUE_APORTE} € cada mes. En febrero gana ${B[0]} € por lo que puso en enero, en marzo otros ${B[0]} € por febrero, y así cada mes. Cuando lleva 12 meses pagados tiene <b>${12*B[0]} € de beneficio acumulado</b>.<br><br>`
       +`Lo que pones un mes empieza a ganar al mes siguiente. El beneficio se guarda y lo recibes al terminar tu permanencia. Haz tus cuentas en «¿Cuánto puedo ganar?».`],
     ["¿Cuánta ayuda puedo pedir?",`Depende de tu permanencia y de tu aporte:`+tabla(["Permanencia","Con "+R.APORTE_MINIMO+" € al mes","Con "+R.APORTE_ALTO+" € o más"],[[12,"12 meses"],[24,"24 meses"],[36,"36 meses o indefinida"]].map(([c,t])=>[t,...[R.APORTE_MINIMO,R.APORTE_ALTO].map(a=>"hasta "+_miles(limiteAyudaCon(c,a))+" €<br>"+cuotasMaxCon(c,a)+" cuotas")]))
       +`El aporte de ${R.APORTE_ALTO} € cuenta desde que pagas tu primer mes a ${R.APORTE_ALTO} €. Si pides más de lo que podrías con ${R.APORTE_MINIMO} €, mantienes ese aporte hasta pagar tu última cuota. Por encima de ${_miles(R.AYUDA_MAX_SIN_APROBACION)} € o de ${R.CUOTAS_SIN_APROBACION} cuotas, la aprueba antes el coordinador. La última cuota cae, como mucho, en el último mes de tu permanencia. Si ya tienes una ayuda o una solicitud, lo que te queda por devolver se resta: con un máximo de 1.000 € y 250 € por devolver, puedes pedir hasta 750 €.<br><br>Si necesitas más, puedes ampliar tu permanencia o aumentar tus aportes, y con ello también tus beneficios. Pruébalo en «¿Cuánto puedo pedir?».`], // v46.56: AY-10 (Maestro v18.82)
