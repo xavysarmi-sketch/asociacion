@@ -584,7 +584,7 @@ function nhaMpTerminarHTML(m){
     ${_nhaMpFila(fin?"Tu beneficio":t.anios?`Beneficio que conservas (${t.anios} ${t.anios===1?"año":"años"})`:"Beneficio que conservas",_nhaE(t.conservado))}
     ${t.retirado>0?_nhaMpFila("Beneficio ya retirado","− "+_nhaE(t.retirado)):""}
     ${t.ayuda.n>0?`${_nhaMpFila("<b>Te corresponde</b>",_nhaE(t.corresponde))}${_nhaMpFila("Se descuenta lo que te queda de tu ayuda (capital + 5 %)","− "+_nhaE(t.ayuda.importe))}`:""}
-    <div class="nha-mp-fila total"><span>Cobrarías, aproximadamente</span><b>${_nhaE(Math.max(0,t.cobra))}</b></div></div>`;
+    <div class="nha-mp-fila total"><span>${_aportePagadoKey(m,_keyDeIdx(t.ultimoIdx))?"Cobrarías, aproximadamente":"Si pagas tu último aporte, cobrarías unos"}</span><b>${_nhaE(Math.max(0,t.cobra))}</b></div></div>`; // v47.25 · SA-1: la misma cifra que «Si salgo hoy»
   if(t.perdido>0)h+=`<div class="nha-mp-aviso">${t.anios===0?"Con menos de 12 aportes pagados solo se devuelven los aportes":"Saliendo antes de terminar, solo conservas el beneficio de los años completos (12 aportes cada uno)"}: <b>perderías ${_nhaE(t.perdido)} de beneficio</b>.${t.espera?` Si sigues hasta ${escH(_txtIdx(t.espera.idx))} (${t.espera.anios*12} aportes), conservas ${_nhaE(t.espera.conservado)}.`:""}</div>`;
   if(t.ayuda.n>0)h+=`<div class="nha-mp-aviso">Tienes una ayuda sin terminar de devolver. Antes de salir, el coordinador te ofrecerá otras opciones (aplazar una cuota, pagarla con tu beneficio…). Si sales, lo que te queda se descuenta de lo que cobras.${t.cobra<0?" Tus aportes y tu beneficio no alcanzan: lo que falte lo hablas con el coordinador.":""}</div>`;
   if(t.enPausa)h+=`<div class="nha-mp-nota">Como estás en pausa, cuenta como si tu último aporte fuera el de ${escH(_txtIdx(t.ultimoIdx))}, y cobras al terminar la pausa.</div>`; // v47.24 · PE-8
@@ -676,7 +676,7 @@ function nhaImportanteHTML(m,g){
 // ── Aportes (y beneficios) ──
 function nhaSalHoyHTML(m){ // v46.39: «¿Y si salgo hoy?» debajo de lo acumulado; mismo cuadro que el simulador (siSalesHoyHTML)
   if(m.type==="tercero"||m.baja||!m.joinMonth||typeof siSalesHoyHTML!=="function")return ""; const c=siSalesHoyHTML(m); if(!c)return "";
-  return `<div class="nha-card"><button class="nha-ver" style="margin-top:0;border-top:none;padding-top:0" onclick="NHA.salHoy=!NHA.salHoy;render()">¿Y si salgo hoy? ›</button>${NHA.salHoy?`<div style="margin-top:10px">${c}</div>`:""}</div>`;
+  return `<div class="nha-card"><button class="nha-ver" style="margin-top:0;border-top:none;padding-top:0" onclick="NHA.salHoy=!NHA.salHoy;render()">Si salgo hoy, ¿cuánto recibo? ›</button>${NHA.salHoy?`<div style="margin-top:10px">${c}</div>`:""}</div>`;
 }
 function nhaAportesHTML(m){
   const a=nhaPartes(m,"aportes"), b=nhaPartes(m,"beneficios");

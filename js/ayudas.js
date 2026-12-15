@@ -971,20 +971,19 @@ function simGuiadoHTML(m){
 // v46.39 (Ángel 12/11/2026): «Si sales hoy», UN solo cálculo (salidaV18, Maestro SA) y un solo cuadro para el simulador,
 // Preguntas frecuentes y «Mis aportes y beneficios» de la app de asociados. Enseña también el beneficio que dejaría
 // y cuántos aportes le faltan para no perderlo (completar el bloque de 12 o llegar al final de su permanencia).
-function siSalesHoyHTML(m){
-  const rep=_idxMes(DATA.reportMonth,DATA.reportYear), s=salidaV18(m,rep); if(!(s.capital>0))return "";
+function siSalesHoyHTML(m){ // v47.25 (Maestro v19.37, SA-1): una sola cifra de salida, la misma cuenta que «Terminar mi permanencia» (terminarDatos)
+  if(!m||m.type==="tercero"||!m.joinMonth)return ""; const t=terminarDatos(m,Date.now()); if(!(t.capital>0))return "";
   const fila=(l,v,o={})=>`<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 10px;font-size:${o.big?15.5:13.5}px;padding:${o.big?"6px 0 0":"2px 0"};${o.top?"border-top:1px solid #E3DDD2;margin-top:6px;":""}"><span style="${o.big?"font-weight:800;color:#1B4332":"color:#4A4A4A"}">${l}</span><b style="white-space:nowrap;${o.color?`color:${o.color}`:""};font-size:${o.big?18:13.5}px">${v}</b></div>`;
-  const fin=finPermanenciaIdx(m); let x=0;
-  if(s.perdido>0){ const b=12-(s.nPagados%12), f=(fin!=null&&fin>=rep)?fin-rep+(_aportePagadoKey(m,_keyDeIdx(rep))?0:1):Infinity; x=Math.min(b,f); if(!isFinite(x))x=0; }
+  const hoy=new Date(), fin=t.tipo==="fin", pagado=_aportePagadoKey(m,_keyDeIdx(t.ultimoIdx)), cobra=Math.max(0,t.cobra);
   return `<div style="border:1.5px dashed #B5A88F;border-radius:14px;padding:12px 14px;margin-bottom:10px;background:#FAF8F3;text-align:left">
-      <div style="font-size:15px;font-weight:800;color:#5C5242">Si sales hoy</div>
-      <div style="font-size:12.5px;color:var(--muted);margin:2px 0 6px">Con tu último aporte en ${_txtIdx(rep)}</div>
-      ${fila(`Tus aportes (${s.nPagados} ${s.nPagados===1?"mes":"meses"})`,fmtEur(s.capital)+" €")}
-      ${s.aPagar?fila("Beneficio que ya es tuyo","+"+fmtEur(s.aPagar)+" €",{color:"#2D6A4F"}):""}
-      ${s.ayuda&&s.ayuda.importe?fila("Lo que te queda de tu ayuda","−"+fmtEur(s.ayuda.importe)+" €",{color:"#A63A20"}):""}
-      ${s.total>=0?fila("Recibirías",fmtEur(s.total)+" €",{big:true,top:true}):fila("Tendrías que pagar",fmtEur(-s.total)+" €",{big:true,top:true,color:"#A63A20"})}
-      ${s.perdido>0?`<div style="margin-top:8px;padding:8px 10px;border-radius:10px;background:#EEF7F1;font-size:13px;line-height:1.4;color:#1B4332">${x>0?`<b>Te ${x===1?"falta":"faltan"} ${x} ${x===1?"aporte":"aportes"} para sumar ${fmtEur(s.perdido)} € de beneficio.</b>`:`<b>Tienes ${fmtEur(s.perdido)} € de beneficio de un tramo que aún no has completado.</b>`} Si sales antes, no se suman.</div>`:""}
-      <div style="font-size:12.5px;color:var(--muted);margin-top:8px">Para salir hay que avisar con ${REGLAS.AVISO_MESES} mes de antelación, hasta el día ${REGLAS.AVISO_DIA_CORTE}.</div>
+      <div style="font-size:15px;font-weight:800;color:#5C5242">Si pides terminar hoy (${hoy.getDate()} de ${MONTHS_FULL[hoy.getMonth()].toLowerCase()})</div>
+      <div style="font-size:12.5px;color:var(--muted);margin:2px 0 6px">Tu último aporte sería el de ${_txtIdx(t.ultimoIdx)} y cobrarías entre el 5 y el 10 de ${_txtIdx(t.pagoIdx)}.</div>
+      ${fila(`Tus aportes (${t.n} ${t.n===1?"mes":"meses"})`,fmtEur(t.capital)+" €")}
+      ${t.aPagar?fila(fin?"Tu beneficio":"Beneficio que conservas","+"+fmtEur(t.aPagar)+" €",{color:"#2D6A4F"}):""}
+      ${t.ayuda&&t.ayuda.importe?fila("Lo que te queda de tu ayuda","−"+fmtEur(t.ayuda.importe)+" €",{color:"#A63A20"}):""}
+      ${t.cobra>=0?fila(pagado?"Cobrarías, aproximadamente":"Si pagas tu último aporte, cobrarías unos",fmtEur(cobra)+" €",{big:true,top:true}):fila("Tendrías que pagar",fmtEur(-t.cobra)+" €",{big:true,top:true,color:"#A63A20"})}
+      ${t.perdido>0?`<div style="margin-top:8px;padding:8px 10px;border-radius:10px;background:#EEF7F1;font-size:13px;line-height:1.4;color:#1B4332">${(()=>{ const x=t.espera?(t.anios+1)*12-t.n:0; return x>0?`<b>Te ${x===1?"falta":"faltan"} ${x} ${x===1?"aporte":"aportes"} para sumar ${fmtEur(t.perdido)} € de beneficio.</b>`:`<b>Tienes ${fmtEur(t.perdido)} € de beneficio de un tramo que aún no has completado.</b>`; })()} Si sales antes, no se suman.</div>`:""}
+      <div style="font-size:12.5px;color:var(--muted);margin-top:8px">${t.enPausa?"Como estás en pausa, cuenta el aporte de antes de la pausa y cobras al terminarla. ":fin?"":`Si lo pides a partir del día ${REGLAS.AVISO_DIA_CORTE+1}, tu último aporte sería el del mes siguiente. `}Es una cifra aproximada: la cierra el coordinador.</div>
     </div>`;
 }
 function abrirSimulador(mid,tab){
