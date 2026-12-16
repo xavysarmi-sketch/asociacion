@@ -20,7 +20,7 @@ var ua=navigator.userAgent||"", and=/Android/.test(ua);
 var inst=false; try{ inst=navigator.standalone===true||matchMedia("(display-mode: standalone)").matches; }catch(e){}
 var av=document.getElementById("av");
 if(inst){ av.innerHTML="Este icono no abre tu cuenta. Bórralo y vuelve a instalar la app desde tu enlace personal (el que te mandó el coordinador)."; }
-else { av.innerHTML="Para instalarla, abre tu enlace personal (el que te mandó el coordinador) y pulsa «Sí, enséñame». Desde esta página, el icono no abriría tu cuenta."; }
+else { av.innerHTML="Para instalarla, abre tu enlace personal (el que te mandó el coordinador) y toca «Poner el icono NH en mi móvil». Desde esta página, el icono no abriría tu cuenta."; }
 // v46.80 (Ángel): se quita la lámina antigua del iPhone (7 pasos); los pasos del iPhone están en la guía del enlace personal.
 // En Android se sigue enseñando su lámina (los mismos pasos que la guía: ⋮ → «Añadir a pantalla de inicio» → «Añadir»).
 if(and){ var a=document.getElementById("a"); a.src="android.jpg"; a.style.display="block"; }

@@ -237,7 +237,7 @@ function appAsociadosGestionHTML(){
       <input id="app-search" type="search" placeholder="Buscar por nombre…" value="${escH(_BUSCA.app||"")}" oninput="_BUSCA.app=this.value;filtrarEnVivo(this.value,'#mg-app-lista')" class="mas-sub-busca"><div id="mg-app-lista">`;
     { const env=_appEnviados(); con.slice().sort((a,b)=>a.name.localeCompare(b.name,"es")).forEach(m=>{
       const bt=(fn,txt,st)=>`<button onclick="${fn}" style="flex:1;padding:8px 4px;border-radius:9px;font-size:13px;font-weight:700;cursor:pointer;${st}">${txt}</button>`;
-      h+=`<div data-nombre="${escH((m.name||"").toLowerCase())}" style="padding:10px 0;border-bottom:1px solid #EFEAE0"><div style="display:flex;align-items:baseline;gap:8px;margin-bottom:6px"><span style="flex:1;min-width:0;font-size:15px;font-weight:700">${escH(m.name)}${_abrioDe(m)?`<span style="display:block;font-size:12px;font-weight:600;color:var(--muted)">abrió el ${_abrioTxt(_abrioDe(m))}</span>`:""}</span>${_instDe(m)?`<span style="font-size:12px;font-weight:800;color:#1B4332;background:#D8F3DC;border-radius:8px;padding:1px 7px;white-space:nowrap">📲 instalada ${escH(new Date(_instDe(m).t).toLocaleDateString("es-ES",{day:"2-digit",month:"2-digit"}))}${_instDe(m).so==="ios"?" · iPhone":_instDe(m).so==="android"?" · Android":""}</span>`:env[m.id]?`<span style="font-size:12px;font-weight:800;color:#1B7A3D;white-space:nowrap">✓ enviada ${escH(env[m.id].slice(0,5))}</span>`:""}</div>
+      h+=`<div data-nombre="${escH((m.name||"").toLowerCase())}" style="padding:10px 0;border-bottom:1px solid #EFEAE0"><div style="display:flex;align-items:baseline;gap:8px;margin-bottom:6px"><span style="flex:1;min-width:0;font-size:15px;font-weight:700">${escH(m.name)}${_abrioDe(m)?`<span style="display:block;font-size:12px;font-weight:600;color:var(--muted)">abrió el ${_abrioTxt(_abrioDe(m))}</span>`:""}</span>${_instDe(m)?`<span style="font-size:12px;font-weight:800;color:#1B4332;background:#D8F3DC;border-radius:8px;padding:1px 7px;white-space:nowrap">📲 instalada ${escH(new Date(_instDe(m).t).toLocaleDateString("es-ES",{day:"2-digit",month:"2-digit"}))}${_instDe(m).so==="ios"?" · iPhone":_instDe(m).so==="android"?" · Android":""}</span>`:env[m.id]?`<span style="font-size:12px;font-weight:800;color:#1B7A3D;white-space:nowrap">✓ preparado ${escH(env[m.id].slice(0,5))}</span>`:""}</div>
         <div style="display:flex;gap:6px">${bt(`abrirAppDe('${esc(m.id)}')`,"👁️ Abrir","border:1.5px solid #2D6A4F;background:#fff;color:#1B4332")}${bt(`abrirTarjetaApp('${esc(m.id)}')`,"📸 Tarjeta QR","border:1.5px solid #2D6A4F;background:#fff;color:#1B4332")}${bt(`appEnviarA('${esc(m.id)}')`,"💬 Enviar","border:1.5px solid #15803D;background:#15803D;color:#fff")}</div>
         <div style="display:flex;gap:14px;margin-top:6px;font-size:12.5px"><button onclick="copiarEnlaceApp('${esc(m.id)}')" style="border:none;background:none;padding:2px 0;color:var(--muted);text-decoration:underline;cursor:pointer">Copiar enlace</button>
         <button onclick="cambiarCodigoApp('${esc(m.id)}')" style="border:none;background:none;padding:2px 0;color:${_codArmado===m.id?"#fff":"#A63A20"};${_codArmado===m.id?"background:#C0492C;border-radius:6px;padding:2px 8px;":"text-decoration:underline;"}cursor:pointer">${_codArmado===m.id?"¿Seguro? El enlace anterior dejará de funcionar":"Código nuevo"}</button></div></div>`;
@@ -568,8 +568,9 @@ function _appMensajeWA(m){
   // v46.34: mensaje corto. Los pasos para instalarla ya no van aquí (eran 24 líneas y prometían un botón que en Android
   // no siempre sale): se leen en la pantalla que se abre con el enlace, que enseña solo los del móvil de cada persona.
   // v46.79 (Ángel 30/11/2026): texto nuevo, de acuerdo con la guía de instalación de la v46.78 («Sí, enséñame»)
-  const ve=m.type==="tercero"?"lo que te toca pagar cada mes y cómo va tu ayuda":"tus aportes, tus ayudas y tus beneficios"; // terceros: sin aportes ni beneficios
-  return `Hola ${nom} 👋\nEsta es tu app de Nuevos Horizontes. Aquí ves ${ve}.\n\n👇 Toca tu enlace y pulsa «Sí, enséñame»: te enseña paso a paso dónde tocar para dejar el icono NH en tu móvil.\n${enlaceAppDe(m)}\n\nEste enlace es solo tuyo: no lo compartas. Si te lías, escríbeme y lo hacemos juntos.\n\nNuevos Horizontes · Construyendo un nuevo sistema`;
+  // v47.29 (instalación guiada, bloque 1; propuesta de Codex del 16/12/2026): más corto, sin «Sí, enséñame» (la pantalla tiene
+  // un solo botón) y con la prueba final. Igual para asociados y terceros: no dice nada de cifras ni de otras personas.
+  return `Hola, ${nom}. Vamos a dejar el icono NH (Nuevos Horizontes) en tu móvil, para que no tengas que buscar este mensaje cada mes.\n\nToca aquí y sigue los pasos que salen en tu pantalla:\n${enlaceAppDe(m)}\n\nCuando termines, ve a la pantalla de inicio del móvil y toca NH. Comprueba que sale tu nombre.\n\n🔒 Este enlace es solo tuyo. No lo compartas.`;
 }
 function _appEnviados(){ return (_appCfg().enviados)||{}; }
 // ══ v45.73 · TELÉFONOS DESDE LOS CONTACTOS DEL MÓVIL ═══════════════════════════════════════════
@@ -652,15 +653,22 @@ function telBuscar(mid,q){
   const r=MODAL.cs.filter(c=>_telNorm((c.fn||"")+" "+(c.n||"")).includes(n)).slice(0,6);
   el.innerHTML=r.length?_telCandHTML(mid,r):`<div style="font-size:13px;color:var(--muted);margin-top:5px">Ningún contacto con «${escH(q)}».</div>`;
 }
-function appEnviarA(mid){
-  const m=DATA.members.find(x=>x.id===mid); if(!m||!m.codigoApp)return;
-  const t=_appMensajeWA(m), tel=_telWA(m.phone);
-  if(tel)window.open("https://wa.me/"+tel+"?text="+encodeURIComponent(t),"_blank");
-  else if(navigator.share)navigator.share({text:t}).catch(x=>{ if(x&&x.name!=="AbortError")window.open("https://wa.me/?text="+encodeURIComponent(t),"_blank"); });
-  else window.open("https://wa.me/?text="+encodeURIComponent(t),"_blank");
+// v47.29 (bloque 1): el código NUNCA cambia al reenviar (solo «Código nuevo», con dos toques, lo cambia). Si se cancela el
+// menú de compartir, no se apunta nada y la cola no salta a la siguiente persona. Al abrir WhatsApp la app no sabe si el
+// mensaje llegó: se apunta como «mensaje preparado» (el mismo dato enviados[mid] de siempre), nunca como entregado.
+function _appMarcarPreparado(mid){
   const cfg=Object.assign({},_appCfg()); cfg.enviados=Object.assign({},cfg.enviados||{},{[mid]:_hoyDMA()}); DATA.appAsociados=cfg;
   if(MODAL&&MODAL.type==="app_cola"&&!MODAL.hechos.includes(mid))MODAL.hechos.push(mid);
   save(); render();
+}
+function appEnviarA(mid){
+  const m=DATA.members.find(x=>x.id===mid); if(!m||!m.codigoApp)return;
+  const t=_appMensajeWA(m), tel=_telWA(m.phone), wa=n=>window.open("https://wa.me/"+(n||"")+"?text="+encodeURIComponent(t),"_blank");
+  if(tel){ wa(tel); _appMarcarPreparado(mid); return; }
+  if(navigator.share){ navigator.share({text:t}).then(()=>_appMarcarPreparado(mid)).catch(x=>{
+      if(x&&x.name==="AbortError"){ toast("No se ha enviado nada. Puedes intentarlo otra vez.",4000); return; }
+      wa(""); _appMarcarPreparado(mid); }); return; }
+  wa(""); _appMarcarPreparado(mid);
 }
 // v45.72: modo "sin" (aún no enviada), "noinst" (enviada pero sin «📲 instalada») o "todos"
 function _appColaLista(modo){ if(modo===true)modo="todos"; if(!modo)modo="sin"; const env=_appEnviados();
@@ -678,7 +686,7 @@ function appColaModalHTML(){
   lista.forEach(m=>{ const ok=MODAL.hechos.includes(m.id);
     h+=`<div style="display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border)">
       <div style="flex:1;min-width:0"><div style="font-size:16px;font-weight:800;color:var(--dark)">${escH(m.name)}</div>
-      <div style="font-size:13px;color:var(--muted)">${_telWA(m.phone)?"📞 con teléfono":"sin teléfono: eliges el chat"}${env[m.id]?` · enviada el ${escH(env[m.id])}`:""}</div></div>
+      <div style="font-size:13px;color:var(--muted)">${_telWA(m.phone)?"📞 con teléfono":"sin teléfono: eliges el chat"}${env[m.id]?` · mensaje preparado el ${escH(env[m.id])}`:""}</div></div>
       ${ok?`<span style="font-size:13.5px;font-weight:800;color:#1B7A3D;white-space:nowrap">✓ Abierto</span>`:""}
       <button class="cgt-b ${ok?"":"sec"}" style="flex:0 0 auto;min-width:84px" onclick="appEnviarA('${esc(m.id)}')">${ok?"Otra vez":"Enviar"}</button></div>`; });
   h+=sig?`<button class="cgt-b pri" style="width:100%;min-height:52px;margin-top:14px;font-size:16px;background:#15803D;border-color:#15803D" onclick="appEnviarA('${esc(sig.id)}')">💬 ${MODAL.hechos.length?"Siguiente: ":"Enviar a "}${escH(sig.name)}</button>`
@@ -711,7 +719,7 @@ function tarjetaAppCanvas(m){ // 1080 px de ancho; el alto se ajusta al texto
   c.fillStyle="#1B4332"; for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))c.fillRect(x0+(k+4)*mod,y0+(r+4)*mod,mod,mod);
   let y=y0+tam+80;
   c.fillStyle="#1B4332"; c.font=`bold 40px ${SANS}`; c.fillText("Escanéalo con la cámara del móvil",W/2,y); y+=70;
-  const pasos=["Se abre tu app de Nuevos Horizontes.","Pulsa «Sí, enséñame»: te enseña paso a paso dónde tocar.","Ábrela siempre desde el icono NH."];
+  const pasos=["Se abre tu app de Nuevos Horizontes.","Toca «Poner el icono NH en mi móvil» y sigue los pasos.","Al terminar, toca el icono NH: tiene que salir tu nombre."]; // v47.29: como la bienvenida nueva
   c.textAlign="left"; c.textBaseline="alphabetic";
   pasos.forEach((t,i)=>{ c.fillStyle="#1B4332"; c.beginPath(); c.arc(130,y-12,28,0,Math.PI*2); c.fill(); c.fillStyle="#fff"; c.font=`bold 32px ${SANS}`; c.textAlign="center"; c.fillText(String(i+1),130,y);
     c.textAlign="left"; c.fillStyle="#2C2C2C"; c.font=`32px ${SANS}`; _txtLineas(c,t,W-300).forEach((l,j)=>{ c.fillText(l,185,y+j*44); }); y+=Math.max(1,_txtLineas(c,t,W-300).length)*44+30; });

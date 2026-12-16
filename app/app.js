@@ -15,13 +15,19 @@ const NHA_ADM_BAR=NHA_ADM?`<a href="../" style="display:block;position:sticky;to
 // una común sin código. En Android, Chrome y la app instalada comparten la memoria del móvil, donde ya se guarda el
 // código al abrir el enlace (nha-codigo), así que el icono entra en su cuenta aunque arranque sin ?c=.
 // Sin service worker: no se guarda ninguna copia de la app ni de los datos en el móvil.
-let NHA_PROMPT=null;
-(function(){ try{
-  if(NHA_ADM||!/Android/.test(navigator.userAgent||""))return;
-  const l=document.createElement("link"); l.rel="manifest"; l.href="manifest.webmanifest"; document.head.appendChild(l);
-  window.addEventListener("beforeinstallprompt",e=>{ e.preventDefault(); NHA_PROMPT=e; try{ if(NHA.m)nhaPantalla(); }catch(x){} });
-  window.addEventListener("appinstalled",()=>{ NHA_PROMPT=null; try{ toast("✅ Instalada. Desde ahora ábrela tocando el icono NH",6000); if(NHA.m)nhaPantalla(); }catch(x){} });
-}catch(e){} })();
+// v47.29 (opción A de Ángel, 16/12/2026): YA NO se pone el manifest en Android. Con él, el icono arrancaba sin ?c= y abría
+// la ÚLTIMA cuenta abierta en ese Chrome (nha-codigo): si en un mismo Android se abrían los enlaces de A y de B, el icono de
+// A abría la cuenta de B. Ahora Android es como el iPhone: «Añadir a pantalla de inicio» guarda la dirección con el ?c= de
+// cada persona, así que cada icono abre siempre la suya. nha-codigo ya no se escribe; solo se lee, para los iconos que se
+// pusieron antes (arrancan sin ?c= y siguen entrando igual que hasta ahora).
+let NHA_PROMPT=null; // sin manifest, Chrome ya no ofrece «Instalar» de un toque (se queda por si vuelve a hacer falta)
+// Android: el acceso directo puede abrirse como una pestaña normal, así que la app no sabría que viene del icono. Mientras
+// se ven los pasos de Android, la dirección lleva la marca i=1 (el icono la guarda con ella). Al abrir con i=1 se sabe que
+// viene del icono y se quita la marca de la dirección (recargar la pestaña ya no cuenta como icono).
+const NHA_ICONO_AND=(()=>{ try{ const u=new URL(location.href); if(u.searchParams.get("i")!=="1")return false;
+  u.searchParams.delete("i"); history.replaceState(history.state,"",u.pathname+u.search+u.hash); return true; }catch(e){ return false; } })();
+function nhgMarcaIcono(on){ try{ const u=new URL(location.href); if(on)u.searchParams.set("i","1"); else u.searchParams.delete("i");
+  history.replaceState(history.state,"",u.pathname+u.search+u.hash); }catch(e){} }
 async function nhaInstalarAndroid(){
   const e=NHA_PROMPT; if(!e)return;
   try{ e.prompt(); const r=await e.userChoice; if(r&&r.outcome==="accepted"){ NHA_PROMPT=null; } }catch(x){}
@@ -33,7 +39,7 @@ let NHA={pant:"inicio",codigo:null,m:null,publicada:null,faq:{},pedirArm:false,e
 // ── Arranque ──────────────────────────────────────────────────────────────────
 function nhaCodigo(){
   let c="", hay=false; try{ const u=new URLSearchParams(location.search); hay=u.has("c"); c=(u.get("c")||"").trim().toLowerCase(); }catch(e){}
-  if(NHA_COD_RE.test(c)){ if(!NHA_ADM){ try{ localStorage.setItem("nha-codigo",c); }catch(e){} } return c; }
+  if(NHA_COD_RE.test(c))return c; // v47.29: ya no se guarda en el móvil (era lo que cruzaba las cuentas en Android)
   if(hay)return null; // un código mal copiado no abre nunca la cuenta guardada en el móvil
   try{ c=localStorage.getItem("nha-codigo")||""; }catch(e){ c=""; } // abierta desde la pantalla de inicio sin el código en la dirección
   return NHA_COD_RE.test(c)?c:null;
@@ -50,7 +56,7 @@ function nhaError(tipo){
     "sin-codigo":["🔗","No podemos abrir tu cuenta","Pide tu enlace al coordinador. Te lo manda por WhatsApp y con él se abre tu cuenta."],
     // v46.60: abierta desde un icono que no tiene el código (instalado desde otra página o en otro navegador)
     "icono-ios":["🔗","Este icono no abre tu cuenta","Le falta tu código. Mantén el dedo sobre el icono NH, toca «Eliminar app» y vuelve a instalarla desde tu enlace personal (el que te mandó el coordinador)."],
-    "icono-android":["🔗","Este icono no abre tu cuenta","Abre una vez tu enlace personal en Chrome (el que te mandó el coordinador). Después, este icono abrirá tu cuenta."],
+    "icono-android":["🔗","Este icono no abre tu cuenta","Mantén el dedo sobre el icono NH y quítalo. Después vuelve a ponerlo desde tu enlace personal (el que te mandó el coordinador)."], // v47.29: abrir el enlace ya no arregla el icono
     "no-existe":["🔍","No encontramos tu cuenta","El enlace no es correcto o ya no está en uso. Pide uno nuevo al coordinador."],
     "cerrada":["🚪","Tu cuenta ya está cerrada","Ya no tienes nada pendiente con Nuevos Horizontes. Gracias por haber formado parte."],
     "conexion":["📶","No se ha podido cargar","Comprueba tu conexión a internet y vuelve a abrir la app."]
@@ -89,9 +95,34 @@ async function nhaArrancar(){
   setCurrentMonthYear();      // mes operativo de hoy (solo en pantalla: aquí no se guarda nada)
   SYNC_STATUS="ok";
   render();
+  if(NHA.soyYo!==false)nhaTrasConfirmar(); // v47.29: la primera vez desde el icono, solo después de «Sí, soy yo»
+}
+function nhaTrasConfirmar(){
   nhaAvisarInstalada();
   nhaAvisarAbierta(); // v47.02
   nhaAvisoLista();
+}
+// v47.29 (prueba final, bloque 4 de la instalación guiada): la PRIMERA vez que se abre desde el icono, antes de enseñar
+// nada, «¿Eres María?». Solo con «Sí, soy yo» se da por instalada (nhaAvisarInstalada). Con «No», no se ve ningún dato
+// más y se explica cómo arreglarlo. Los iconos que ya se usaron antes (nha-inst-/nha-lista- en el móvil) entran directo.
+function nhaIconoYaConfirmado(){ try{ return !!(localStorage.getItem("nha-inst-"+NHA.codigo)||localStorage.getItem("nha-lista-"+NHA.codigo)); }catch(e){ return true; } }
+function nhaIconoUsadoAqui(){ try{ return !!(localStorage.getItem("nha-inst-"+NHA.codigo)||localStorage.getItem("nha-lista-"+NHA.codigo)); }catch(e){ return false; } } // ya abrió su cuenta desde el icono en este móvil (Android: el navegador y el icono comparten memoria)
+function nhaSoySi(){ NHA.soyYo=true; render(); window.scrollTo(0,0); nhaTrasConfirmar(); }
+function nhaSoyNo(){ NHA.soyYo="no"; render(); window.scrollTo(0,0); }
+function nhaSoyYoHTML(m){
+  return `<div class="nhg"><div class="nhg-top"><div class="nha-logo nha-logo-g nha-luz"><span>NH</span></div>
+    <h1 class="nhg-h1">¡Ya tienes el icono NH!</h1></div>
+    <p class="nhg-p nhg-c">Comprueba que es tu cuenta.</p>
+    <p class="nhg-soy">¿Eres <b>${nhaPrimerNombre(m)}</b>?</p>
+    <button class="nhg-btn" onclick="nhaSoySi()">Sí, soy yo</button>
+    <button class="nhg-salir" onclick="nhaSoyNo()">No, no soy yo</button></div>`;
+}
+function nhaSoyNoHTML(){
+  return `<div class="nhg"><div class="nhg-top"><div class="nha-logo nha-logo-g nha-luz"><span>NH</span></div>
+    <h1 class="nhg-h1">No sigas</h1></div>
+    <p class="nhg-p">Este icono abre la cuenta de <b>otra persona</b>.</p>
+    <ol class="nhg-lista"><li><span>Mantén el dedo sobre el icono NH y quítalo.</span></li><li><span>Abre <b>tu</b> enlace (el que te mandó el coordinador) y vuelve a poner el icono.</span></li></ol>
+    <button class="nhg-ayuda" onclick="nhgAyuda('otra')">💬 Avisar al coordinador</button></div>`;
 }
 // v46.60: la primera vez que se abre desde el icono con su cuenta, «✅ Tu app está lista»
 function nhaAvisoLista(){
@@ -237,6 +268,7 @@ function nhaAtrasNavegador(){
   if(MODAL){ MODAL=null; render(); nhaGuardaAtras(); return; }
   if(NHA.instPanel&&!NHA.bienvenida){ NHA.instPanel=false; render(); nhaGuardaAtras(); return; }
   if(!NHA.bienvenida&&NHA.pant!=="inicio"){ nhaAtras(); nhaGuardaAtras(); return; }
+  if(NHA.bienvenida&&NHA.guia&&NHA.guia.ruta){ nhgAtras(); nhaGuardaAtras(); return; } // v47.29: atrás en los pasos de instalar
   try{ toast("Pulsa Atrás otra vez para salir de la app",3000); }catch(e){}
 }
 function nhaFecha(ts){ return ts?new Date(ts).toLocaleDateString("es-ES",{day:"numeric",month:"long",year:"numeric"}):"—"; }
@@ -249,7 +281,12 @@ function nhaPantalla(){
   if(!m){ nhaError("no-existe"); return; }
   const salidaPend=!!(m.baja&&m.baja.v18&&!m.baja.pagada&&salidaResumenDatos(m));
   if(m.baja&&!salidaPend){ nhaError("cerrada"); return; }
-  if(NHA.bienvenida==null)NHA.bienvenida=!NHA_ADM&&!nhaInstalada()&&!nhaBienvenidaVista();
+  if(NHA.soyYo==null)NHA.soyYo=NHA_ADM||!nhaInstalada()||nhaIconoYaConfirmado(); // v47.29 · bloque 4
+  if(NHA.soyYo===false){ app.innerHTML=nhaSoyYoHTML(m); return; }
+  if(NHA.soyYo==="no"){ app.innerHTML=nhaSoyNoHTML(); return; }
+  // v47.29 · bloque 2: la bienvenida sale la primera vez y, si ya usó el icono en este móvil y vuelve por el enlace, cada vez
+  // (con «Busca NH en tu pantalla de inicio»), sin bloquear: «Entrar aquí ahora» entra con un toque
+  if(NHA.bienvenida==null)NHA.bienvenida=!NHA_ADM&&!nhaInstalada()&&(!nhaBienvenidaVista()||nhaIconoUsadoAqui());
   if(NHA.bienvenida){ app.innerHTML=nhaBienvenidaHTML(m); return; }
   const esTerc=m.type==="tercero", g=nhaGrupo(m);
   const puedeSim=!esTerc&&!!m.joinMonth;
@@ -300,7 +337,7 @@ function nhaInicioHTML(m,salidaPend,g){
   // v45.70: abierta desde el navegador (sin el icono NH): aviso para instalarla; desaparece al abrirla desde el icono
   // v46.35: el aviso grande de instalar, solo la primera vez que se entra; después, una línea
   // v46.78: mientras no esté instalada, un botón fijo «Instalar la app» (siempre, no solo la primera vez) que vuelve a abrir la guía
-  if(!NHA_ADM&&!nhaInstalada())h+=`<button class="nha-inst-fijo" onclick="nhaInstAbrir()"><span class="nha-item-ic">${_icSVG("mobile")}</span><b>Instalar la app</b><span class="nha-fl-c">›</span></button>`;
+  if(!NHA_ADM&&!nhaInstalada())h+=`<button class="nha-inst-fijo" onclick="nhaInstAbrir()"><span class="nha-item-ic">${_icSVG("mobile")}</span><b>Poner el icono NH en mi móvil</b><span class="nha-fl-c">›</span></button>`; // v47.29: mismo texto que el botón de la bienvenida; lleva directo a los pasos
   if(salidaPend)h+=salidaAvisoFichaHTML(m); else if(pausaVigente(m))h+=pausaAvisoFichaHTML(m);
   if(!salidaPend)h+=p.arriba.replace("<!--NHA-TOCA-->",nhaTocaHTML(m)); // lo que corresponde este mes
   if(!salidaPend)h+=nhaSolicitudHTML(m); // v46.55 · AY-9: tu solicitud de ayuda (vista previa «Asociado») (v45.63: no a quien ya ha salido: sus cuotas se descuentan de lo que recibe)
@@ -1030,9 +1067,9 @@ function nhaFaqHTML(){
 }
 
 // ── Bienvenida e instalación (la primera vez que se abre el enlace, si aún no está instalada) ──
-function nhaInstalada(){ try{ return window.navigator.standalone===true||matchMedia("(display-mode: standalone)").matches||matchMedia("(display-mode: fullscreen)").matches; }catch(e){ return false; } }
+function nhaInstalada(){ try{ return NHA_ICONO_AND||window.navigator.standalone===true||matchMedia("(display-mode: standalone)").matches||matchMedia("(display-mode: fullscreen)").matches; }catch(e){ return false; } }
 function nhaBienvenidaVista(){ try{ return localStorage.getItem("nha-bv-"+NHA.codigo)==="1"; }catch(e){ return false; } }
-function nhaEntrar(){ try{ localStorage.setItem("nha-bv-"+NHA.codigo,"1"); }catch(e){} NHA.bienvenida=false; NHA.pant="inicio"; NHA.pila=[]; render(); window.scrollTo(0,0); }
+function nhaEntrar(){ try{ localStorage.setItem("nha-bv-"+NHA.codigo,"1"); }catch(e){} nhgMarcaIcono(false); NHA.guia=null; NHA.bienvenida=false; NHA.pant="inicio"; NHA.pila=[]; render(); window.scrollTo(0,0); }
 function nhaVerBienvenida(){ NHA.bienvenida=true; MODAL=null; render(); window.scrollTo(0,0); }
 function nhaSistema(){
   const ua=navigator.userAgent||"", ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);
@@ -1097,7 +1134,7 @@ function nhaAtascoHTML(so){ // «¿Te atascas?»: lo que no es lo normal (mismos
   ];
   return `<details class="nha-atasco"><summary>¿Te atascas?</summary>${L.map(([p,r])=>`<div class="nha-atasco-f"><div class="nha-atasco-p">${p}</div><div>${r}</div></div>`).join("")}</details>`;
 }
-function nhaInstAbrir(){ NHA.guia={paso:-1}; NHA.bienvenida=true; MODAL=null; render(); window.scrollTo(0,0); } // v46.78: abre la guía nueva (antes, la hoja nhaInstPanelHTML)
+function nhaInstAbrir(){ MODAL=null; NHA.bienvenida=true; nhgEmpezar(); } // v47.29: el botón de Inicio lleva directo a los pasos de su móvil (antes, a la portada)
 function nhaInstCerrar(){ NHA.instPanel=false; render(); }
 function _nhaInstFoco(){ setTimeout(()=>{ const e=document.getElementById("nhaInstHoja"); if(e)e.focus(); },60); }
 function nhaInstPanelHTML(){ // hoja «Ponla en tu móvil» (misma dirección: conserva el código)
@@ -1125,15 +1162,14 @@ function nhgDentroDe(){
   if(s.so==="ios")return (s.dentro||wa)&&!s.chrome?(wa?"whatsapp":"otra"):"";
   return "";
 }
-function nhgIr(n){ NHA.guia={paso:n}; render(); window.scrollTo(0,0); }
-function nhgAyuda(){ window.open("https://wa.me/"+NHA_COORD_WA+"?text="+encodeURIComponent("Hola Angel, no consigo instalar la app"),"_blank"); }
+function nhgAyuda(t){ window.open("https://wa.me/"+NHA_COORD_WA+"?text="+encodeURIComponent(t==="otra"?"Hola Angel, el icono NH de mi móvil abre la cuenta de otra persona. ¿Me ayudas?":"Hola Angel, no consigo poner el icono NH en mi móvil. ¿Me ayudas?"),"_blank"); }
 // Capturas reales: cuando lleguen, se guardan en app/instalar/pasos/ y se pone aquí su nombre (p. ej. ios_menu:"ios_menu.jpg").
 // Mientras un paso no tenga captura, se ve el dibujo. Ojo: antes de subirlas, comprobar que no salen nombres ni caras de contactos.
 // iPhone: capturas reales de Ángel (30/11/2026), recortadas y con la dirección tapada; sin contactos, fotos ni cifras.
 const NHG_FOTO={ios_menu:["ios_menu.jpg","left:26%;top:8%;width:11%;height:46%"],ios_compartir:["ios_compartir.jpg","left:14%;top:4%;width:64%;height:7%"],
   ios_vermas:["ios_vermas.jpg","left:74%;top:4%;width:21%;height:68%"],ios_anadir:["ios_anadir.jpg","left:5%;top:76%;width:89%;height:16%"],
   ios_confirmar:["ios_confirmar.jpg","left:69%;top:4%;width:28%;height:17%"],and_menu:"",and_instalar:"",and_confirmar:"",
-  sam_menu:"",sam_anadir:"",sam_inicio:"",wa_and_menu:"",wa_and_chrome:"",wa_ios:"",fin:""};
+  ios_share:"",sam_menu:"",sam_anadir:"",sam_inicio:"",wa_and_menu:"",wa_and_chrome:"",wa_ios:"",fin:""};
 const NHG_FL_ABAJO=`<svg class="nhg-fl-svg" viewBox="0 0 40 56" aria-hidden="true"><path d="M20 2v40" stroke="currentColor" stroke-width="7" stroke-linecap="round"/><path d="M6 30l14 18 14-18" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const NHG_FL_ARRIBA=`<svg class="nhg-fl-svg" viewBox="0 0 40 56" aria-hidden="true"><path d="M20 54V14" stroke="currentColor" stroke-width="7" stroke-linecap="round"/><path d="M6 26L20 8l14 18" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const nhgFl=(dir,pos)=>`<span class="nhg-fl nhg-fl-${dir}" style="${pos}">${dir==="abajo"?NHG_FL_ABAJO:NHG_FL_ARRIBA}</span>`;
@@ -1142,13 +1178,14 @@ const nhgFondo=()=>`<div class="nhg-pag"><div class="nhg-pag-logo">NH</div><div 
 // Dibujos de cada paso: la pantalla del móvil en grande; el aro naranja y la flecha marcan dónde tocar
 const NHG_DIB={
   ios_menu:()=>`<div class="nhg-tel">${nhgFondo()}<div class="nhg-sbar"><span class="nhg-b">‹</span><span class="nhg-dir"><b class="nhg-aro nhg-tap">≡</b><span>nuevos-horizontes…</span></span><span class="nhg-b">···</span></div>${nhgFl("abajo","left:24%;bottom:64px")}</div>`,
+  ios_share:()=>`<div class="nhg-tel">${nhgFondo()}<div class="nhg-sbar"><span class="nhg-b">‹</span><span class="nhg-b">›</span><b class="nhg-aro nhg-tap nhg-b">⬆︎</b><span class="nhg-b">···</span></div>${nhgFl("abajo","left:calc(50% - 26px);bottom:64px")}</div>`,
   ios_compartir:()=>`<div class="nhg-tel">${nhgFondo()}<div class="nhg-menu nhg-menu-ab"><div class="nhg-mi nhg-aro">Compartir <span>⬆︎</span></div><div class="nhg-mi">Añadir a marcadores</div><div class="nhg-mi">Buscar en la página</div></div><div class="nhg-sbar"><span class="nhg-b">‹</span><span class="nhg-dir"><b>≡</b><span>nuevos-horizontes…</span></span><span class="nhg-b">···</span></div>${nhgFl("abajo","left:30%;bottom:252px")}</div>`,
   ios_vermas:()=>`<div class="nhg-tel nhg-osc">${nhgFondo()}<div class="nhg-hoja"><div class="nhg-apps"><i></i><i></i><i></i><i></i></div><div class="nhg-mi">Copiar</div><div class="nhg-mi nhg-aro">Ver más <span>⌄</span></div></div>${nhgFl("abajo","left:40%;bottom:84px")}</div>`,
   ios_anadir:()=>`<div class="nhg-tel nhg-osc">${nhgFondo()}<div class="nhg-hoja"><div class="nhg-mi">Añadir a marcadores</div><div class="nhg-mi nhg-aro">Añadir a pantalla de inicio <span>⊞</span></div><div class="nhg-mi">Imprimir</div></div>${nhgFl("abajo","left:40%;bottom:140px")}</div>`,
   ios_confirmar:()=>`<div class="nhg-tel"><div class="nhg-cab"><span>Cancelar</span><b>Añadir a inicio</b><span class="nhg-aro nhg-azul">Añadir</span></div><div class="nhg-fila">${nhgIcono}<span>NH Asociados</span></div><div class="nhg-fila"><span>Abrir como app web</span><span class="nhg-sw"></span></div>${nhgFl("arriba","right:6%;top:58px")}</div>`,
   and_menu:()=>`<div class="nhg-tel"><div class="nhg-abar"><span class="nhg-dir"><span>nuevos-horizontes…</span></span><b class="nhg-aro nhg-tap">⋮</b></div>${nhgFondo()}${nhgFl("arriba","right:5%;top:62px")}</div>`,
   and_instalar:()=>`<div class="nhg-tel"><div class="nhg-abar"><span class="nhg-dir"><span>nuevos-horizontes…</span></span><b>⋮</b></div><div class="nhg-menu nhg-menu-ar"><div class="nhg-mi">Nueva pestaña</div><div class="nhg-mi">Historial</div><div class="nhg-mi">Compartir…</div><div class="nhg-mi nhg-aro">Añadir a pantalla de inicio</div></div>${nhgFl("abajo","right:22%;top:150px")}</div>`,
-  and_confirmar:()=>`<div class="nhg-tel nhg-osc">${nhgFondo()}<div class="nhg-dlg"><b>Instalar aplicación</b><div class="nhg-fila">${nhgIcono}<span>NH Asociados</span></div><div class="nhg-dlg-b"><span>Cancelar</span><span class="nhg-aro">Instalar</span></div></div>${nhgFl("arriba","right:12%;top:62%")}</div>`,
+  and_confirmar:()=>`<div class="nhg-tel nhg-osc">${nhgFondo()}<div class="nhg-dlg"><b>Añadir a pantalla de inicio</b><div class="nhg-fila">${nhgIcono}<span>NH Asociados</span></div><div class="nhg-dlg-b"><span>Cancelar</span><span class="nhg-aro">Añadir</span></div></div>${nhgFl("arriba","right:12%;top:62%")}</div>`,
   sam_menu:()=>`<div class="nhg-tel">${nhgFondo()}<div class="nhg-sbar"><span class="nhg-b">‹</span><span class="nhg-b">›</span><span class="nhg-b">⌂</span><b class="nhg-aro nhg-tap">☰</b></div>${nhgFl("abajo","right:9%;bottom:64px")}</div>`,
   sam_anadir:()=>`<div class="nhg-tel">${nhgFondo()}<div class="nhg-menu nhg-menu-ab"><div class="nhg-mi">Descargas</div><div class="nhg-mi nhg-aro">Añadir página a</div><div class="nhg-mi">Historial</div></div><div class="nhg-sbar"><span class="nhg-b">‹</span><span class="nhg-b">›</span><span class="nhg-b">⌂</span><b>☰</b></div>${nhgFl("abajo","left:30%;bottom:206px")}</div>`,
   sam_inicio:()=>`<div class="nhg-tel nhg-osc">${nhgFondo()}<div class="nhg-hoja"><div class="nhg-mi">Marcadores</div><div class="nhg-mi nhg-aro">Pantalla de inicio</div></div>${nhgFl("abajo","left:40%;bottom:84px")}</div>`,
@@ -1161,61 +1198,87 @@ function nhgDibujo(clave,t){ // NHG_FOTO[clave] = "archivo.jpg" o ["archivo.jpg"
   const v=NHG_FOTO[clave], f=Array.isArray(v)?v[0]:v, aro=Array.isArray(v)?v[1]:"", alt=(f?"Captura: ":"Dibujo: ")+String(t).replace(/<[^>]+>/g,"");
   return `<div class="nhg-dib" role="img" aria-label="${esc(alt)}">${f?`<div class="nhg-foto-c"><img class="nhg-foto" src="instalar/pasos/${esc(f)}" alt="">${aro?`<span class="nhg-foto-aro" style="${esc(aro)}"></span>`:""}</div>`:NHG_DIB[clave]()}</div>`;
 }
-// Pasos según el móvil (solo los suyos). Cada paso: [título, frase, dibujo, chip de la lista final, nota del chip]
-function nhgPasos(){
-  const s=nhaSistema(), dentro=nhgDentroDe(), P=[];
-  if(s.so==="android"){
-    if(dentro){ P.push(["Primero, ábrela en Chrome","Toca los <b>tres puntos ⋮</b> de arriba.","wa_and_menu","⋮ arriba"],["Primero, ábrela en Chrome","Luego toca <b>«Abrir en Chrome»</b>.","wa_and_chrome","«Abrir en Chrome»"]); return P; }
-    if(s.samsung)P.push(["Toca ☰","Abajo a la derecha.","sam_menu","☰ abajo"],["Luego, «Añadir página a»","","sam_anadir","«Añadir página a»"],["Luego, «Pantalla de inicio»","","sam_inicio","«Pantalla de inicio»"]);
-    else P.push(["Toca ⋮","Los tres puntos de arriba a la derecha.","and_menu","⋮ arriba"],["Luego, «Añadir a pantalla de inicio»","En algunos móviles pone <b>«Instalar aplicación»</b>.","and_instalar","«Añadir a pantalla de inicio»"],["Luego, «Instalar»","O <b>«Añadir»</b>.","and_confirmar","«Instalar»"]);
-  } else {
-    if(dentro){ P.push(["Primero, ábrela en Safari","Toca la <b>brújula 🧭</b> o <b>«Abrir en Safari»</b>.","wa_ios","🧭 o «Abrir en Safari»"]); return P; }
-    P.push(["Toca ≡","Abajo, junto a la dirección.<br><small>Si no ves ≡, toca el cuadrado con la flecha ⬆️</small>","ios_menu","Toca ≡ (abajo, junto a la dirección)","Si no ves ≡, toca el cuadrado con la flecha ⬆️"],
-      ["Luego, «Compartir»","","ios_compartir","«Compartir»"],["Luego, «Ver más»","","ios_vermas","«Ver más»"],
-      ["Luego, «Añadir a pantalla de inicio»","<small>Si no lo ves, baja hasta el final y toca «Editar acciones».</small>","ios_anadir","«Añadir a pantalla de inicio»","Si no lo ves, toca «Editar acciones»"], // v46.80 · v46.81: también en «Ahora hazlo tú»
-      ["Por último, «Añadir»","Arriba a la derecha. No escribas nada.<br><small>Deja encendido «Abrir como app web».</small>","ios_confirmar","«Añadir»","Deja encendido «Abrir como app web»"]); // v46.80
-  }
-  P.push(["Al final verás el icono NH","Desde entonces, ábrela siempre desde ahí.","fin","Abre el icono NH"]);
-  return P;
+// v47.29 (instalación guiada, parte 1; propuesta de Codex del 16/12/2026, bloques 2, 3 y 4; opción A de Ángel): la bienvenida
+// tiene UN botón grande («Poner el icono NH en mi móvil») y lleva a UNA pantalla por camino: la lista de toques arriba (se lee
+// aunque el menú del móvil tape la parte de abajo), una ayuda plegada en cada paso («¿No lo ves?»), la prueba final (tocar NH
+// y ver su nombre) y el dibujo del primer toque. «No veo…» cambia de camino sin volver a empezar. iPhone: primero «¿Qué ves
+// junto a la dirección?». Sin voz (queda para la parte 2). Todos los textos de los caminos están aquí, en nhgRutas().
+// Cada paso: [lo que hay que tocar, ayuda si no lo ve, dibujo (clave de NHG_DIB / NHG_FOTO) o ""]
+function nhgRutas(){
+  const nav=nhaSistema().so==="android"?"Chrome":"Safari";
+  const anadirIos=["Toca <b>«Añadir a pantalla de inicio»</b>","Si no lo ves, toca <b>«Ver más»</b> y baja un poco. Si tampoco está, al final de la lista toca <b>«Editar acciones»</b> y añádelo.","ios_anadir"];
+  const confIos=["Toca <b>«Añadir»</b>, arriba a la derecha","No hace falta escribir nada. Si ves <b>«Abrir como app web»</b>, déjalo encendido.","ios_confirmar"];
+  return {
+    ios_share:{t:"Haz estos 3 toques",p:[["Toca <b>Compartir</b> (el cuadrado con la flecha ⬆︎)","Está junto a la dirección, abajo o arriba de la pantalla. Si no ves la barra, toca una vez la parte de abajo de la pantalla.","ios_share"],anadirIos,confIos],alt:["No veo «Compartir»","ios_elegir"]},
+    ios_menu:{t:"Haz estos 4 toques",p:[["Toca <b>≡</b> o <b>···</b>, junto a la dirección","Están en la barra de Safari, abajo o arriba. Si no ves la barra, toca una vez la parte de abajo de la pantalla.","ios_menu"],["Toca <b>«Compartir»</b>","Si ya ves <b>Compartir</b> directamente, tócalo.","ios_compartir"],anadirIos,confIos],alt:["No veo esos botones","ios_elegir"]},
+    ios_chrome:{t:"Haz estos 3 toques",p:[["Toca <b>Compartir</b> (⬆︎), arriba a la derecha","Está junto a la dirección, en la parte de arriba de Chrome.",""],["Toca <b>«Añadir a pantalla de inicio»</b>","Si no lo ves, toca <b>«Ver más»</b> y baja un poco.","ios_anadir"],["Toca <b>«Añadir»</b>","No hace falta escribir nada.",""]],alt:["No me sale: lo haré en Safari","copiar"]},
+    and:{t:"Haz estos 3 toques",p:[["Toca los <b>tres puntos ⋮</b>, arriba a la derecha","Están al lado de la dirección. Si no los ves, sube un poco la pantalla.","and_menu"],["Toca <b>«Añadir a pantalla de inicio»</b>","En algunos móviles pone <b>«Instalar aplicación»</b> o <b>«Crear acceso directo»</b>. Vale cualquiera.","and_instalar"],["Toca <b>«Añadir»</b>","Si te pregunta, elige <b>«Crear acceso directo»</b>. No hace falta cambiar el nombre.","and_confirmar"]],alt:["No veo los tres puntos ⋮","sam"]},
+    sam:{t:"Haz estos 3 toques",p:[["Toca <b>☰</b> (tres rayas), abajo a la derecha","Si no ves la barra de abajo, sube un poco la pantalla.","sam_menu"],["Toca <b>«Añadir página a»</b>","","sam_anadir"],["Toca <b>«Pantalla de inicio»</b>","Luego toca <b>«Añadir»</b>.","sam_inicio"]],alt:["No veo ☰","and"]},
+    dentro_and:{t:"Primero, ábrelo en Chrome",fin:false,p:[["Toca los <b>tres puntos ⋮</b>, arriba a la derecha","","wa_and_menu"],["Toca <b>«Abrir en Chrome»</b>","Se abrirá esta misma pantalla en Chrome. Sigue desde allí.","wa_and_chrome"]],alt:["No sale «Abrir en Chrome»","copiar"]},
+    dentro_ios:{t:"Primero, ábrelo en Safari",fin:false,p:[["Toca la <b>brújula 🧭</b> o <b>«Abrir en Safari»</b>","Se abrirá esta misma pantalla en Safari. Sigue desde allí.","wa_ios"]],alt:["No sale","copiar"]},
+    copiar:{t:"Ábrelo en "+nav,fin:false,p:[["Vuelve a WhatsApp y <b>mantén el dedo sobre tu enlace</b>","Es el enlace del mensaje del coordinador.",""],["Toca <b>«Copiar»</b>","",""],["Abre <b>"+nav+"</b>, toca la barra de la dirección y elige <b>«Pegar»</b> o <b>«Pegar e ir»</b>","Se abrirá esta misma pantalla. Sigue desde allí.",""]],alt:null},
+    ordenador:{t:"Esto se hace en el móvil",fin:false,p:[["Abre tu enlace <b>en el móvil</b>","Es el enlace que te mandó el coordinador por WhatsApp.",""]],alt:null}
+  };
 }
-const nhgSalir=()=>`<button class="nhg-salir" onclick="nhaEntrar()">Ahora no, usarla así</button>`;
-const nhgAyudaBtn=()=>`<button class="nhg-ayuda" onclick="nhgAyuda()">💬 ¿No lo consigues? Escribe al coordinador</button>`;
+function nhgRutaInicial(){
+  const s=nhaSistema(), d=nhgDentroDe();
+  if(d)return s.so==="android"?"dentro_and":"dentro_ios";
+  if(s.so==="android")return s.samsung?"sam":"and";
+  if(s.so==="ios")return s.chrome?"ios_chrome":"ios_elegir";
+  return "ordenador";
+}
+// Android: mientras se ven sus pasos, la dirección lleva i=1 (el icono la guarda; ver NHA_ICONO_AND). Fuera de ellos, sin marca.
+function nhgIrRuta(r){
+  const g=NHA.guia||(NHA.guia={pila:[]}); if(!g.pila)g.pila=[];
+  const ya=g.pila.indexOf(r); if(ya>=0)g.pila=g.pila.slice(0,ya); // volver a un camino ya visto = volver atrás hasta él (sin bucles)
+  else if(g.ruta&&g.ruta!==r)g.pila.push(g.ruta);
+  g.ruta=r; nhgMarcaIcono(r==="and"||r==="sam"); render(); window.scrollTo(0,0);
+}
+function nhgEmpezar(){ NHA.guia={pila:[]}; nhgIrRuta(nhgRutaInicial()); }
+function nhgAtras(){
+  const g=NHA.guia; if(g&&g.pila&&g.pila.length){ const r=g.pila.pop(); g.ruta=null; nhgIrRuta(r); return; }
+  NHA.guia=null; nhgMarcaIcono(false); render(); window.scrollTo(0,0);
+}
+const nhgSalir=()=>`<button class="nhg-link" onclick="nhaEntrar()">Entrar por ahora sin instalar</button>`;
+const nhgAyudaBtn=()=>`<button class="nhg-ayuda" onclick="nhgAyuda()">💬 Necesito ayuda</button>`;
 function nhaBienvenidaHTML(m){
-  if(!NHA.guia)NHA.guia={paso:-1};
-  const s=nhaSistema(), dentro=nhgDentroDe(), P=nhgPasos(), k=NHA.guia.paso;
-  if(k===P.length)return nhgHazlo(P,dentro);
-  if(k<0||k>P.length){ // portada: saludo y dos botones grandes
-    const corto=s.so==="android"&&NHA_PROMPT&&!dentro; // Chrome ofrece instalar con un toque (casi nunca, sin service worker)
-    return `<div class="nhg"><div class="nhg-top"><div class="nha-logo nha-logo-g nha-luz"><span>NH</span></div>
-      <h1 class="nhg-h1">Hola, ${nhaPrimerNombre(m)}</h1>
-      <p class="nhg-p">Esta es tu app de <b>Nuevos Horizontes</b>.</p></div>
-      ${dentro?`<div class="nhg-aviso">Se ha abierto dentro de <b>${dentro==="whatsapp"?"WhatsApp":"otra app"}</b>. Primero hay que abrirla en <b>${s.so==="android"?"Chrome":"Safari"}</b>.</div>`:""}
-      <p class="nhg-p nhg-c">¿La ponemos en tu móvil?<br><small>${corto?"Es 1 toque.":"Primero te enseño dónde tocar. Luego lo haces tú."}</small></p>
-      ${corto?`<button class="nhg-btn" onclick="nhaInstalarAndroid()">📲 Ponerla en mi móvil</button>`:`<button class="nhg-btn" onclick="nhgIr(0)">Sí, enséñame</button><button class="nhg-link" onclick="nhgIr(${P.length})">Saltar a la lista ›</button>`}
-      ${nhgSalir()}
-      <button class="nhg-link" onclick="nhaEntrar()">Ya la tengo instalada</button>
-      ${nhgAyudaBtn()}
-      <p class="nhg-nota">🛡️ Este enlace es <b>solo tuyo</b>. No lo compartas.</p></div>`;
-  }
-  const [t,fr,dib]=P[k];
-  return `<div class="nhg nhg-paso">
-    <div class="nhg-cab2"><button class="nhg-atras" onclick="nhgIr(${k-1})" aria-label="Atrás">‹</button><span class="nhg-num">Mira ${k+1} de ${P.length}</span></div>
-    <h1 class="nhg-h1">${t}</h1>${fr?`<p class="nhg-p">${fr}</p>`:""}
-    ${nhgDibujo(dib,t)}
-    <button class="nhg-btn" onclick="nhgIr(${k+1})">${k===P.length-1?"Ahora hazlo tú ›":"Siguiente ›"}</button>
-    ${nhgSalir()}
-  </div>`;
+  if(NHA.guia&&NHA.guia.ruta)return NHA.guia.ruta==="ios_elegir"?nhgElegirHTML():nhgRutaHTML(NHA.guia.ruta);
+  const cab=`<div class="nhg-top"><div class="nha-logo nha-logo-g nha-luz"><span>NH</span></div><h1 class="nhg-h1">Hola, ${nhaPrimerNombre(m)}</h1></div>`;
+  if(nhaIconoUsadoAqui())return `<div class="nhg">${cab}
+    <p class="nhg-p nhg-c">Ya tienes el icono <b>NH</b> en este móvil.<br>Búscalo en tu pantalla de inicio y tócalo.</p>
+    <button class="nhg-btn" onclick="nhaEntrar()">Entrar aquí ahora</button>
+    <button class="nhg-link" onclick="nhgEmpezar()">No lo encuentro</button></div>`;
+  return `<div class="nhg">${cab}
+    <p class="nhg-p nhg-c">Deja <b>NH</b> en tu pantalla de inicio. Así podrás entrar cada mes tocando el icono.</p>
+    <button class="nhg-btn" onclick="nhgEmpezar()">Poner el icono NH en mi móvil</button>
+    <button class="nhg-link" onclick="nhgAyuda()">Necesito ayuda</button>
+    <button class="nhg-link" onclick="nhaEntrar()">Entrar por ahora sin instalar</button>
+    <p class="nhg-nota">🛡️ Este enlace es <b>solo tuyo</b>. No lo compartas.</p></div>`;
 }
-// Última pantalla: la lista de toques, arriba del todo, para que se lea aunque el menú del móvil tape la parte de abajo
-function nhgHazlo(P,dentro){
-  const s=nhaSistema();
-  return `<div class="nhg nhg-paso">
-    <div class="nhg-cab2"><button class="nhg-atras" onclick="nhgIr(${P.length-1})" aria-label="Atrás">‹</button><span class="nhg-num">Ahora hazlo tú</span></div>
-    <ol class="nhg-lista">${P.map(p=>`<li><span>${p[3]}${p[4]?`<small>${p[4]}</small>`:""}</span></li>`).join("")}</ol>
-    <p class="nhg-p">${dentro?`Se abrirá esta misma pantalla en <b>${s.so==="android"?"Chrome":"Safari"}</b>. Sigue desde allí.`:"Si te pierdes, vuelve aquí. Esta lista no se va."}</p>
-    <button class="nhg-link" onclick="nhgIr(0)">Ver otra vez los dibujos</button>
-    ${nhgSalir()}
-    ${nhgAyudaBtn()}</div>`;
+function _nhgCab(){ const s=nhaSistema(); return `<div class="nhg-cab2"><button class="nhg-atras" onclick="nhgAtras()" aria-label="Atrás">‹</button><span class="nhg-num">${s.so==="android"?"📱 Android":s.so==="ios"?"📱 iPhone":"💻 Ordenador"}</span></div>`; }
+// iPhone: Safari cambia según el modelo y los ajustes. Se pregunta lo que ve, con dibujos grandes, en vez de adivinarlo.
+function nhgElegirHTML(){
+  const op=(ic,t,r)=>`<button class="nhg-op" onclick="nhgIrRuta('${r}')"><span class="nhg-op-ic">${ic}</span><span>${t}</span></button>`;
+  return `<div class="nhg nhg-paso">${_nhgCab()}
+    <h1 class="nhg-h1">¿Qué ves junto a la dirección?</h1>
+    <p class="nhg-p"><small>Mira la barra de Safari, abajo o arriba de la pantalla. Toca lo que veas.</small></p>
+    ${op(NHA_SVG.share,"Un cuadrado con una flecha","ios_share")}
+    ${op(NHA_SVG.menu,"Tres rayas <b>≡</b>","ios_menu")}
+    ${op(`<b style="font-size:1.6rem;letter-spacing:1px">···</b>`,"Tres puntos <b>···</b>","ios_menu")}
+    <details class="nhg-ay nhg-ay-g"><summary>No veo ninguno</summary><div>Toca una vez la parte de abajo de la pantalla: así sale la barra de Safari. Si sigue sin salir, toca <b>«Necesito ayuda»</b>.</div></details>
+    ${nhgAyudaBtn()}${nhgSalir()}</div>`;
+}
+function nhgRutaHTML(r){
+  const R=nhgRutas()[r]||nhgRutas().ordenador, conDib=R.p.filter(x=>x[2]);
+  const pasos=R.p.map(x=>`<li><span>${x[0]}${x[1]?`<details class="nhg-ay"><summary>¿No lo ves?</summary><div>${x[1]}</div></details>`:""}</span></li>`).join("");
+  return `<div class="nhg nhg-paso">${_nhgCab()}
+    <h1 class="nhg-h1">${R.t}</h1>
+    <ol class="nhg-lista">${pasos}</ol>
+    ${R.fin===false?"":`<div class="nhg-fin"><b>Al terminar:</b> ve a la pantalla de inicio del móvil, busca el icono <b>NH</b> y tócalo. Si ves <b>tu nombre</b>, ya está.</div>`}
+    ${conDib.length?`<p class="nhg-p nhg-c"><small>Así es el primer toque:</small></p>${nhgDibujo(conDib[0][2],conDib[0][0])}`:""}
+    ${conDib.length>1?`<details class="nhg-ay nhg-ay-g"><summary>Ver el dibujo de cada paso</summary>${conDib.slice(1).map(x=>nhgDibujo(x[2],x[0])).join("")}</details>`:""}
+    ${R.alt?`<button class="nhg-link" onclick="nhgIrRuta('${R.alt[1]}')">${R.alt[0]}</button>`:""}
+    ${nhgAyudaBtn()}${nhgSalir()}</div>`;
 }
 
 // ── v46.28 (Ángel 09/11/2026): aviso «Hay una versión nueva». Propio de esta app (el de la app del administrador mira la
