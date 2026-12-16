@@ -1422,6 +1422,17 @@ function subidaNivelReciente(m,rm,ry){
 // v46.37 (Maestro v18.62 · PE-5): si termina una permanencia de 12 o de 24 meses sin decisión anotada, se amplía sola al
 // tramo siguiente. De 36 no hay tramo siguiente automático (se decide con el coordinador).
 function permSiguiente(c){ return c===12?24:c===24?36:null; }
+// v47.27 · AY-7 (Maestro v19.37): aplazar alarga el calendario un mes. Si la última cuota quedaría después del último mes de la
+// permanencia (AY-1), antes hay que ampliarla al tramo siguiente (PE-3, si el asociado quiere; PE-4). Indefinida y terceros: sin ese límite.
+function aplazarPosible(m,l){
+  if(!m||m.type!=="asociado"||!l||!(l.pays||[]).length)return {ok:true};
+  const fin=finPermanenciaIdx(m); if(fin==null)return {ok:true};
+  const u=l.pays[l.pays.length-1], nueva=_idxMes(u.m,u.y)+1; if(nueva<=fin)return {ok:true};
+  const nc=permSiguiente(m.ciclo);
+  return {ok:false,nueva,fin,nc,motivo:`Al aplazar, la última cuota pasaría a ${_txtIdx(nueva)}, después del último mes de su permanencia (${_txtIdx(fin)}, AY-1). `+
+    (nc?`Antes, si él quiere, amplía su permanencia a ${nc} meses (⚙️ Permanencia y aporte, PE-3; se aplica PE-4) y después aplaza.`:`Con 36 meses no hay tramo siguiente: se decide con él (D5).`)+
+    ` Si no amplía, no se aplaza: busca otra vía (SA-10).`};
+}
 function avisosPermanencia(rm,ry){
   const idx=_idxMes(rm,ry), out=[];
   const t=x=>MONTHS_FULL[x%12].toLowerCase()+" "+Math.floor(x/12);

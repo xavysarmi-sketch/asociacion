@@ -638,6 +638,7 @@ ${cambiosAyudaHTML(l)}
     const pend=l.pays.map((p,i)=>({p,i})).filter(o=>!o.p.paid&&!o.p.aplazada);
     if(pend.length===0)return `<div style="font-size:12px;color:var(--muted)">No hay cuotas pendientes para aplazar.</div>`;
     const retorno=Math.round(l.capital*(DATA.rate/100));
+    const ap=aplazarPosible(m,l); if(!ap.ok)return `<div style="font-size:12.5px;line-height:1.45;color:#7A3B12;background:#FDF0E4;border-radius:10px;padding:10px 12px">⛔ ${escH(ap.motivo)}</div>`; // v47.27 · AY-7
     return `<select id="el-aplazar-mes" class="m-select" style="margin-bottom:8px">
       <option value="">— Elegir mes a aplazar —</option>
       ${pend.map(o=>`<option value="${o.i}">${o.p.m} ${o.p.y} · ${o.i+1}/${l.pays.length}</option>`).join("")}
@@ -708,6 +709,7 @@ function aplazarDesdeEditor(){
   if(!l){closeModal();return;}
   const p=l.pays[idx];
   if(!p||p.paid||p.aplazada){toast("Esa cuota no se puede aplazar");return;}
+  { const ap=aplazarPosible(m,l); if(!ap.ok){toast("⛔ "+ap.motivo);return;} } // v47.27 · AY-7 (Maestro v19.37)
   UNDO_SNAPSHOT=JSON.stringify(DATA);
   clearTimeout(UNDO_TIMER);
   // 1) Marcar como aplazada (solo retorno)
