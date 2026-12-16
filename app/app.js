@@ -838,12 +838,12 @@ function nhaMasHTML(m){
   h+=`<div class="nha-card"><div class="nha-card-tit" style="margin-bottom:4px">Tamaño de letra</div><div class="nha-txt" style="margin:0 0 10px">Agranda toda la app en este teléfono.</div>${tamanoLetraHTML()}</div>`; // v47.11 · NH 48b bloque 3
   h+=`<div class="nha-sec">Preguntas frecuentes</div>`+nhaFaqHTML();
   h+=`<div class="nha-sec">Tu enlace es privado</div><div class="nha-card nha-txt">Con tu enlace se ve tu cuenta: <b>no lo compartas</b>. Si crees que alguien más lo tiene, pídele al coordinador uno nuevo y el antiguo dejará de funcionar.</div>`;
-  h+=`<div class="nha-sec">Tus datos</div><div class="nha-card nha-txt">La app guarda la fecha en que la instalas, el tipo de móvil y el último día que la abres, para ayudarte si no te funciona. Si quieres ver, corregir o borrar tus datos, habla con el coordinador.</div>`; // v47.28 · GE-11 (Maestro v19.38)
+  h+=`<div class="nha-sec">Tus datos</div><div class="nha-card nha-txt">La app guarda la fecha en que la instalas, el tipo de móvil y el último día que la abres, para ayudarte si no te funciona. Si quieres ver, corregir o borrar tus datos, habla con el coordinador o escribe a <a href="mailto:coordinacion.nuevoshorizontes@gmail.com" style="overflow-wrap:anywhere;word-break:break-word">coordinacion.nuevoshorizontes@gmail.com</a>.</div>`; // v47.28 · GE-11 (Maestro v19.38)
   return h;
 }
 // v47.28 · SA-11 y GE-11: el asociado avisa a su persona autorizada desde su propio WhatsApp (la app no guarda su teléfono)
 function nhaAutAvisar(){
-  _nhaWa("Hola. Te he elegido como mi persona autorizada en Nuevos Horizontes: si un día salgo y no puedo ir, podrás recoger mi dinero. Nuevos Horizontes guarda solo tu nombre para eso. Si quieres verlo, corregirlo o que lo borren, habla con el coordinador.");
+  _nhaWa("Hola. Te he elegido como mi persona autorizada en Nuevos Horizontes: si un día salgo y no puedo ir, podrás recoger mi dinero. Nuevos Horizontes guarda solo tu nombre para eso. Si quieres verlo, corregirlo o que lo borren, habla con el coordinador o escribe a coordinacion.nuevoshorizontes@gmail.com.");
 }
 // ── v46.45 · Tu persona de confianza (Maestro v18.69 · SA-11) ──
 // La ficha trae m.autorizado {nombre, desde} y m.autorizadoUlt {nombre, estado, ts} (última decisión del coordinador).
