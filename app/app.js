@@ -1166,7 +1166,7 @@ function nhgAyuda(t){ window.open("https://wa.me/"+NHA_COORD_WA+"?text="+encodeU
 // Capturas reales: cuando lleguen, se guardan en app/instalar/pasos/ y se pone aquí su nombre (p. ej. ios_menu:"ios_menu.jpg").
 // Mientras un paso no tenga captura, se ve el dibujo. Ojo: antes de subirlas, comprobar que no salen nombres ni caras de contactos.
 // iPhone: capturas reales de Ángel (30/11/2026), recortadas y con la dirección tapada; sin contactos, fotos ni cifras.
-const NHG_FOTO={ios_menu:["ios_menu.jpg","left:26%;top:8%;width:11%;height:46%"],ios_compartir:["ios_compartir.jpg","left:14%;top:4%;width:64%;height:7%"],
+const NHG_FOTO={ios_menu:["ios_menu.jpg","left:26%;top:8%;width:11%;height:46%"],ios_compartir:["ios_compartir_c.jpg","left:12%;top:3%;width:66%;height:25%"],
   ios_vermas:["ios_vermas.jpg","left:74%;top:4%;width:21%;height:68%"],ios_anadir:["ios_anadir.jpg","left:5%;top:76%;width:89%;height:16%"],
   ios_confirmar:["ios_confirmar.jpg","left:69%;top:4%;width:28%;height:17%"],and_menu:"",and_instalar:"",and_confirmar:"",
   ios_share:"",sam_menu:"",sam_anadir:"",sam_inicio:"",wa_and_menu:"",wa_and_chrome:"",wa_ios:"",fin:""};
@@ -1206,11 +1206,12 @@ function nhgDibujo(clave,t){ // NHG_FOTO[clave] = "archivo.jpg" o ["archivo.jpg"
 // Cada paso: [lo que hay que tocar, ayuda si no lo ve, dibujo (clave de NHG_DIB / NHG_FOTO) o ""]
 function nhgRutas(){
   const nav=nhaSistema().so==="android"?"Chrome":"Safari";
-  const anadirIos=["Toca <b>«Añadir a pantalla de inicio»</b>","Si no lo ves, toca <b>«Ver más»</b> y baja un poco. Si tampoco está, al final de la lista toca <b>«Editar acciones»</b> y añádelo.","ios_anadir"];
-  const confIos=["Toca <b>«Añadir»</b>, arriba a la derecha","No hace falta escribir nada. Si ves <b>«Abrir como app web»</b>, déjalo encendido.","ios_confirmar"];
+  const verMasIos=["Toca <b>«Ver más»</b>, abajo a la derecha","Si no lo ves, sube un poco la ventana con el dedo.","ios_vermas"];
+  const anadirIos=["<b>Baja</b> un poco y toca <b>«Añadir a pantalla de inicio»</b>","Si no está, baja hasta el final y toca <b>«Editar acciones»</b> para añadirlo.","ios_anadir"];
+  const confIos=["Toca <b>«Añadir»</b>, arriba a la derecha<small>Deja <b>«Abrir como app web»</b> en verde. No escribas nada.</small>","Si no ves «Añadir», mira arriba a la derecha de esa ventana.","ios_confirmar"];
   return {
-    ios_share:{t:"Haz estos 3 toques",p:[["Toca <b>Compartir</b> (el cuadrado con la flecha ⬆︎)","Está junto a la dirección, abajo o arriba de la pantalla. Si no ves la barra, toca una vez la parte de abajo de la pantalla.","ios_share"],anadirIos,confIos],alt:["No veo «Compartir»","ios_elegir"]},
-    ios_menu:{t:"Haz estos 4 toques",p:[["Toca <b>≡</b> o <b>···</b>, junto a la dirección","Están en la barra de Safari, abajo o arriba. Si no ves la barra, toca una vez la parte de abajo de la pantalla.","ios_menu"],["Toca <b>«Compartir»</b>","Si ya ves <b>Compartir</b> directamente, tócalo.","ios_compartir"],anadirIos,confIos],alt:["No veo esos botones","ios_elegir"]},
+    ios_share:{t:"Son 4 toques",tira:true,p:[["Toca <b>Compartir</b> (el cuadrado con la flecha ⬆︎)","Está junto a la dirección, abajo o arriba de la pantalla. Si no ves la barra, toca una vez la parte de abajo de la pantalla.","ios_share"],verMasIos,anadirIos,confIos],alt:["No veo «Compartir»","ios_elegir"]},
+    ios_menu:{t:"Son 5 toques",tira:true,p:[["Toca las <b>rayas ≡</b> que hay a la izquierda de la dirección","Están en la barra de Safari, abajo. Si no ves la barra, toca una vez la parte de abajo de la pantalla. Si ves <b>···</b>, toca eso.","ios_menu"],["Toca <b>«Compartir»</b>, arriba del menú","Si ya ves la ventana de compartir, pasa al toque siguiente.","ios_compartir"],verMasIos,anadirIos,confIos],alt:["No veo esos botones","ios_elegir"]},
     ios_chrome:{t:"Haz estos 3 toques",p:[["Toca <b>Compartir</b> (⬆︎), arriba a la derecha","Está junto a la dirección, en la parte de arriba de Chrome.",""],["Toca <b>«Añadir a pantalla de inicio»</b>","Si no lo ves, toca <b>«Ver más»</b> y baja un poco.","ios_anadir"],["Toca <b>«Añadir»</b>","No hace falta escribir nada.",""]],alt:["No me sale: lo haré en Safari","copiar"]},
     and:{t:"Haz estos 3 toques",p:[["Toca los <b>tres puntos ⋮</b>, arriba a la derecha","Están al lado de la dirección. Si no los ves, sube un poco la pantalla.","and_menu"],["Toca <b>«Añadir a pantalla de inicio»</b>","En algunos móviles pone <b>«Instalar aplicación»</b> o <b>«Crear acceso directo»</b>. Vale cualquiera.","and_instalar"],["Toca <b>«Añadir»</b>. Si vuelve a preguntar, toca <b>«Añadir»</b> otra vez","La ventana puede llamarse <b>«Crear acceso directo»</b>. No hace falta cambiar el nombre.","and_confirmar"]],alt:["No veo los tres puntos ⋮","sam"]},
     sam:{t:"Haz estos 3 toques",p:[["Toca <b>☰</b> (tres rayas), abajo a la derecha","Si no ves la barra de abajo, sube un poco la pantalla.","sam_menu"],["Toca <b>«Añadir página a»</b>","","sam_anadir"],["Toca <b>«Pantalla de inicio»</b>","Luego toca <b>«Añadir»</b>.","sam_inicio"]],alt:["No veo ☰","and"]},
@@ -1257,23 +1258,27 @@ function nhaBienvenidaHTML(m){
 }
 function _nhgCab(){ const s=nhaSistema(); return `<div class="nhg-cab2"><button class="nhg-atras" onclick="nhgAtras()" aria-label="Atrás">‹</button><span class="nhg-num">${s.so==="android"?"📱 Android":s.so==="ios"?"📱 iPhone":"💻 Ordenador"}</span></div>`; }
 // iPhone: Safari cambia según el modelo y los ajustes. Se pregunta lo que ve, con dibujos grandes, en vez de adivinarlo.
+// Las rayas de Safari (iOS 26): la de abajo es más corta, como en la barra real
+const NHG_SVG_RAYAS=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16"/><path d="M4 12h14"/><path d="M4 17h9"/></svg>`;
 function nhgElegirHTML(){
   const op=(ic,t,r)=>`<button class="nhg-op" onclick="nhgIrRuta('${r}')"><span class="nhg-op-ic">${ic}</span><span>${t}</span></button>`;
   return `<div class="nhg nhg-paso">${_nhgCab()}
     <h1 class="nhg-h1">¿Qué ves junto a la dirección?</h1>
     <p class="nhg-p"><small>Mira la barra de Safari, abajo o arriba de la pantalla. Toca lo que veas.</small></p>
     ${op(NHA_SVG.share,"Un cuadrado con una flecha","ios_share")}
-    ${op(NHA_SVG.menu,"Tres rayas <b>≡</b>","ios_menu")}
+    ${op(NHG_SVG_RAYAS,"Rayas <b>≡</b> a la izquierda de la dirección","ios_menu")}
     ${op(`<b style="font-size:1.6rem;letter-spacing:1px">···</b>`,"Tres puntos <b>···</b>","ios_menu")}
     <details class="nhg-ay nhg-ay-g"><summary>No veo ninguno</summary><div>Toca una vez la parte de abajo de la pantalla: así sale la barra de Safari. Si sigue sin salir, toca <b>«Necesito ayuda»</b>.</div></details>
     ${nhgAyudaBtn()}${nhgSalir()}</div>`;
 }
 function nhgRutaHTML(r){
-  const R=nhgRutas()[r]||nhgRutas().ordenador, conDib=R.p.filter(x=>x[2]);
-  const pasos=R.p.map(x=>`<li><span>${x[0]}${x[1]?`<details class="nhg-ay"><summary>¿No lo ves?</summary><div>${x[1]}</div></details>`:""}</span></li>`).join("");
+  const R=nhgRutas()[r]||nhgRutas().ordenador, conDib=R.tira?[]:R.p.filter(x=>x[2]);
+  // tira (iPhone, 16/12/2026, prueba de Ángel): cada toque lleva su captura debajo, para verlos todos ANTES de salir de la app
+  const pasos=R.p.map(x=>`<li><span>${x[0]}${x[1]?`<details class="nhg-ay"><summary>¿No lo ves?</summary><div>${x[1]}</div></details>`:""}${R.tira&&x[2]?`<span class="nhg-mini">${nhgDibujo(x[2],x[0])}</span>`:""}</span></li>`).join("");
   return `<div class="nhg nhg-paso">${_nhgCab()}
     <h1 class="nhg-h1">${R.t}</h1>
-    <ol class="nhg-lista">${pasos}</ol>
+    ${R.tira?`<p class="nhg-p nhg-tira-p">Míralos todos antes de empezar. Si te pierdes, cierra con la <b>✕</b> y vuelve aquí: esta lista no se borra.</p>`:""}
+    <ol class="nhg-lista${R.tira?" nhg-tira":""}">${pasos}</ol>
     ${R.fin===false?"":`<div class="nhg-fin"><b>Al terminar:</b> ve a la pantalla de inicio del móvil, busca el icono <b>NH</b> y tócalo. Si ves <b>tu nombre</b>, ya está.</div>`}
     ${conDib.length?`<p class="nhg-p nhg-c"><small>Así es el primer toque:</small></p>${nhgDibujo(conDib[0][2],conDib[0][0])}`:""}
     ${conDib.length>1?`<details class="nhg-ay nhg-ay-g"><summary>Ver el dibujo de cada paso</summary>${conDib.slice(1).map(x=>nhgDibujo(x[2],x[0])).join("")}</details>`:""}
