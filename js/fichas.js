@@ -538,6 +538,7 @@ ${a?`<div style="background:#F4F9F6;border:1.5px solid #B7D9C3;border-radius:12p
 ${pend?`<div style="background:#FFF4E5;border:1px solid #E0A040;color:#8A4F12;border-radius:10px;padding:8px 10px;font-size:13.5px;margin-bottom:12px">Ha pedido desde la app: <b>${escH(String(pend.nombre||"").slice(0,80))}</b>. Apruébalo en Inicio.</div>`:""}
 <input id="aut-in" class="m-input" type="text" maxlength="80" autocomplete="off" placeholder="Nombre y apellidos" style="font-size:17px" oninput="tildeSugerir('aut-in','aut-tilde')">
 <div id="aut-tilde"></div>
+<div style="font-size:13px;color:var(--muted);margin:6px 0 10px;line-height:1.45">Recuerda: hay que avisar a esa persona de que su nombre queda guardado y para qué. El asociado puede avisarla desde su app, con «Avisarle por WhatsApp» (GE-11).</div>
 <button class="m-primary" onclick="autorizadoGuardar('${esc(m.id)}')">${a?"Cambiar":"Guardar"}</button>
 ${a?`<button onclick="autorizadoQuitar('${esc(m.id)}')" style="width:100%;margin-top:8px;padding:11px;border-radius:12px;border:1.5px solid #C0492C;background:${arm?"#C0492C":"#fff"};color:${arm?"#fff":"#A63A20"};font-size:14px;font-weight:700;cursor:pointer">${arm?"¿Seguro? Toca otra vez":"Quitar persona autorizada"}</button>`:""}`;
 }

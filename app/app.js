@@ -838,7 +838,12 @@ function nhaMasHTML(m){
   h+=`<div class="nha-card"><div class="nha-card-tit" style="margin-bottom:4px">Tamaño de letra</div><div class="nha-txt" style="margin:0 0 10px">Agranda toda la app en este teléfono.</div>${tamanoLetraHTML()}</div>`; // v47.11 · NH 48b bloque 3
   h+=`<div class="nha-sec">Preguntas frecuentes</div>`+nhaFaqHTML();
   h+=`<div class="nha-sec">Tu enlace es privado</div><div class="nha-card nha-txt">Con tu enlace se ve tu cuenta: <b>no lo compartas</b>. Si crees que alguien más lo tiene, pídele al coordinador uno nuevo y el antiguo dejará de funcionar.</div>`;
+  h+=`<div class="nha-sec">Tus datos</div><div class="nha-card nha-txt">La app guarda la fecha en que la instalas, el tipo de móvil y el último día que la abres, para ayudarte si no te funciona. Si quieres ver, corregir o borrar tus datos, habla con el coordinador.</div>`; // v47.28 · GE-11 (Maestro v19.38)
   return h;
+}
+// v47.28 · SA-11 y GE-11: el asociado avisa a su persona autorizada desde su propio WhatsApp (la app no guarda su teléfono)
+function nhaAutAvisar(){
+  _nhaWa("Hola. Te he elegido como mi persona autorizada en Nuevos Horizontes: si un día salgo y no puedo ir, podrás recoger mi dinero. Nuevos Horizontes guarda solo tu nombre para eso. Si quieres verlo, corregirlo o que lo borren, habla con el coordinador.");
 }
 // ── v46.45 · Tu persona de confianza (Maestro v18.69 · SA-11) ──
 // La ficha trae m.autorizado {nombre, desde} y m.autorizadoUlt {nombre, estado, ts} (última decisión del coordinador).
@@ -860,6 +865,7 @@ function nhaConfianzaHTML(m){
     (ab?`<div class="nha-conf-nom"><b>${escH(a.nombre)}</b>${a.desde&&/^\d{4}-\d{2}-\d{2}$/.test(a.desde)?`<small>desde el ${a.desde.slice(8,10)}/${a.desde.slice(5,7)}/${a.desde.slice(0,4)}</small>`:""}</div>`:"");
   else h+=`<div class="nha-txt">Aún no has elegido a tu persona autorizada. Si un día sales y no puedes venir, nadie podrá recoger tu dinero por ti.</div>`;
   if(pend)h+=`<div class="nha-conf-pend">${a?`Has pedido cambiarla por <b>${escH(pend.nombre)}</b>. Hasta que el coordinador apruebe el cambio, sigue valiendo la persona que ya tenías.`:`Has pedido elegir a <b>${escH(pend.nombre)}</b>. Valdrá cuando el coordinador lo apruebe.`}</div>`;
+  if((a||pend)&&!NHA.confForm)h+=`<button class="nha-btn-wa" onclick="nhaAutAvisar()">💬 Avisarle por WhatsApp</button><div class="nha-txt" style="font-size:14px;color:#555;margin-top:6px">Dile que es tu persona autorizada y que Nuevos Horizontes guarda solo su nombre.</div>`; // v47.28 · SA-11 y GE-11 (Maestro v19.38)
   h+=`<div class="nha-txt" style="margin-top:10px">Si un día sales de la asociación y no puedes venir, tu persona autorizada puede recoger tu dinero por ti. Solo ella. Nadie más.</div>
     <div class="nha-conf-pasos-t">Para recogerlo:</div>
     <ol class="nha-conf-pasos">
@@ -871,6 +877,7 @@ function nhaConfianzaHTML(m){
   if(NHA.confForm)h+=`<div class="nha-conf-form"><label for="nha-aut-in" class="nha-txt" style="display:block;font-weight:700;margin-bottom:6px">Nombre y apellidos de tu persona autorizada</label>
     <input id="nha-aut-in" class="nha-input" type="text" maxlength="80" autocomplete="off" value="${escH(NHA.confTxt||"")}" oninput="NHA.confTxt=this.value;if(NHA.confArm){NHA.confArm=false;render();const i=document.getElementById('nha-aut-in');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length);}}">
     <div class="nha-txt" style="font-size:14px;color:#555;margin-top:6px">Le llegará al coordinador. ${a?"Hasta que lo apruebe, sigue valiendo la persona que ya tenías.":"Valdrá cuando lo apruebe."}</div>
+    <div class="nha-txt" style="font-size:14px;margin-top:6px"><b>Díselo a esa persona:</b> Nuevos Horizontes guardará solo su nombre para poder entregarle tu dinero si tú no puedes venir.</div>
     <button class="nha-btn${NHA.confArm?" arm":""}" ${NHA.enviando?"disabled":""} onclick="nhaAutPedir()">${NHA.enviando?"Enviando…":NHA.confArm?"Toca otra vez para enviarlo":"Enviar al coordinador"}</button>
     <button class="nha-ver" onclick="NHA.confForm=false;NHA.confArm=false;NHA.confAb=true;render()">Cancelar</button></div>`;
   else h+=`<button class="nha-btn" onclick="NHA.confForm=true;NHA.confTxt='';NHA.confArm=false;render();setTimeout(()=>{const i=document.getElementById('nha-aut-in');if(i)i.focus();},60)">${a||pend?"Cambiar mi persona autorizada":"Elegir mi persona autorizada"}</button>`;
@@ -987,7 +994,7 @@ function nhaFaq(){
       +(hoy?`<b>Con tus datos de hoy:</b><div style="margin-top:8px">${hoy}</div>`:`<b>Ejemplo:</b> Lucía eligió 36 meses, pone ${R.BLOQUE_APORTE} € al mes y se va en el mes 29:`
       +tabla(["Concepto","Importe","¿Se lo lleva?"],[["Sus aportes (29 × "+R.BLOQUE_APORTE+" €)",fmtEur(lucia.ap)+" €","Sí"],["Beneficio meses 1 a 12",lucia.b1+" €","Sí"],["Beneficio meses 13 a 24",lucia.b2+" €","Sí"],["Beneficio meses 25 a 29",lucia.b3+" €","No, quedó a medias"],["<b>Recibe</b>","<b>"+fmtEur(lucia.ap+lucia.b1+lucia.b2)+" €</b>",""]]))],
     ["¿Qué gano si traigo a alguien?",`Si eres asociado y traes a una persona nueva al fondo, te descontamos <b>${R.BONO_REFERIDO} €</b> de tu aporte de ese mes por cada una (como mucho ${R.REFERIDOS_MAX_MES} al mes).<br><br>Además, quien recomienda a alguien es <b>su aval</b>: si esa persona no paga, respondes por ella, y no puedes irte mientras tenga una ayuda activa.`], // v46.82: GE-1, SA-6, SA-10
-    ["¿Quién ve mis datos?",`Solo tú, con tu enlace, y el coordinador. Si eres responsable de un grupo, ves también lo del mes de las personas de tu grupo.`],
+    ["¿Quién ve mis datos?",`Solo tú, con tu enlace, y el coordinador. Si eres responsable de un grupo, ves también lo del mes de las personas de tu grupo. Para guardarlos y ayudarse en su trabajo, el coordinador usa servicios de Google y herramientas de inteligencia artificial.`], // v47.28 · GE-11
   ];
 }
 // v45.64: a un tercero solo le salen las preguntas que le afectan (no aporta, no tiene permanencia ni beneficio)
@@ -996,7 +1003,7 @@ function nhaFaqTercero(){
   return [
     ["¿Puedo pedir otra ayuda?",`Con el aval de un asociado se puede recibir <b>una sola ayuda</b> como tercero, de 100 a ${R.AYUDA_MAX_CORTA} € y en 1 a ${R.CUOTAS_MAX_CORTA} cuotas (para las que se piden desde el 1 de diciembre de 2026). Para otra ayuda, puedes asociarte: con tu permanencia y tu aporte podrás pedir más. Míralo en «¿Cuánto puedo pedir?».`], // v46.56: AY-8
     ["¿Y si un mes no puedo pagar la cuota?",`Avisa cuanto antes al coordinador o a tu aval. Si no pagas, responde tu aval por ti.`],
-    ["¿Quién ve mis datos?",`Solo tú, con tu enlace, y el coordinador.`],
+    ["¿Quién ve mis datos?",`Solo tú, con tu enlace, y el coordinador. Para guardarlos y ayudarse en su trabajo, el coordinador usa servicios de Google y herramientas de inteligencia artificial.`], // v47.28 · GE-11
   ];
 }
 // v47.21 · NH 49 bloque 4: cada pregunta lleva a donde se hace (solo si esa persona puede usarlo)
