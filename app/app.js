@@ -158,19 +158,31 @@ function _nhaProxCuota(m,rm,ry){ // v46.35: la siguiente cuota sin pagar despué
 // tabla de días de retraso: «recordatorio amable»; decisión de Ángel de no meter prisa con las fechas).
 function _nhaAtrasos(m,rm,ry){
   const rep=_idxMes(rm,ry), por={};
-  const add=(ix,imp)=>{ por[ix]=por[ix]||{idx:ix,imp:0,aporteAbierto:false}; por[ix].imp=_r2(por[ix].imp+imp); return por[ix]; };
-  [...(m.loans||[]),...(m.closedLoans||[])].forEach(l=>(l.pays||[]).forEach((p,i)=>{ if(p.paid||p.aplazada)return; const ix=_idxMes(p.m,p.y); if(ix<rep)add(ix,cuotaDe(l,i)); }));
-  const pa=pendienteMesAnterior(m,rm,ry), ixA=_idxMes(pa.mes,pa.anio), cuoA=por[ixA]?por[ixA].imp:0, apA=_r2((pa.pendiente||0)-cuoA);
-  if(apA>0.004)add(ixA,apA); if(pa.aporteAbierto)add(ixA,0).aporteAbierto=true;
+  const add=(ix,imp)=>{ por[ix]=por[ix]||{idx:ix,imp:0,aporteAbierto:false,apl:0,aporteMin:0,aporteAnt:0}; por[ix].imp=_r2(por[ix].imp+imp); return por[ix]; };
+  [...(m.loans||[]),...(m.closedLoans||[])].forEach(l=>(l.pays||[]).forEach((p,i)=>{ if(p.paid)return; const ix=_idxMes(p.m,p.y); if(ix>=rep)return;
+    if(p.aplazada){ const c=cuotaDe(l,i); add(ix,c).apl=_r2(por[ix].apl+c); return; } // v47.26 · AY-7 (Maestro v19.37): el 5 % sin pagar se sigue debiendo; la cuota aplazada no
+    add(ix,cuotaDe(l,i)); }));
+  const pa=pendienteMesAnterior(m,rm,ry), ixA=_idxMes(pa.mes,pa.anio), cuoA=por[ixA]?_r2(por[ixA].imp-por[ixA].apl):0, apA=_r2((pa.pendiente||0)-cuoA);
+  if(apA>0.004)add(ixA,apA).aporteAnt=apA; if(pa.aporteAbierto)add(ixA,0).aporteAbierto=true;
+  // v47.26 · AP-6 (Maestro v19.37): los aportes de antes del mes anterior se siguen debiendo, al mínimo (50 €; 100 € con el compromiso de AY-10), salvo pausa
+  if(m.type==="asociado"&&m.joinMonth){ const ji=_idxMes(m.joinMonth,m.joinYear);
+    for(let ix=ji;ix<ixA;ix++){ const k=_keyDeIdx(ix), md=DATA.monthlyData&&DATA.monthlyData[k]; if(!md||!cuentaComoActivo(m,k)||enPausaKey(m,k)||(md.aportes&&md.aportes[m.id]))continue;
+      const min=_nhaMinimoMes(m,ix); add(ix,min).aporteMin=min; } }
   return Object.values(por).filter(x=>x.imp>0||x.aporteAbierto).sort((a,b)=>a.idx-b.idx);
 }
+// v47.26 · AP-6: el mínimo de un mes: 100 € si ese mes devolvía una ayuda con el compromiso de AY-10, si no 50 €
+function _nhaMinimoMes(m,ix){ const con=[...(m.loans||[]),...(m.closedLoans||[])].some(l=>{ if(!_ayudaConCompromiso(l))return false;
+    const g=_idxMes(l.gMonth,l.gYear), ps=l.pays||[], u=ps.length?_idxMes(ps[ps.length-1].m,ps[ps.length-1].y):g; return ix>g&&ix<=u; });
+  return con?REGLAS.APORTE_ALTO:REGLAS.APORTE_MINIMO; }
 function _nhaAlDiaHTML(m,rm,ry,t){
   if(m.baja)return pendienteMesAnteriorHTML(m,rm,ry); // quien ya ha salido: como antes
   const L=_nhaAtrasos(m,rm,ry); if(!L.length)return "";
   const mesTxt=ix=>{ const s=_txtIdx(ix); return s.charAt(0).toLowerCase()+s.slice(1); };
   const ab=L.filter(x=>x.aporteAbierto), tot=_r2(L.reduce((s,x)=>s+x.imp,0)+(t.pendiente||0));
   let h=`<div class="nha-aldia">`;
-  L.forEach(x=>{ h+=`<div class="nha-aldia-f"><span>De ${escH(mesTxt(x.idx))}${x.aporteAbierto?`<small>${x.imp>0?"y ":""}tu aporte de ese mes</small>`:""}</span><b>${x.imp>0?`${fmtEur(x.imp)}&nbsp;€`:"Tú eliges"}</b></div>`; });
+  L.forEach(x=>{ const cu=_r2(x.imp-x.apl-x.aporteMin-(x.aporteAnt||0)); // v47.26: qué hay en cada mes
+    const nt=[cu>0.004?"tu cuota":"",x.apl>0?"el 5 % de tu cuota aplazada":"",x.aporteMin>0?"tu aporte de ese mes (el mínimo)":"",(x.aporteAnt>0||x.aporteAbierto)?"tu aporte de ese mes":""].filter(Boolean);
+    h+=`<div class="nha-aldia-f"><span>De ${escH(mesTxt(x.idx))}${(x.apl>0||x.aporteMin>0||x.aporteAbierto)?`<small>${nt.join(" y ")}</small>`:""}</span><b>${x.imp>0?`${fmtEur(x.imp)}&nbsp;€`:"Tú eliges"}</b></div>`; });
   h+=`<div class="nha-aldia-t"><span>Para ponerte al día</span><b>${fmtEur(tot)}&nbsp;€</b></div>`;
   if(ab.length)h+=`<div class="nha-aldia-n">Más ${ab.length===1?"el aporte":"los aportes"} que elijas de ${ab.map(x=>escH(mesTxt(x.idx))).join(" y ")}.</div>`;
   return h+`</div>`;
