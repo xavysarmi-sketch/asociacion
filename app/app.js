@@ -1069,7 +1069,7 @@ function nhaFaqHTML(){
 // ── Bienvenida e instalación (la primera vez que se abre el enlace, si aún no está instalada) ──
 function nhaInstalada(){ try{ return NHA_ICONO_AND||window.navigator.standalone===true||matchMedia("(display-mode: standalone)").matches||matchMedia("(display-mode: fullscreen)").matches; }catch(e){ return false; } }
 function nhaBienvenidaVista(){ try{ return localStorage.getItem("nha-bv-"+NHA.codigo)==="1"; }catch(e){ return false; } }
-function nhaEntrar(){ try{ localStorage.setItem("nha-bv-"+NHA.codigo,"1"); }catch(e){} nhgMarcaIcono(false); NHA.guia=null; NHA.bienvenida=false; NHA.pant="inicio"; NHA.pila=[]; render(); window.scrollTo(0,0); }
+function nhaEntrar(){ nhgCallar(); try{ localStorage.setItem("nha-bv-"+NHA.codigo,"1"); }catch(e){} nhgMarcaIcono(false); NHA.guia=null; NHA.bienvenida=false; NHA.pant="inicio"; NHA.pila=[]; render(); window.scrollTo(0,0); }
 function nhaVerBienvenida(){ NHA.bienvenida=true; MODAL=null; render(); window.scrollTo(0,0); }
 function nhaSistema(){
   const ua=navigator.userAgent||"", ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);
@@ -1233,12 +1233,33 @@ function nhgIrRuta(r){
   const g=NHA.guia||(NHA.guia={pila:[]}); if(!g.pila)g.pila=[];
   const ya=g.pila.indexOf(r); if(ya>=0)g.pila=g.pila.slice(0,ya); // volver a un camino ya visto = volver atrás hasta él (sin bucles)
   else if(g.ruta&&g.ruta!==r)g.pila.push(g.ruta);
-  g.ruta=r; nhgMarcaIcono(r==="and"||r==="sam"); render(); window.scrollTo(0,0);
+  nhgCallar(); g.ruta=r; nhgMarcaIcono(r==="and"||r==="sam"); render(); window.scrollTo(0,0);
 }
+// v47.30 (parte 2, bloque 3.6): voz opcional. Solo si la persona toca «Escuchar»; usa la voz en español del propio móvil
+// (speechSynthesis): no se manda nada a ningún sitio y solo lee los pasos (nunca nombres ni datos). Se calla al cambiar de
+// pantalla, al salir de la guía o si la app pasa a segundo plano. Si el móvil no tiene voz, el botón no sale.
+var NHG_VOZ=false; // var: nhaEntrar la usa y está antes en el archivo
+function nhgHayVoz(){ try{ return "speechSynthesis" in window&&typeof SpeechSynthesisUtterance==="function"; }catch(e){ return false; } }
+function nhgCallar(){ NHG_VOZ=false; try{ if(nhgHayVoz())speechSynthesis.cancel(); }catch(e){} }
+function nhgVozTexto(r){
+  const R=nhgRutas()[r]; if(!R)return "";
+  const limpio=t=>String(t).replace(/<small>.*?<\/small>/g,"").replace(/<[^>]+>/g,"").replace(/[«»⋮≡·⬆︎⌄☰🧭]/g," ").replace(/\s+/g," ").trim();
+  return limpio(R.t)+". "+R.p.map((x,i)=>"Paso "+(i+1)+": "+limpio(x[0])+".").join(" ")+(R.fin===false?"":" Al terminar, ve a la pantalla de inicio, toca el icono N H y mira si sale tu nombre.");
+}
+function nhgEscuchar(){
+  if(!nhgHayVoz())return;
+  if(NHG_VOZ){ nhgCallar(); render(); return; }
+  const r=NHA.guia&&NHA.guia.ruta; const t=r&&nhgVozTexto(r); if(!t)return;
+  try{ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(t); u.lang="es-ES"; u.rate=0.9;
+    const v=(speechSynthesis.getVoices()||[]).find(x=>/^es(-|_|$)/i.test(x.lang)); if(v)u.voice=v;
+    u.onend=u.onerror=()=>{ if(NHG_VOZ){ NHG_VOZ=false; render(); } };
+    NHG_VOZ=true; speechSynthesis.speak(u); render(); }catch(e){ NHG_VOZ=false; }
+}
+const nhgVozBtn=()=>nhgHayVoz()?`<button class="nhg-voz" onclick="nhgEscuchar()" aria-pressed="${NHG_VOZ}">${NHG_VOZ?"⏹ Parar la voz":"🔊 Escuchar los pasos"}</button>`:"";
 function nhgEmpezar(){ NHA.guia={pila:[]}; nhgIrRuta(nhgRutaInicial()); }
 function nhgAtras(){
   const g=NHA.guia; if(g&&g.pila&&g.pila.length){ const r=g.pila.pop(); g.ruta=null; nhgIrRuta(r); return; }
-  NHA.guia=null; nhgMarcaIcono(false); render(); window.scrollTo(0,0);
+  nhgCallar(); NHA.guia=null; nhgMarcaIcono(false); render(); window.scrollTo(0,0);
 }
 const nhgSalir=()=>`<button class="nhg-link" onclick="nhaEntrar()">Entrar por ahora sin instalar</button>`;
 const nhgAyudaBtn=()=>`<button class="nhg-ayuda" onclick="nhgAyuda()">💬 Necesito ayuda</button>`;
@@ -1277,6 +1298,7 @@ function nhgRutaHTML(r){
   const pasos=R.p.map(x=>`<li><span>${x[0]}${x[1]?`<details class="nhg-ay"><summary>¿No lo ves?</summary><div>${x[1]}</div></details>`:""}${R.tira&&x[2]?`<span class="nhg-mini">${nhgDibujo(x[2],x[0])}</span>`:""}</span></li>`).join("");
   return `<div class="nhg nhg-paso">${_nhgCab()}
     <h1 class="nhg-h1">${R.t}</h1>
+    ${nhgVozBtn()}
     ${R.tira?`<p class="nhg-p nhg-tira-p">Míralos todos antes de empezar. Si te pierdes, cierra con la <b>✕</b> y vuelve aquí: esta lista no se borra.</p>`:""}
     <ol class="nhg-lista${R.tira?" nhg-tira":""}">${pasos}</ol>
     ${R.fin===false?"":`<div class="nhg-fin"><b>Al terminar:</b> ve a la pantalla de inicio del móvil, busca el icono <b>NH</b> y tócalo. Si ves <b>tu nombre</b>, ya está.</div>`}
@@ -1312,7 +1334,7 @@ function nhaCerrarAvisoVersion(){ NHA_UPD_CERRADO=true; const d=document.getElem
 
 setTimeout(nhaComprobarVersion,4000);
 setInterval(nhaComprobarVersion,3*60*1000);
-document.addEventListener("visibilitychange",()=>{ if(!document.hidden)nhaComprobarVersion(); });
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden)nhaComprobarVersion(); else if(NHG_VOZ){ nhgCallar(); render(); } });
 window.addEventListener("popstate",()=>{ try{ nhaAtrasNavegador(); }catch(e){} }); // v47.07 · NH 48 bloque 4
 document.addEventListener("click",()=>{ try{ nhaGuardaAtras(); }catch(e){} },true);
 nhaArrancar();

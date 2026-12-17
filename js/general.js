@@ -1335,6 +1335,7 @@ function _renderPantalla(){
     if(MODAL.type==="app_cola")h+=appColaModalHTML(); // v45.52
     if(MODAL.type==="tel_import")h+=telImportModalHTML(); // v45.73
     if(MODAL.type==="app_tarjeta")h+=appTarjetaModalHTML(); // v45.52
+    if(MODAL.type==="app_qr")h+=appQrModalHTML(); // v47.30
     h+=`</div></div>`;
   }
   document.getElementById("app").innerHTML=h;

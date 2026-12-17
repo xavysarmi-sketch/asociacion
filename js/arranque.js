@@ -161,6 +161,7 @@ let TORRE_CAMBIANDO=null; // v46.95: id de la ficha cuya decisión se está camb
 let USO_ACTUAL={tab:null,t0:0}, USO_SESION={pantallas:{}}, USO_SUBIDO=false;
 if(!window.NH_APP_ASOCIADOS){
   document.addEventListener("visibilitychange",()=>{ if(document.hidden)_usoCerrarYSubir(); });
+  document.addEventListener("visibilitychange",()=>{ if(document.hidden&&MODAL&&MODAL.type==="app_qr")closeModal(); }); // v47.30: el QR en pantalla no se queda abierto
   // v46.68: el gesto o botón «atrás» del iPhone cierra el simulador y deja donde estabas (simAtrasNavegador, js/ayudas.js)
   // v47.07 · NH 48 bloque 4: y ahora cualquier pantalla (nhAtrasNavegador, js/general.js). La entrada propia del historial se pone al
   // tocar la pantalla (Chrome se salta las que se ponen sin tocar nada) y tras cada Atrás atendido.

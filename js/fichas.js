@@ -219,6 +219,9 @@ function appAsociadosGestionHTML(){
   h+=`<div style="background:#fff;border-radius:16px;padding:16px;margin:-4px 0 12px;border:1px solid var(--border)">
     <div style="font-size:13.5px;color:var(--dark);line-height:1.5;margin-bottom:10px">Cada persona tiene un <b>enlace con un código secreto</b>. Con él ve solo su ficha (y su grupo, si es responsable). Nadie más puede verla. <b>Nada se envía solo:</b> cada mensaje lo envías tú desde WhatsApp.</div>
     <div style="display:flex;gap:8px;margin-bottom:10px;font-size:13.5px"><div style="flex:1;background:#EEF7F1;border-radius:10px;padding:8px 10px"><b style="font-size:18px">${con.length}</b><br>con código</div><div style="flex:1;background:${sin.length?"#FFF4E5":"#F5F0EB"};border-radius:10px;padding:8px 10px"><b style="font-size:18px">${sin.length}</b><br>sin código</div><div style="flex:1;background:#D8F3DC;border-radius:10px;padding:8px 10px"><b style="font-size:18px">${APP_INST?con.filter(_instDe).length:"…"}</b><br>instalada${APP_INST?`<div style="font-size:12px;margin-top:2px">${con.filter(m=>_instDe(m)&&_instDe(m).so==="ios").length} iPhone · ${con.filter(m=>_instDe(m)&&_instDe(m).so==="android").length} Android</div>`:""}</div></div>
+    ${APP_INST&&con.length?(()=>{ const n={}; con.forEach(m=>{ const k=_appEstado(m).k; n[k]=(n[k]||0)+1; });
+      const f=(k,t)=>`<span style="flex:1 1 8rem;background:#F5F0EB;border-radius:10px;padding:6px 9px"><b style="font-size:16px">${n[k]||0}</b> ${t}</span>`;
+      return `<div style="display:flex;flex-wrap:wrap;gap:6px;font-size:13px;margin:-2px 0 10px">${f("sin","sin enviar")}${f("preparado","mensaje preparado")}${f("persona","en persona")}${f("abrio","abrieron, sin icono")}${f("icono","con el icono")}</div>`; })():""}
     ${APP_INST?`<div style="font-size:13.5px;color:var(--dark);margin:-2px 0 10px">👀 <b>${con.filter(m=>{const u=_abrioDe(m);return u&&_abrioDias(u)<=30;}).length}</b> la abrieron en los últimos 30 días</div>`:""}
     ${sin.length?`<button class="backup-btn" style="background:#1B4332;color:#fff" onclick="crearCodigosApp()">🔑 Crear los códigos que faltan (${sin.length})</button>`:""}
     ${con.length?`<button class="backup-btn" style="background:#2D6A4F;color:#fff" onclick="subirFichasAhora()">☁️ Subir todas las fichas ahora</button>`:""}
@@ -237,7 +240,7 @@ function appAsociadosGestionHTML(){
       <input id="app-search" type="search" placeholder="Buscar por nombre…" value="${escH(_BUSCA.app||"")}" oninput="_BUSCA.app=this.value;filtrarEnVivo(this.value,'#mg-app-lista')" class="mas-sub-busca"><div id="mg-app-lista">`;
     { const env=_appEnviados(); con.slice().sort((a,b)=>a.name.localeCompare(b.name,"es")).forEach(m=>{
       const bt=(fn,txt,st)=>`<button onclick="${fn}" style="flex:1;padding:8px 4px;border-radius:9px;font-size:13px;font-weight:700;cursor:pointer;${st}">${txt}</button>`;
-      h+=`<div data-nombre="${escH((m.name||"").toLowerCase())}" style="padding:10px 0;border-bottom:1px solid #EFEAE0"><div style="display:flex;align-items:baseline;gap:8px;margin-bottom:6px"><span style="flex:1;min-width:0;font-size:15px;font-weight:700">${escH(m.name)}${_abrioDe(m)?`<span style="display:block;font-size:12px;font-weight:600;color:var(--muted)">abrió el ${_abrioTxt(_abrioDe(m))}</span>`:""}</span>${_instDe(m)?`<span style="font-size:12px;font-weight:800;color:#1B4332;background:#D8F3DC;border-radius:8px;padding:1px 7px;white-space:nowrap">📲 instalada ${escH(new Date(_instDe(m).t).toLocaleDateString("es-ES",{day:"2-digit",month:"2-digit"}))}${_instDe(m).so==="ios"?" · iPhone":_instDe(m).so==="android"?" · Android":""}</span>`:env[m.id]?`<span style="font-size:12px;font-weight:800;color:#1B7A3D;white-space:nowrap">✓ preparado ${escH(env[m.id].slice(0,5))}</span>`:""}</div>
+      h+=`<div data-nombre="${escH((m.name||"").toLowerCase())}" style="padding:10px 0;border-bottom:1px solid #EFEAE0"><div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;margin-bottom:6px"><span style="flex:1 1 10rem;min-width:0;font-size:15px;font-weight:700">${escH(m.name)}${_instDe(m)&&_abrioDe(m)?`<span style="display:block;font-size:12px;font-weight:600;color:var(--muted)">abrió el ${_abrioTxt(_abrioDe(m))}</span>`:""}</span>${(st=>`<span class="app-estado" data-estado="${st.k}" style="font-size:12px;font-weight:800;color:${st.c};background:${st.b};border-radius:8px;padding:1px 7px;margin-left:auto">${escH(st.t)}</span>`)(_appEstado(m))}</div>
         <div style="display:flex;gap:6px">${bt(`abrirAppDe('${esc(m.id)}')`,"👁️ Abrir","border:1.5px solid #2D6A4F;background:#fff;color:#1B4332")}${bt(`abrirTarjetaApp('${esc(m.id)}')`,"📸 Tarjeta QR","border:1.5px solid #2D6A4F;background:#fff;color:#1B4332")}${bt(`appEnviarA('${esc(m.id)}')`,"💬 Enviar","border:1.5px solid #15803D;background:#15803D;color:#fff")}</div>
         <div style="display:flex;gap:14px;margin-top:6px;font-size:12.5px"><button onclick="copiarEnlaceApp('${esc(m.id)}')" style="border:none;background:none;padding:2px 0;color:var(--muted);text-decoration:underline;cursor:pointer">Copiar enlace</button>
         <button onclick="cambiarCodigoApp('${esc(m.id)}')" style="border:none;background:none;padding:2px 0;color:${_codArmado===m.id?"#fff":"#A63A20"};${_codArmado===m.id?"background:#C0492C;border-radius:6px;padding:2px 8px;":"text-decoration:underline;"}cursor:pointer">${_codArmado===m.id?"¿Seguro? El enlace anterior dejará de funcionar":"Código nuevo"}</button></div></div>`;
@@ -573,6 +576,24 @@ function _appMensajeWA(m){
   return `Hola, ${nom}. Vamos a dejar el icono NH (Nuevos Horizontes) en tu móvil, para que no tengas que buscar este mensaje cada mes.\n\nToca aquí y sigue los pasos que salen en tu pantalla:\n${enlaceAppDe(m)}\n\nCuando termines, ve a la pantalla de inicio del móvil y toca NH. Comprueba que sale tu nombre.\n\n🔒 Este enlace es solo tuyo. No lo compartas.`;
 }
 function _appEnviados(){ return (_appCfg().enviados)||{}; }
+// v47.30 (instalación guiada, parte 2): «se lo di en persona» con el QR. Va aparte de enviados (mensaje preparado) y cuenta
+// como hecho en la cola. Solo lo apunta el coordinador con su botón (el render nunca escribe, regla crítica 7).
+function _appEnPersona(){ return (_appCfg().enPersona)||{}; }
+function _appHecho(mid){ return !!(_appEnviados()[mid]||_appEnPersona()[mid]); }
+function appMarcarEnPersona(mid){
+  const m=DATA.members.find(x=>x.id===mid); if(!m)return;
+  const cfg=Object.assign({},_appCfg()); cfg.enPersona=Object.assign({},cfg.enPersona||{},{[mid]:_hoyDMA()}); DATA.appAsociados=cfg;
+  save(); closeModal(); toast("✓ Apuntado: se lo diste en persona a "+nombreCorto(m),3500); render();
+}
+// Estado de cada persona, de más a menos avanzado: con el icono › abrió el enlace › en persona › mensaje preparado › sin enviar
+function _appEstado(m){
+  const i=_instDe(m), u=_abrioDe(m), p=_appEnPersona()[m.id], e=_appEnviados()[m.id];
+  if(i)return {k:"icono",t:"📲 Con el icono "+new Date(i.t).toLocaleDateString("es-ES",{day:"2-digit",month:"2-digit"})+(i.so==="ios"?" · iPhone":i.so==="android"?" · Android":""),c:"#1B4332",b:"#D8F3DC"};
+  if(u)return {k:"abrio",t:"👀 Abrió el enlace "+_abrioTxt(u)+" · sin icono",c:"#8A4F12",b:"#FFF4E5"};
+  if(p)return {k:"persona",t:"🤝 En persona "+p.slice(0,5),c:"#1B7A3D",b:"#EEF7F1"};
+  if(e)return {k:"preparado",t:"✓ Mensaje preparado "+e.slice(0,5),c:"#1B7A3D",b:"#EEF7F1"};
+  return {k:"sin",t:"○ Sin enviar",c:"#6B655C",b:"#F5F0EB"};
+}
 // ══ v45.73 · TELÉFONOS DESDE LOS CONTACTOS DEL MÓVIL ═══════════════════════════════════════════
 // El iPhone no deja a una web leer la agenda: se exporta una vez a un archivo .vcf (Contactos › Listas ›
 // mantener «Todos los contactos» › Exportar) y aquí se buscan los asociados por su nombre. El archivo solo se
@@ -672,7 +693,7 @@ function appEnviarA(mid){
 }
 // v45.72: modo "sin" (aún no enviada), "noinst" (enviada pero sin «📲 instalada») o "todos"
 function _appColaLista(modo){ if(modo===true)modo="todos"; if(!modo)modo="sin"; const env=_appEnviados();
-  return DATA.members.filter(m=>tieneFichaApp(m)&&m.codigoApp&&(modo==="todos"||(modo==="sin"&&!env[m.id])||(modo==="noinst"&&env[m.id]&&!_instDe(m)))).sort((a,b)=>a.name.localeCompare(b.name,"es")); }
+  return DATA.members.filter(m=>tieneFichaApp(m)&&m.codigoApp&&(modo==="todos"||(modo==="sin"&&_appEstado(m).k==="sin")||(modo==="noinst"&&_appEstado(m).k!=="sin"&&!_instDe(m)))).sort((a,b)=>a.name.localeCompare(b.name,"es")); }
 function abrirColaApp(modo){ openModal("app_cola",{modo:modo||"sin",hechos:[]}); if(!APP_INST)cargarInstalaciones(true); }
 function appColaModalHTML(){
   const modo=MODAL.modo||(MODAL.todos?"todos":"sin"), lista=_appColaLista(modo), env=_appEnviados(), sig=lista.find(m=>!MODAL.hechos.includes(m.id));
@@ -686,7 +707,7 @@ function appColaModalHTML(){
   lista.forEach(m=>{ const ok=MODAL.hechos.includes(m.id);
     h+=`<div style="display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border)">
       <div style="flex:1;min-width:0"><div style="font-size:16px;font-weight:800;color:var(--dark)">${escH(m.name)}</div>
-      <div style="font-size:13px;color:var(--muted)">${_telWA(m.phone)?"📞 con teléfono":"sin teléfono: eliges el chat"}${env[m.id]?` · mensaje preparado el ${escH(env[m.id])}`:""}</div></div>
+      <div style="font-size:13px;color:var(--muted)">${_telWA(m.phone)?"📞 con teléfono":"sin teléfono: eliges el chat"}${env[m.id]?` · mensaje preparado el ${escH(env[m.id])}`:""}${_appEnPersona()[m.id]?` · en persona el ${escH(_appEnPersona()[m.id])}`:""}</div></div>
       ${ok?`<span style="font-size:13.5px;font-weight:800;color:#1B7A3D;white-space:nowrap">✓ Abierto</span>`:""}
       <button class="cgt-b ${ok?"":"sec"}" style="flex:0 0 auto;min-width:84px" onclick="appEnviarA('${esc(m.id)}')">${ok?"Otra vez":"Enviar"}</button></div>`; });
   h+=sig?`<button class="cgt-b pri" style="width:100%;min-height:52px;margin-top:14px;font-size:16px;background:#15803D;border-color:#15803D" onclick="appEnviarA('${esc(sig.id)}')">💬 ${MODAL.hechos.length?"Siguiente: ":"Enviar a "}${escH(sig.name)}</button>`
@@ -740,8 +761,29 @@ function appTarjetaModalHTML(){
   return `<div class="modal-title">📸 Tarjeta de ${escH(m.name.split(" ")[0])}</div>
     ${MODAL.img?`<img src="${MODAL.img}" alt="Tarjeta con el QR de ${escH(m.name)}" style="width:100%;border-radius:14px;border:1px solid var(--border);display:block">`:`<div class="ini-sin" style="padding:30px 0;text-align:center">Preparando la tarjeta…</div>`}
     <div style="font-size:13px;color:var(--muted);margin:8px 0 10px;line-height:1.4">Con el QR se abre su app. Es como su enlace: solo para ${escH(m.name.split(" ")[0])}.</div>
-    ${MODAL.img?`<button class="cgt-b pri" style="width:100%;min-height:50px;font-size:16px;background:#15803D;border-color:#15803D" onclick="appCompartirTarjeta()">💬 Compartir la imagen</button>
+    ${MODAL.img?`<button class="cgt-b pri" style="width:100%;min-height:52px;font-size:16px" onclick="appQrPantalla('${esc(m.id)}')">📱 Enseñarle el QR en mi pantalla</button>
+    <button class="cgt-b pri" style="width:100%;min-height:50px;font-size:16px;margin-top:8px;background:#15803D;border-color:#15803D" onclick="appCompartirTarjeta()">💬 Compartir la imagen</button>
     <button class="m-sec" style="margin-top:8px" onclick="appDescargarTarjeta()">💾 Guardar la imagen</button>`:""}
+    <button class="m-sec" style="margin-top:8px" onclick="closeModal()">Cerrar</button>`;
+}
+// v47.30 (parte 2, bloque 5): el QR grande en la pantalla del coordinador, para que la persona lo escanee delante de él. No se
+// guarda en ningún sitio; se cierra solo si la app pasa a segundo plano (arranque.js). «Ya lo ha escaneado» lo apunta en persona.
+function appQrPantalla(mid){
+  const m=DATA.members.find(x=>x.id===mid); if(!m||!m.codigoApp||typeof qrcode!=="function")return;
+  const q=qrcode(0,"M"); q.addData(enlaceAppDe(m)); q.make(); const n=q.getModuleCount(), mod=12, cv=document.createElement("canvas"); cv.width=cv.height=(n+8)*mod;
+  const c=cv.getContext("2d"); c.fillStyle="#fff"; c.fillRect(0,0,cv.width,cv.height); c.fillStyle="#000";
+  for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))c.fillRect((k+4)*mod,(r+4)*mod,mod,mod);
+  openModal("app_qr",{mid,img:cv.toDataURL("image/png")});
+}
+function appQrModalHTML(){
+  const m=DATA.members.find(x=>x.id===MODAL.mid); if(!m)return "";
+  const ya=_appEnPersona()[m.id];
+  return `<div class="modal-title">QR de ${escH(nombreCorto(m))}</div>
+    <div style="font-size:15px;color:var(--dark);line-height:1.45;margin-bottom:10px">Que abra la <b>cámara</b> de su móvil y apunte aquí. Tocará el aviso que sale y se abrirá su app.</div>
+    <img src="${MODAL.img}" alt="QR personal de ${escH(m.name)}" style="width:100%;max-width:420px;display:block;margin:0 auto;border-radius:14px;border:1px solid var(--border);image-rendering:pixelated">
+    <div style="font-size:13px;color:#8A4F12;margin:10px 0;line-height:1.4">🔒 Con este QR se entra en su cuenta. Enséñaselo solo a ${escH(nombreCorto(m))}.</div>
+    <button class="cgt-b pri" style="width:100%;min-height:52px;font-size:16px;background:#15803D;border-color:#15803D" onclick="appMarcarEnPersona('${esc(m.id)}')">${ya?"✓ Ya lo ha escaneado (otra vez)":"✓ Ya lo ha escaneado"}</button>
+    ${ya?`<div style="font-size:12.5px;color:var(--muted);margin-top:6px;text-align:center">Apuntado en persona el ${escH(ya)}</div>`:""}
     <button class="m-sec" style="margin-top:8px" onclick="closeModal()">Cerrar</button>`;
 }
 function _appTarjetaNombre(m){ return "NH_app_"+String(m.name||"").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^A-Za-z0-9]+/g,"_")+".png"; }
