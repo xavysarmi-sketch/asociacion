@@ -24,10 +24,20 @@ let NHA_PROMPT=null; // sin manifest, Chrome ya no ofrece «Instalar» de un toq
 // Android: el acceso directo puede abrirse como una pestaña normal, así que la app no sabría que viene del icono. Mientras
 // se ven los pasos de Android, la dirección lleva la marca i=1 (el icono la guarda con ella). Al abrir con i=1 se sabe que
 // viene del icono y se quita la marca de la dirección (recargar la pestaña ya no cuenta como icono).
-const NHA_ICONO_AND=(()=>{ try{ const u=new URL(location.href); if(u.searchParams.get("i")!=="1")return false;
+// v47.33 (revisión externa de la v47.30): si la persona RECARGA la pestaña mientras ve los pasos de Android (o toca
+// «Actualizar»), la dirección sigue con i=1 y antes se tomaba como si viniera del icono («¿Eres…?» y «instalada» falsa).
+// Ahora, mientras se ven esos pasos, la pestaña lo apunta en sessionStorage (nha-guia-and, solo en esa pestaña; el icono
+// abre siempre una pestaña nueva, sin esa marca). Si al abrir con i=1 está la marca, o el navegador dice que es una
+// recarga, NO es el icono: se vuelve a los mismos pasos y la marca i=1 se queda en la dirección.
+let NHG_REANUDA=null;
+let NHA_ICONO_AND=(()=>{ try{ const u=new URL(location.href); if(u.searchParams.get("i")!=="1")return false;
+  let guia=null; try{ guia=sessionStorage.getItem("nha-guia-and"); }catch(e){}
+  let recarga=false; try{ const n=performance.getEntriesByType("navigation")[0]; recarga=!!(n&&n.type==="reload"); }catch(e){}
+  if(guia||recarga){ NHG_REANUDA=guia==="sam"?"sam":"and"; return false; }
   u.searchParams.delete("i"); history.replaceState(history.state,"",u.pathname+u.search+u.hash); return true; }catch(e){ return false; } })();
-function nhgMarcaIcono(on){ try{ const u=new URL(location.href); if(on)u.searchParams.set("i","1"); else u.searchParams.delete("i");
-  history.replaceState(history.state,"",u.pathname+u.search+u.hash); }catch(e){} }
+function nhgMarcaIcono(on,ruta){ try{ const u=new URL(location.href); if(on)u.searchParams.set("i","1"); else u.searchParams.delete("i");
+  history.replaceState(history.state,"",u.pathname+u.search+u.hash); }catch(e){}
+  try{ if(on)sessionStorage.setItem("nha-guia-and",ruta||"and"); else sessionStorage.removeItem("nha-guia-and"); }catch(e){} }
 async function nhaInstalarAndroid(){
   const e=NHA_PROMPT; if(!e)return;
   try{ e.prompt(); const r=await e.userChoice; if(r&&r.outcome==="accepted"){ NHA_PROMPT=null; } }catch(x){}
@@ -107,12 +117,24 @@ function nhaTrasConfirmar(){
 // más y se explica cómo arreglarlo. Los iconos que ya se usaron antes (nha-inst-/nha-lista- en el móvil) entran directo.
 function nhaIconoYaConfirmado(){ try{ return !!(localStorage.getItem("nha-inst-"+NHA.codigo)||localStorage.getItem("nha-lista-"+NHA.codigo)); }catch(e){ return true; } }
 function nhaIconoUsadoAqui(){ try{ return !!(localStorage.getItem("nha-inst-"+NHA.codigo)||localStorage.getItem("nha-lista-"+NHA.codigo)); }catch(e){ return false; } } // ya abrió su cuenta desde el icono en este móvil (Android: el navegador y el icono comparten memoria)
-function nhaSoySi(){ NHA.soyYo=true; render(); window.scrollTo(0,0); nhaTrasConfirmar(); }
+function nhaSoySi(){ if(NHA_ICONO_AND&&!nhaIconoYaConfirmado()){ NHA.soyYo="icono"; render(); window.scrollTo(0,0); return; } // v47.33: en Android falta saber si de verdad entró por el icono
+  NHA.soyYo=true; render(); window.scrollTo(0,0); nhaTrasConfirmar(); }
+// v47.33: en Android no se puede saber con seguridad si se abrió desde el icono, así que se pregunta. «Sí» → se apunta como
+// «Dice que tiene el icono» en la app del coordinador. «Todavía estoy instalándolo» → vuelve a los pasos y no apunta nada.
+function nhaIconoSi(){ NHA.soyYo=true; render(); window.scrollTo(0,0); nhaTrasConfirmar(); }
+function nhaIconoTodavia(){ NHA_ICONO_AND=false; NHA.soyYo=true; NHA.bienvenida=true; const r=nhaSistema().samsung?"sam":"and"; NHA.guia={pila:[],ruta:r}; nhgMarcaIcono(true,r); render(); window.scrollTo(0,0); }
+function nhaIconoPreguntaHTML(){
+  return `<div class="nhg"><div class="nhg-top"><div class="nha-logo nha-logo-g nha-luz"><span>NH</span></div>
+    <h1 class="nhg-h1">Una pregunta más</h1></div>
+    <p class="nhg-soy">¿Has entrado tocando el icono <b>NH</b>?</p>
+    <button class="nhg-btn" onclick="nhaIconoSi()">Sí, he tocado el icono</button>
+    <button class="nhg-salir" onclick="nhaIconoTodavia()">Todavía estoy instalándolo</button></div>`;
+}
 function nhaSoyNo(){ NHA.soyYo="no"; render(); window.scrollTo(0,0); }
 function nhaSoyYoHTML(m){
   return `<div class="nhg"><div class="nhg-top"><div class="nha-logo nha-logo-g nha-luz"><span>NH</span></div>
-    <h1 class="nhg-h1">¡Ya tienes el icono NH!</h1></div>
-    <p class="nhg-p nhg-c">Comprueba que es tu cuenta.</p>
+    <h1 class="nhg-h1">${NHA_ICONO_AND?"Comprueba tu cuenta":"¡Ya tienes el icono NH!"}</h1></div>
+    ${NHA_ICONO_AND?"":`<p class="nhg-p nhg-c">Comprueba que es tu cuenta.</p>`}
     <p class="nhg-soy">¿Eres <b>${nhaPrimerNombre(m)}</b>?</p>
     <button class="nhg-btn" onclick="nhaSoySi()">Sí, soy yo</button>
     <button class="nhg-salir" onclick="nhaSoyNo()">No, no soy yo</button></div>`;
@@ -284,6 +306,8 @@ function nhaPantalla(){
   if(NHA.soyYo==null)NHA.soyYo=NHA_ADM||!nhaInstalada()||nhaIconoYaConfirmado(); // v47.29 · bloque 4
   if(NHA.soyYo===false){ app.innerHTML=nhaSoyYoHTML(m); return; }
   if(NHA.soyYo==="no"){ app.innerHTML=nhaSoyNoHTML(); return; }
+  if(NHA.soyYo==="icono"){ app.innerHTML=nhaIconoPreguntaHTML(); return; }
+  if(NHG_REANUDA&&!NHA_ADM){ NHA.guia={pila:[],ruta:NHG_REANUDA}; NHA.bienvenida=true; NHG_REANUDA=null; } // v47.33: recargó en los pasos de Android
   // v47.29 · bloque 2: la bienvenida sale la primera vez y, si ya usó el icono en este móvil y vuelve por el enlace, cada vez
   // (con «Busca NH en tu pantalla de inicio»), sin bloquear: «Entrar aquí ahora» entra con un toque
   if(NHA.bienvenida==null)NHA.bienvenida=!NHA_ADM&&!nhaInstalada()&&(!nhaBienvenidaVista()||nhaIconoUsadoAqui());
@@ -1233,11 +1257,12 @@ function nhgIrRuta(r){
   const g=NHA.guia||(NHA.guia={pila:[]}); if(!g.pila)g.pila=[];
   const ya=g.pila.indexOf(r); if(ya>=0)g.pila=g.pila.slice(0,ya); // volver a un camino ya visto = volver atrás hasta él (sin bucles)
   else if(g.ruta&&g.ruta!==r)g.pila.push(g.ruta);
-  nhgCallar(); g.ruta=r; nhgMarcaIcono(r==="and"||r==="sam"); render(); window.scrollTo(0,0);
+  nhgCallar(); g.ruta=r; nhgMarcaIcono(r==="and"||r==="sam",r); render(); window.scrollTo(0,0);
 }
 // v47.30 (parte 2, bloque 3.6): voz opcional. Solo si la persona toca «Escuchar»; usa la voz en español del propio móvil
 // (speechSynthesis): no se manda nada a ningún sitio y solo lee los pasos (nunca nombres ni datos). Se calla al cambiar de
 // pantalla, al salir de la guía o si la app pasa a segundo plano. Si el móvil no tiene voz, el botón no sale.
+var NHG_UTT=null; // la frase que suena ahora: al cortar una para empezar otra, el aviso de fin de la vieja no apaga la nueva
 var NHG_VOZ=false; // var: nhaEntrar la usa y está antes en el archivo
 function nhgHayVoz(){ try{ return "speechSynthesis" in window&&typeof SpeechSynthesisUtterance==="function"; }catch(e){ return false; } }
 function nhgCallar(){ NHG_VOZ=false; try{ if(nhgHayVoz())speechSynthesis.cancel(); }catch(e){} }
@@ -1246,16 +1271,20 @@ function nhgVozTexto(r){
   const limpio=t=>String(t).replace(/<small>.*?<\/small>/g,"").replace(/<[^>]+>/g,"").replace(/[«»⋮≡·⬆︎⌄☰🧭]/g," ").replace(/\s+/g," ").trim();
   return limpio(R.t)+". "+R.p.map((x,i)=>"Paso "+(i+1)+": "+limpio(x[0])+".").join(" ")+(R.fin===false?"":" Al terminar, ve a la pantalla de inicio, toca el icono N H y mira si sale tu nombre.");
 }
-function nhgEscuchar(){
+function nhgEscuchar(paso){ // v47.33: paso = número del paso (altavoz de cada paso); sin él, todos
   if(!nhgHayVoz())return;
-  if(NHG_VOZ){ nhgCallar(); render(); return; }
-  const r=NHA.guia&&NHA.guia.ruta; const t=r&&nhgVozTexto(r); if(!t)return;
+  const quien=paso==null?"todo":paso;
+  if(NHG_VOZ!==false){ const era=NHG_VOZ; nhgCallar(); if(era===quien){ render(); return; } }
+  const r=NHA.guia&&NHA.guia.ruta; let t=r&&nhgVozTexto(r);
+  if(t&&paso!=null){ const R=nhgRutas()[r], x=R&&R.p[paso]; t=x?"Paso "+(paso+1)+": "+String(x[0]).replace(/<small>.*?<\/small>/g,"").replace(/<[^>]+>/g,"").replace(/[«»⋮≡·⬆︎⌄☰🧭]/g," ").replace(/\s+/g," ").trim()+".":""; }
+  if(!t)return;
   try{ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(t); u.lang="es-ES"; u.rate=0.9;
     const v=(speechSynthesis.getVoices()||[]).find(x=>/^es(-|_|$)/i.test(x.lang)); if(v)u.voice=v;
-    u.onend=u.onerror=()=>{ if(NHG_VOZ){ NHG_VOZ=false; render(); } };
-    NHG_VOZ=true; speechSynthesis.speak(u); render(); }catch(e){ NHG_VOZ=false; }
+    NHG_UTT=u; u.onend=u.onerror=()=>{ if(NHG_UTT===u&&NHG_VOZ!==false){ NHG_UTT=null; NHG_VOZ=false; render(); } };
+    NHG_VOZ=quien; speechSynthesis.speak(u); render(); }catch(e){ NHG_VOZ=false; }
 }
-const nhgVozBtn=()=>nhgHayVoz()?`<button class="nhg-voz" onclick="nhgEscuchar()" aria-pressed="${NHG_VOZ}">${NHG_VOZ?"⏹ Parar la voz":"🔊 Escuchar los pasos"}</button>`:"";
+const nhgVozBtn=()=>nhgHayVoz()?`<button class="nhg-voz" onclick="nhgEscuchar()" aria-pressed="${NHG_VOZ==="todo"}">${NHG_VOZ==="todo"?"⏹ Parar la voz":"🔊 Escuchar los pasos"}</button>`:"";
+const nhgVozPaso=i=>nhgHayVoz()?`<button class="nhg-voz-p" onclick="nhgEscuchar(${i})" aria-pressed="${NHG_VOZ===i}" aria-label="${NHG_VOZ===i?"Parar":"Escuchar el paso "+(i+1)}">${NHG_VOZ===i?"⏹":"🔊"}</button>`:"";
 function nhgEmpezar(){ NHA.guia={pila:[]}; nhgIrRuta(nhgRutaInicial()); }
 function nhgAtras(){
   const g=NHA.guia; if(g&&g.pila&&g.pila.length){ const r=g.pila.pop(); g.ruta=null; nhgIrRuta(r); return; }
@@ -1295,7 +1324,7 @@ function nhgElegirHTML(){
 function nhgRutaHTML(r){
   const R=nhgRutas()[r]||nhgRutas().ordenador, conDib=R.tira?[]:R.p.filter(x=>x[2]);
   // tira (iPhone, 16/12/2026, prueba de Ángel): cada toque lleva su captura debajo, para verlos todos ANTES de salir de la app
-  const pasos=R.p.map(x=>`<li><span>${x[0]}${x[1]?`<details class="nhg-ay"><summary>¿No lo ves?</summary><div>${x[1]}</div></details>`:""}${R.tira&&x[2]?`<span class="nhg-mini">${nhgDibujo(x[2],x[0])}</span>`:""}</span></li>`).join("");
+  const pasos=R.p.map((x,i)=>`<li><span>${nhgVozPaso(i)}${x[0]}${x[1]?`<details class="nhg-ay"><summary>¿No lo ves?</summary><div>${x[1]}</div></details>`:""}${R.tira&&x[2]?`<span class="nhg-mini">${nhgDibujo(x[2],x[0])}</span>`:""}</span></li>`).join("");
   return `<div class="nhg nhg-paso">${_nhgCab()}
     <h1 class="nhg-h1">${R.t}</h1>
     ${nhgVozBtn()}
@@ -1334,7 +1363,7 @@ function nhaCerrarAvisoVersion(){ NHA_UPD_CERRADO=true; const d=document.getElem
 
 setTimeout(nhaComprobarVersion,4000);
 setInterval(nhaComprobarVersion,3*60*1000);
-document.addEventListener("visibilitychange",()=>{ if(!document.hidden)nhaComprobarVersion(); else if(NHG_VOZ){ nhgCallar(); render(); } });
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden)nhaComprobarVersion(); else if(NHG_VOZ!==false){ nhgCallar(); render(); } });
 window.addEventListener("popstate",()=>{ try{ nhaAtrasNavegador(); }catch(e){} }); // v47.07 · NH 48 bloque 4
 document.addEventListener("click",()=>{ try{ nhaGuardaAtras(); }catch(e){} },true);
 nhaArrancar();

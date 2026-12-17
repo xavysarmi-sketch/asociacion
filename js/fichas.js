@@ -238,7 +238,11 @@ function appAsociadosGestionHTML(){
     // v47.13: en su pantalla, «Enlaces por persona» va abierto y con buscador
     h+=`<div class="mas-sub-tit">👥 Enlaces por persona</div>
       <input id="app-search" type="search" placeholder="Buscar por nombre…" value="${escH(_BUSCA.app||"")}" oninput="_BUSCA.app=this.value;filtrarEnVivo(this.value,'#mg-app-lista')" class="mas-sub-busca"><div id="mg-app-lista">`;
-    { const env=_appEnviados(); con.slice().sort((a,b)=>a.name.localeCompare(b.name,"es")).forEach(m=>{
+    { // v47.33: «Necesitan ayuda» = abrieron el enlace sin poner el icono, o les preparaste el mensaje y aún no lo abrieron
+      const ayuda=m=>{ const k=_appEstado(m).k; return k==="abrio"||k==="preparado"; }, nAy=APP_INST?con.filter(ayuda).length:0;
+      if(APP_INST&&(nAy||_APP_AYUDA))h+=`<div style="display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px"><button class="app-filtro" aria-pressed="${!_APP_AYUDA}" onclick="_APP_AYUDA=false;render()" style="flex:1 1 7rem;min-height:40px;border-radius:10px;font-size:13.5px;font-weight:700;cursor:pointer;border:1.5px solid #2D6A4F;${_APP_AYUDA?"background:#fff;color:#1B4332":"background:#1B4332;color:#fff"}">Todos (${con.length})</button><button class="app-filtro" aria-pressed="${_APP_AYUDA}" onclick="_APP_AYUDA=true;render()" style="flex:1 1 7rem;min-height:40px;border-radius:10px;font-size:13.5px;font-weight:700;cursor:pointer;border:1.5px solid #8A4F12;${_APP_AYUDA?"background:#8A4F12;color:#fff":"background:#fff;color:#8A4F12"}">🆘 Necesitan ayuda (${nAy})</button></div>`;
+      if(_APP_AYUDA&&APP_INST&&!nAy)h+=`<div style="font-size:13.5px;color:var(--muted);padding:8px 0">Ahora nadie necesita ayuda.</div>`;
+    const env=_appEnviados(); con.slice().sort((a,b)=>a.name.localeCompare(b.name,"es")).filter(m=>!_APP_AYUDA||!APP_INST||ayuda(m)).forEach(m=>{
       const bt=(fn,txt,st)=>`<button onclick="${fn}" style="flex:1;padding:8px 4px;border-radius:9px;font-size:13px;font-weight:700;cursor:pointer;${st}">${txt}</button>`;
       h+=`<div data-nombre="${escH((m.name||"").toLowerCase())}" style="padding:10px 0;border-bottom:1px solid #EFEAE0"><div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;margin-bottom:6px"><span style="flex:1 1 10rem;min-width:0;font-size:15px;font-weight:700">${escH(m.name)}${_instDe(m)&&_abrioDe(m)?`<span style="display:block;font-size:12px;font-weight:600;color:var(--muted)">abrió el ${_abrioTxt(_abrioDe(m))}</span>`:""}</span>${(st=>`<span class="app-estado" data-estado="${st.k}" style="font-size:12px;font-weight:800;color:${st.c};background:${st.b};border-radius:8px;padding:1px 7px;margin-left:auto">${escH(st.t)}</span>`)(_appEstado(m))}</div>
         <div style="display:flex;gap:6px">${bt(`abrirAppDe('${esc(m.id)}')`,"👁️ Abrir","border:1.5px solid #2D6A4F;background:#fff;color:#1B4332")}${bt(`abrirTarjetaApp('${esc(m.id)}')`,"📸 Tarjeta QR","border:1.5px solid #2D6A4F;background:#fff;color:#1B4332")}${bt(`appEnviarA('${esc(m.id)}')`,"💬 Enviar","border:1.5px solid #15803D;background:#15803D;color:#fff")}</div>
@@ -575,6 +579,7 @@ function _appMensajeWA(m){
   // un solo botón) y con la prueba final. Igual para asociados y terceros: no dice nada de cifras ni de otras personas.
   return `Hola, ${nom}. Vamos a dejar el icono NH (Nuevos Horizontes) en tu móvil, para que no tengas que buscar este mensaje cada mes.\n\nToca aquí y sigue los pasos que salen en tu pantalla:\n${enlaceAppDe(m)}\n\nCuando termines, ve a la pantalla de inicio del móvil y toca NH. Comprueba que sale tu nombre.\n\n🔒 Este enlace es solo tuyo. No lo compartas.`;
 }
+var _APP_AYUDA=false; // v47.33: filtro «Necesitan ayuda» de la lista (solo pantalla, no se guarda)
 function _appEnviados(){ return (_appCfg().enviados)||{}; }
 // v47.30 (instalación guiada, parte 2): «se lo di en persona» con el QR. Va aparte de enviados (mensaje preparado) y cuenta
 // como hecho en la cola. Solo lo apunta el coordinador con su botón (el render nunca escribe, regla crítica 7).
@@ -588,7 +593,8 @@ function appMarcarEnPersona(mid){
 // Estado de cada persona, de más a menos avanzado: con el icono › abrió el enlace › en persona › mensaje preparado › sin enviar
 function _appEstado(m){
   const i=_instDe(m), u=_abrioDe(m), p=_appEnPersona()[m.id], e=_appEnviados()[m.id];
-  if(i)return {k:"icono",t:"📲 Con el icono "+new Date(i.t).toLocaleDateString("es-ES",{day:"2-digit",month:"2-digit"})+(i.so==="ios"?" · iPhone":i.so==="android"?" · Android":""),c:"#1B4332",b:"#D8F3DC"};
+  // v47.33: en Android la app no puede comprobar el icono (lo dice la persona al entrar), así que se dice «Dice que tiene el icono»
+  if(i)return {k:"icono",t:"📲 "+(i.so==="android"?"Dice que tiene el icono ":"Con el icono ")+new Date(i.t).toLocaleDateString("es-ES",{day:"2-digit",month:"2-digit"})+(i.so==="ios"?" · iPhone":i.so==="android"?" · Android":""),c:"#1B4332",b:"#D8F3DC"};
   if(u)return {k:"abrio",t:"👀 Abrió el enlace "+_abrioTxt(u)+" · sin icono",c:"#8A4F12",b:"#FFF4E5"};
   if(p)return {k:"persona",t:"🤝 En persona "+p.slice(0,5),c:"#1B7A3D",b:"#EEF7F1"};
   if(e)return {k:"preparado",t:"✓ Mensaje preparado "+e.slice(0,5),c:"#1B7A3D",b:"#EEF7F1"};
