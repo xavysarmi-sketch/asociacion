@@ -926,7 +926,7 @@ function simGuiadoHTML(m){
   }
   h+=`</div><div style="font-size:clamp(21px,6.5vw,26px);font-weight:800;font-family:Georgia,serif;color:#1B4332;margin-bottom:10px">Simular una ayuda</div>
     <div style="font-size:16px;font-weight:700;margin-bottom:8px"><span style="color:#2D6A4F">1.</span> Con permanencia de</div>
-    <div style="display:flex;gap:8px">${_simgPerms(m).map(v=>`<button onclick="simgElige({p:${v==="T"?"'T'":v}})" style="${_simgBox(p===v,_simgPerms(m).length>3?13:15)}${v==="T"?";flex:1.35":""}">${v==="T"?(esL?"Como<br>ahora":"Sin<br>asociarme"):_simgPermTxt(v)}</button>`).join("")}</div>`;
+    <div style="display:flex;flex-wrap:wrap;gap:8px">${_simgPerms(m).map(v=>`<button onclick="simgElige({p:${v==="T"?"'T'":v}})" style="${_simgBox(p===v,_simgPerms(m).length>3?13:15)};flex:${v==="T"?"1.35":"1"} 1 auto;min-width:min-content">${v==="T"?(esL?"Como<br>ahora":"Sin<br>asociarme"):_simgPermTxt(v)}</button>`).join("")}</div>`;
   if(p!=="T")h+=`<div style="font-size:16px;font-weight:700;margin:12px 0 8px"><span style="color:#2D6A4F">2.</span> Con aporte de</div>
     <div style="display:flex;gap:8px">${[R.APORTE_MINIMO,R.APORTE_ALTO].map(v=>`<button onclick="simgElige({a:${v}})" style="${_simgBox(SIM.a===v,22)}">${v} €</button>`).join("")}</div>`;
   // Cuadro verde

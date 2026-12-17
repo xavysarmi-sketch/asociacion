@@ -860,8 +860,8 @@ body.nh-admin .app-version{display:none!important}
 .h-version{opacity:.75}
 /* v45.42 · Cobros por grupos (tarjeta de cada grupo) */
 .cgt{background:#fff;border:1.5px solid var(--border);border-radius:16px;padding:12px 14px;margin-bottom:10px}
-.cgt-cab{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;background:none;border:none;padding:0;text-align:left;cursor:pointer;color:var(--dark);font-family:inherit}
-.cgt-nom{display:flex;flex-direction:column;min-width:0;font-size:17px;font-weight:800;line-height:1.25}
+.cgt-cab{width:100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;background:none;border:none;padding:0;text-align:left;cursor:pointer;color:var(--dark);font-family:inherit}
+.cgt-nom{display:flex;flex-direction:column;flex:1 1 9rem;min-width:0;font-size:17px;font-weight:800;line-height:1.25}
 .cgt-sub{font-size:13px;font-weight:600;color:var(--muted);margin-top:2px}
 .cgt-chip{flex-shrink:0;font-size:13.5px;font-weight:800;padding:5px 11px;border-radius:20px;background:#F1ECE3;color:#5F5A55;white-space:nowrap}
 .cgt-chip.ok{background:#E3F1E7;color:#1B7A3D}
