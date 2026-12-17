@@ -2077,7 +2077,8 @@ function addCierreLoanSubmit(){
   if(!m)return;
   { const soV=MODAL&&MODAL.sol?(DATA.solicitudes||[]).find(x=>x.id===MODAL.sol):null;
     const sinV=soV?{sid:soV.id}:undefined, c=_condicionActual(m), v=validarApoyo(m,cap,nn,c.tipo,c.ciclo,{m:MONTHS[ni],y:ny},undefined,soV&&soV.fecha,sinV); // v46.65: la solicitud que se otorga no cuenta; // v45: mismas reglas que en la ficha
-    if(v.bloqueo){ const el=document.getElementById("cl-preview"); if(el)el.innerHTML=_avisoApoyoHTML(v)+botonAmpliarAyudaHTML(m,cap,nn,{m:MONTHS[ni],y:ny},sinV); toast("⛔ No se puede registrar: revisa el aviso",4000); return; } }
+    if(v.bloqueo){ const el=document.getElementById("cl-preview"); if(el)el.innerHTML=_avisoApoyoHTML(v)+botonAmpliarAyudaHTML(m,cap,nn,{m:MONTHS[ni],y:ny},sinV); toast("⛔ No se puede registrar: revisa el aviso",4000); return; }
+    if(!confirmarAvalDosToques(v,mid+"|"+cap+"|"+nn,"cl-preview"))return; } // v47.34 · AY-8: dos toques
   const gidEnt=(document.getElementById("cl-entrega")||{}).value||"";
   const so=MODAL&&MODAL.sol?(DATA.solicitudes||[]).find(x=>x.id===MODAL.sol):null;
   const lid=registrarAyudaAprobada(m,cap,nn,gidEnt,so); // v46.54: lo mismo que «Otorgar las que alcanzan» (js/ayudas.js)

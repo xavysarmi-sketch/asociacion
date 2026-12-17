@@ -197,6 +197,7 @@ function _solVarias(){
     if(!m){ aMano.push({so,motivo:"persona nueva: hay que darla de alta (Otorgar)"}); return; }
     const c=_condicionActual(m), v=validarApoyo(m,so.capital,so.cuotas,c.tipo,c.ciclo,ini,undefined,so.fecha,{sid:so.id}); // v46.65: esta solicitud no cuenta como pendiente
     if(v.bloqueo){ aMano.push({so,motivo:String(v.bloqueo).replace(/<[^>]+>/g,"")}); return; }
+    if(v.confirmar){ aMano.push({so,motivo:"el avalista necesita tu aprobación (Maestro AY-8): otórgala con «Otorgar» en la solicitud"}); return; } // v47.34
     si.push({so,m,aprob:so.capital>REGLAS.AYUDA_MAX_SIN_APROBACION||so.cuotas>REGLAS.CUOTAS_SIN_APROBACION});
   });
   return {si,aMano,total:_r2(si.reduce((a,x)=>a+x.so.capital,0))};
@@ -544,6 +545,17 @@ function botonAmpliarAyudaHTML(m,cap,nn,ini,sin){
     ${cap<=SIM_MAX_AYUDA&&nn<=REGLAS.CUOTAS_MAX?`<button onclick="avisarDesdeAyuda('${esc(m.id)}',${cap},${nn})" style="width:100%;margin-top:6px;padding:10px;border-radius:10px;border:1.5px solid #25D366;background:#fff;color:#128C4A;font-size:13.5px;font-weight:800;cursor:pointer">📲 Avisar por WhatsApp</button>`:""}
     <div style="font-size:12px;color:var(--muted);margin:4px 0 10px;line-height:1.4">«Ampliar» abre la ventana de su permanencia; «Avisar» abre el simulador con esta ayuda para enviársela. En los dos casos vuelves aquí con la ayuda tal como está.</div>`;
 }
+// v47.34 · Maestro v19.39 (AY-8): si el aviso del avalista pide aprobación ({confirmar}), el 1.er toque solo avisa y el 2.º
+// guarda (regla crítica 5: sin confirm()). La clave (persona|importe|cuotas) evita que valga un toque de otra ayuda.
+function confirmarAvalDosToques(v,clave,idPrev){
+  if(!v||!v.confirmar)return true;
+  if(MODAL&&MODAL._avalOk===clave)return true;
+  if(MODAL)MODAL._avalOk=clave;
+  const el=document.getElementById(idPrev);
+  if(el)el.insertAdjacentHTML("afterbegin",`<div style="margin-bottom:8px;padding:10px 12px;border-radius:10px;background:#FDF0E4;border:1.5px solid #E07A3A;color:#7A3B12;font-size:13.5px;font-weight:700;line-height:1.45">🤝 Revisa el aviso del avalista. Si lo apruebas, pulsa otra vez el botón para guardar.</div>`);
+  toast("🤝 Aviso del avalista: pulsa otra vez para aprobarla",4500);
+  return false;
+}
 function ampliarDesdeAyuda(mid,c){
   const g=id=>(document.getElementById(id)||{}).value;
   const volver={sol:MODAL&&MODAL.sol||null,restore:{mid:g("cl-mid"),cap:g("cl-cap"),n:g("cl-n"),ent:g("cl-entrega")}};
@@ -555,7 +567,8 @@ function addLoanSubmit(){
   const nn=parseInt(document.getElementById("l-n")?.value||"3");
   { const mV=DATA.members.find(x=>x.id===MODAL.mid), c=_condicionActual(mV),
       v=validarApoyo(mV,cap,nn,c.tipo,c.ciclo,{m:document.getElementById("l-sm").value,y:parseInt(document.getElementById("l-sy").value)});
-    if(v.bloqueo){ const pv=document.getElementById("l-preview"); if(pv)updateLoanPreview(); toast("⛔ No se puede guardar: revisa el aviso",4000); return; } }
+    if(v.bloqueo){ const pv=document.getElementById("l-preview"); if(pv)updateLoanPreview(); toast("⛔ No se puede guardar: revisa el aviso",4000); return; }
+    if(!confirmarAvalDosToques(v,MODAL.mid+"|"+cap+"|"+nn,"l-preview"))return; } // v47.34 · AY-8: dos toques
   let rate=parseFloat(document.getElementById("l-rate")?.value);
   if(isNaN(rate)||rate<0)rate=DATA.rate; // fallback a la tasa global del fondo
   const gm=document.getElementById("l-gm").value,gy=parseInt(document.getElementById("l-gy").value);

@@ -40,6 +40,8 @@ const REGLAS=Object.freeze({
                                         // v18.75–v18.81, era más estricta en todo: lo que cumplía aquella cumple esta)
   AYUDAS_MAX_TERCERO: 1,                // AY-8 · una sola ayuda como tercero; para la 2.ª, se asocia
   TERCERO_UNA_DESDE: "2026-12-01",      // AY-8 · vale para las solicitudes desde el 01/12/2026
+  AVAL_PERM_DESDE: "2027-01",           // AY-8/AY-7 · Maestro v19.39: la permanencia del avalista cubre la última cuota del tercero; bloquea
+                                        // en lo que se otorgue (o se aplace) desde este mes (GE-5); antes, solo avisa (criterio del coordinador, AY-9)
   SIMULADOR_MAX_AYUDA: 2000,            // simulador guiado: la barra «¿Necesitas otra cantidad?» llega al tope AY-5
   // ── Salidas (SA) ──
   AVISO_MESES: 1,                       // SA-1 (Maestro v18.64, 12/11/2026): un mes de aviso para todos, con cualquier saldo. Antes: · con más de 3.000 € de saldo, 2 meses de aviso

@@ -1210,6 +1210,7 @@ function validarApoyo(m,cap,nn,tipo,ciclo,ini,concedida,fechaSol,sin){ // v46.56
     if(cap>R.AYUDA_MAX_CORTA)return {bloqueo:`Un ${tipo==="libre"?"asociado libre":"tercero"} puede recibir como máximo ${R.AYUDA_MAX_CORTA} € (Maestro AY-1).`};
     if(nn>R.CUOTAS_MAX_CORTA)return {bloqueo:`Un ${tipo==="libre"?"asociado libre":"tercero"} devuelve la ayuda en ${R.CUOTAS_MAX_CORTA} cuotas como máximo (Maestro AY-1).`};
     if(tipo==="libre"){ const b=_bloqueoPendiente(m,cap,R.AYUDA_MAX_CORTA,ini,concedida,sin,nom,"LI-4"); if(b)return b; } // v46.65 (v18.87)
+    if(tipo==="tercero"&&!concedida)return _avalTerceroCheck(m,cap,nn,ini,sin); // v47.34 · Maestro v19.39 (AY-8)
     return {};
   }
   if(ciclo==null)return {bloqueo:`${nom} no tiene permanencia guardada. Guárdala primero en ${dondePerm} (Maestro PE-1).`};
@@ -1250,6 +1251,44 @@ function validarApoyo(m,cap,nn,tipo,ciclo,ini,concedida,fechaSol,sin){ // v46.56
   if(!v17&&!concedida&&aporteQueCuenta(m)>=R.APORTE_ALTO&&necesitaAporteAlto(ciclo,cap,nn))
     avisos.push(`Es más de lo que podría con ${R.APORTE_MINIMO} €: mientras la devuelve, mantiene su aporte de ${aporteQueCuenta(m)} € al mes (compromiso, AY-10).`);
   return avisos.length?{aviso:avisos.join(" ")}:{};
+}
+// ══ v47.34 · Maestro v19.39 (AY-8, AY-7): el avalista del tercero ═══════════════════════════════════════════
+// (1) La última cuota del tercero, como muy tarde en el último mes de la permanencia de su avalista (indefinida: sin límite).
+//     Bloquea en lo que se otorgue desde REGLAS.AVAL_PERM_DESDE (GE-5); antes, solo avisa: decide el coordinador (AY-9).
+// (2) Lo aportado frente a lo avalado: si las cuotas sin pagar de sus terceros + esta ayuda pasan de lo que ha aportado,
+//     aviso y dos toques del coordinador ({confirmar:true}). No es un límite. Los asociados que recomendó no cuentan (SA-10).
+function _idxDesdeTxt(t){ const p=String(t||"").split("-"); return (+p[0])*12+(+p[1])-1; }
+function avalistaDeTercero(m,sin){
+  let id=m&&m.ref;
+  if(!id&&sin&&sin.sid){ const so=(DATA.solicitudes||[]).find(x=>x.id===sin.sid); id=so&&so.avalId; }
+  return id?DATA.members.find(x=>String(x.id)===String(id))||null:null;
+}
+function avaladoTercerosDe(a){ // cuotas sin pagar de las ayudas activas de terceros que avala
+  if(!a)return 0; let t=0;
+  DATA.members.forEach(x=>(x.loans||[]).forEach(l=>{
+    const esT=l.tipoEnConcesion?l.tipoEnConcesion==="tercero":x.type==="tercero"; if(!esT)return;
+    const aid=l.avalistaIdEnConcesion!=null?l.avalistaIdEnConcesion:x.ref; if(String(aid)!==String(a.id))return;
+    const cs=Array.isArray(l.cuotas)&&l.cuotas.length===(l.pays||[]).length?l.cuotas:(l.pays||[]).map(()=>l.inst||0);
+    (l.pays||[]).forEach((p,i)=>{ if(!p.paid)t+=cs[i]||0; });
+  }));
+  return t;
+}
+function _avalTerceroCheck(m,cap,nn,ini,sin){
+  const a=avalistaDeTercero(m,sin); if(!a||!ini||!ini.m||!isFinite(ini.y))return {};
+  const an=escH(a.name.split(" ")[0]), out={}, avisos=[];
+  const ult=_idxMes(ini.m,ini.y)+nn-1, conc=_idxMes(ini.m,ini.y)-1, fin=finPermanenciaIdx(a);
+  if(a.type==="asociado"&&fin!=null&&ult>fin){
+    const caben=fin-_idxMes(ini.m,ini.y)+1;
+    const t=`La última cuota sería en ${_txtIdx(ult)}, pero la permanencia de ${an}, que la avala, termina en ${_txtIdx(fin)} (Maestro AY-8). `+
+      (caben>=1?`Como mucho caben ${caben} ${caben===1?"cuota":"cuotas"}. `:"Ya no cabe ninguna cuota. ")+
+      `Opciones: ${an} amplía su permanencia al tramo siguiente, solo si quiere (⚙️ Permanencia y aporte de ${an}); menos cuotas; u otro avalista.`;
+    if(conc>=_idxDesdeTxt(REGLAS.AVAL_PERM_DESDE))return {bloqueo:t};
+    avisos.push(t+` Desde ${_txtIdx(_idxDesdeTxt(REGLAS.AVAL_PERM_DESDE))} la app no dejará guardarla; ahora decides tú (AY-9).`);
+  }
+  const aport=totalAportadoMiembro(a), ya=avaladoTercerosDe(a), nueva=ayudaCuotas(cap,nn,DATA.rate).total;
+  if(ya+nueva>aport)avisos.push(`${an} ha aportado ${fmtEur(aport)} € y ya avala ${fmtEur(ya)} € de terceros sin pagar; con esta ayuda avalaría ${fmtEur(ya+nueva)} €, más de lo que ha aportado. Hace falta tu aprobación (Maestro AY-8).`);
+  if(avisos.length){ out.aviso=avisos.join(" "); out.confirmar=true; }
+  return out;
 }
 function _condicionActual(m){ return {tipo:m?m.type:"asociado", ciclo:m&&m.ciclo!=null?m.ciclo:null}; } // v45: sin permanencia guardada → se bloquea (PE-1)
 // v45.28: si una ayuda nueva no cabe por la permanencia, botón para ampliarla sin salir de la ayuda.
@@ -1423,8 +1462,9 @@ function subidaNivelReciente(m,rm,ry){
 // tramo siguiente. De 36 no hay tramo siguiente automático (se decide con el coordinador).
 function permSiguiente(c){ return c===12?24:c===24?36:null; }
 // v47.27 · AY-7 (Maestro v19.37): aplazar alarga el calendario un mes. Si la última cuota quedaría después del último mes de la
-// permanencia (AY-1), antes hay que ampliarla al tramo siguiente (PE-3, si el asociado quiere; PE-4). Indefinida y terceros: sin ese límite.
+// permanencia (AY-1), antes hay que ampliarla al tramo siguiente (PE-3, si el asociado quiere; PE-4). Indefinida: sin ese límite. Terceros: la permanencia de su avalista (v47.34, _aplazarTerceroPosible).
 function aplazarPosible(m,l){
+  if(m&&l&&(l.pays||[]).length&&(l.tipoEnConcesion?l.tipoEnConcesion==="tercero":m.type==="tercero"))return _aplazarTerceroPosible(m,l); // v47.34
   if(!m||m.type!=="asociado"||!l||!(l.pays||[]).length)return {ok:true};
   const fin=finPermanenciaIdx(m); if(fin==null)return {ok:true};
   const u=l.pays[l.pays.length-1], nueva=_idxMes(u.m,u.y)+1; if(nueva<=fin)return {ok:true};
@@ -1432,6 +1472,20 @@ function aplazarPosible(m,l){
   return {ok:false,nueva,fin,nc,motivo:`Al aplazar, la última cuota pasaría a ${_txtIdx(nueva)}, después del último mes de su permanencia (${_txtIdx(fin)}, AY-1). `+
     (nc?`Antes, si él quiere, amplía su permanencia a ${nc} meses (⚙️ Permanencia y aporte, PE-3; se aplica PE-4) y después aplaza.`:`Con 36 meses no hay tramo siguiente: se decide con él (D5).`)+
     ` Si no amplía, no se aplaza: busca otra vía (SA-10).`};
+}
+// v47.34 · AY-7 (Maestro v19.39): en la ayuda de un tercero se mira la permanencia de su avalista. Si la última cuota quedaría
+// después de su último mes, antes el avalista lo acepta y amplía al tramo siguiente (si quiere); si no, no se aplaza.
+// Vale para los aplazamientos desde REGLAS.AVAL_PERM_DESDE (GE-5); antes, sin ese límite.
+function _aplazarTerceroPosible(m,l){
+  if(_idxMes(DATA.reportMonth,DATA.reportYear)<_idxDesdeTxt(REGLAS.AVAL_PERM_DESDE))return {ok:true};
+  const aid=l.avalistaIdEnConcesion!=null?l.avalistaIdEnConcesion:m.ref, a=aid!=null?DATA.members.find(x=>String(x.id)===String(aid)):null;
+  if(!a||a.type!=="asociado")return {ok:true};
+  const fin=finPermanenciaIdx(a); if(fin==null)return {ok:true};
+  const u=l.pays[l.pays.length-1], nueva=_idxMes(u.m,u.y)+1; if(nueva<=fin)return {ok:true};
+  const an=a.name.split(" ")[0], nc=permSiguiente(a.ciclo);
+  return {ok:false,nueva,fin,nc,motivo:`Al aplazar, la última cuota pasaría a ${_txtIdx(nueva)}, después del último mes de la permanencia de ${an}, que la avala (${_txtIdx(fin)}, AY-8). `+
+    (nc?`Antes, si ${an} lo acepta y quiere, amplía su permanencia a ${nc} meses (⚙️ Permanencia y aporte de ${an}, PE-3) y después aplaza.`:`Con 36 meses no hay tramo siguiente.`)+
+    ` Si no, no se aplaza: busca otra vía con el tercero (AY-7).`};
 }
 function avisosPermanencia(rm,ry){
   const idx=_idxMes(rm,ry), out=[];
