@@ -877,7 +877,7 @@ function _fichaResumenHTMLbase(m){
       const isActive=(pi===activeIdx);
       const st=(p.aplazada&&!p.paid)?"aplazada":p.paid?"paid":isActive?"due":"future";
       // En readonly: div, no botón
-      h+=`<div class="cuota cuota-${st}${esUltimaCuota(loan,pi)?" cuota-ultima":""}"><div class="cuota-month">${p.m}</div><div class="cuota-val" style="white-space:nowrap">${fmtEur(cuotaDe(loan,pi))} €</div><div class="cuota-status">${p.aplazada&&!p.paid?"⏸ APLAZ.":p.paid?"PAGADO":isActive?"POR PAGAR":"—"}</div></div>`;
+      h+=`<div class="cuota cuota-${st}${esUltimaCuota(loan,pi)?" cuota-ultima":""}"><div class="cuota-month">${p.m}</div><div class="cuota-val" style="white-space:nowrap">${fmtEur(cuotaDe(loan,pi))} €</div><div class="cuota-status">${p.aplazada&&!p.paid?"⏸ APLAZ.":p.paid?"PAGADA":isActive?"POR PAGAR":"—"}</div></div>`;
     });
     h+=`</div></div>`;
   });
@@ -1315,9 +1315,9 @@ function _fichaHTMLbase(m,readonly=false){
             const ixP=_idxMes(p.m,p.y), ixR=_idxMes(rm,ry), sa=(p.aplazada&&!p.paid)?"aplazada":p.paid?"paid":ixP<ixR?"atras":ixP===ixR?"due":"future";
             c+=`<div class="cuota cuota-${sa}${esUltimaCuota(loan,pi)?" cuota-ultima":""}" style="cursor:default"><div class="cuota-month">${p.m}</div><div class="cuota-val" style="white-space:nowrap">${fmtEur(cuotaDe(loan,pi))} €</div><div class="cuota-status">${{aplazada:"⏸ APLAZ.",paid:"PAGADA",atras:"SIN PAGAR",due:"ESTE MES",future:loan.pays.findIndex(q=>!q.paid&&!q.aplazada&&_idxMes(q.m,q.y)>ixR)===pi?"PRÓXIMA":"DESPUÉS"}[sa]}</div></div>`;
           } else if(readonly){
-            c+=`<div class="cuota cuota-${st}${esUltimaCuota(loan,pi)?" cuota-ultima":""}" style="cursor:default"><div class="cuota-month">${p.m}</div><div class="cuota-val" style="white-space:nowrap">${fmtEur(cuotaDe(loan,pi))} €</div><div class="cuota-status">${p.aplazada&&!p.paid?"⏸ APLAZ.":p.paid?"PAGADO":isActive?"POR PAGAR":"—"}</div></div>`;
+            c+=`<div class="cuota cuota-${st}${esUltimaCuota(loan,pi)?" cuota-ultima":""}" style="cursor:default"><div class="cuota-month">${p.m}</div><div class="cuota-val" style="white-space:nowrap">${fmtEur(cuotaDe(loan,pi))} €</div><div class="cuota-status">${p.aplazada&&!p.paid?"⏸ APLAZ.":p.paid?"PAGADA":isActive?"POR PAGAR":"—"}</div></div>`;
           } else {
-            c+=`<button class="cuota cuota-${st}${esUltimaCuota(loan,pi)?" cuota-ultima":""}" onclick="togglePay('${esc(m.id)}','${esc(loan.id)}',${pi});render()"><div class="cuota-month">${p.m}</div><div class="cuota-val" style="white-space:nowrap">${fmtEur(cuotaDe(loan,pi))} €</div><div class="cuota-status">${p.aplazada&&!p.paid?"⏸ APLAZ.":p.paid?"PAGADO":isActive?"POR PAGAR":"—"}</div>${p.paid&&p.fecha?`<div class="cuota-fecha">${_fechaCorta(p.fecha)}</div>`:""}</button>`; // v45.39: día del cobro
+            c+=`<button class="cuota cuota-${st}${esUltimaCuota(loan,pi)?" cuota-ultima":""}" onclick="togglePay('${esc(m.id)}','${esc(loan.id)}',${pi});render()"><div class="cuota-month">${p.m}</div><div class="cuota-val" style="white-space:nowrap">${fmtEur(cuotaDe(loan,pi))} €</div><div class="cuota-status">${p.aplazada&&!p.paid?"⏸ APLAZ.":p.paid?"PAGADA":isActive?"POR PAGAR":"—"}</div>${p.paid&&p.fecha?`<div class="cuota-fecha">${_fechaCorta(p.fecha)}</div>`:""}</button>`; // v45.39: día del cobro
           }
         });
         c+=`</div>`;

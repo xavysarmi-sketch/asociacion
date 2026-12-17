@@ -1421,10 +1421,10 @@ function cardHTML(m,isT,tappable){
       const st=(p.aplazada&&!p.paid)?"aplazada":p.paid?"paid":isActive?"due":"future";
       const impPi=fmtEur(cuotaDe(loan,pi));
       if(tappable){
-        h+=`<div class="cuota cuota-${st}${esUltimaCuota(loan,pi)?" cuota-ultima":""}"><div class="cuota-month">${p.m}</div><div class="cuota-val" style="white-space:nowrap">${impPi} €</div><div class="cuota-status">${p.aplazada&&!p.paid?"⏸ APLAZ.":p.paid?"PAGADO":isActive?"POR PAGAR":"—"}</div></div>`;
+        h+=`<div class="cuota cuota-${st}${esUltimaCuota(loan,pi)?" cuota-ultima":""}"><div class="cuota-month">${p.m}</div><div class="cuota-val" style="white-space:nowrap">${impPi} €</div><div class="cuota-status">${p.aplazada&&!p.paid?"⏸ APLAZ.":p.paid?"PAGADA":isActive?"POR PAGAR":"—"}</div></div>`;
       } else {
         const armadaC=_cuotaArmada===m.id+"|"+loan.id+"|"+pi; // v45.21: dos toques (sin confirm)
-        h+=`<button class="cuota cuota-${st}${esUltimaCuota(loan,pi)?" cuota-ultima":""}"${armadaC?' style="outline:3px solid #C75B0E;outline-offset:1px"':""} onclick="cuotaToque('${esc(m.id)}','${esc(loan.id)}',${pi})"><div class="cuota-month">${p.m}</div><div class="cuota-val" style="white-space:nowrap">${impPi} €</div><div class="cuota-status">${p.aplazada&&!p.paid?"⏸ APLAZ.":p.paid?"PAGADO":isActive?"POR PAGAR":"—"}</div></button>`;
+        h+=`<button class="cuota cuota-${st}${esUltimaCuota(loan,pi)?" cuota-ultima":""}"${armadaC?' style="outline:3px solid #C75B0E;outline-offset:1px"':""} onclick="cuotaToque('${esc(m.id)}','${esc(loan.id)}',${pi})"><div class="cuota-month">${p.m}</div><div class="cuota-val" style="white-space:nowrap">${impPi} €</div><div class="cuota-status">${p.aplazada&&!p.paid?"⏸ APLAZ.":p.paid?"PAGADA":isActive?"POR PAGAR":"—"}</div></button>`;
       }
     });
     h+=`</div></div>`;
