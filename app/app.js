@@ -791,6 +791,8 @@ function nhaAportesHTML(m){
   return nhaTitulo(m,"Mis aportes y beneficios","Lo que has aportado y tus beneficios.","wallet")+a.cuerpo.replace(/<div class="ft-card-title">💰 Tus aportes<\/div>/,"")+(b.cuerpo?`<div class="nha-sec">Beneficios</div>`+b.cuerpo:"")+nhaSalHoyHTML(m)+nhaSimBotonesHTML(m,"ben");
 }
 // ── Ayudas ──
+// v47.39: «a, b y c». Se une la lista, no el texto ya escrito: los decimales también llevan coma (133,33 €)
+function nhaListaY(l){ return l.length<2?l.join(""):l.slice(0,-1).join(", ")+" y "+l[l.length-1]; }
 function nhaAyudasHTML(m){
   const a=nhaPartes(m,"ayudas"), esTerc=m.type==="tercero";
   let h=nhaTitulo(m,"Mis ayudas","Tus cuotas, mes a mes.","hand");
@@ -803,7 +805,7 @@ function nhaAyudasHTML(m){
     const por={}; imps.forEach(v=>por[v]=(por[v]||0)+1); const ks=Object.keys(por).map(Number).sort((a,b)=>b-a), nC=imps.length;
     const cuo=n=>n===1?"1 cuota":n+" cuotas";
     const frase=!nC?"":ks.length===1?`Te ${nC===1?"queda":"quedan"} <b>${cuo(nC)} de ${fmtEur(ks[0])}&nbsp;€</b>`
-      :ks.length<=3?`Te quedan <b>${cuo(nC)}</b>: ${ks.map(k=>`${por[k]} de ${fmtEur(k)}&nbsp;€`).join(ks.length===2?" y ":", ").replace(/, ([^,]*)$/," y $1")}`:`Te quedan <b>${cuo(nC)}</b>`;
+      :ks.length<=3?`Te quedan <b>${cuo(nC)}</b>: ${nhaListaY(ks.map(k=>`${por[k]} de ${fmtEur(k)}&nbsp;€`))}`:`Te quedan <b>${cuo(nC)}</b>`;
     if(pd>0&&fin!=null)h+=`<div class="nha-card nha-resumen">${frase}<small>${fmtEur(pd)}&nbsp;€ en total · Terminas en ${escH(_txtIdx(fin))}</small></div>`; }
   h+=a.cuerpo;
   if(sal)return h;
