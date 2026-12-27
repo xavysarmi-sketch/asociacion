@@ -101,22 +101,39 @@ function initFirebase(){
     // v45.35: guardado sin pisadas. Antes de subir, se mira la marca de tiempo (updatedAt) de la
     // nube: si alguien guardó desde otro aparato después de que este cargara, NO se sube y se
     // pregunta qué datos conservar (el mismo aviso de siempre, «sync_conflict»).
-    // opts.forzar: subir aunque la nube haya cambiado (cuando el administrador ya eligió «este dispositivo»).
-    window._nubeTs=null; window._nubeTsMios=new Set(); window._nubeConflicto=null;
-    window._fbSave=async function(data,opts){
-      const forzar=!!(opts&&opts.forzar);
+    // opts.forzar: el administrador ya eligió «este dispositivo». Si es una marca de tiempo, vale solo para ESA versión de la
+    // nube (la que vio en el aviso): si mientras tanto cambió otra vez, se vuelve a preguntar.
+    // v47.35: la última versión de la nube que este dispositivo tiene de verdad (_nubeTs) y las subidas propias (_nubeTsMios) se
+    // guardan en el dispositivo (js/datos.js, _nubeBaseGuardar). Antes solo estaban en memoria: si la app se cerraba con el aviso
+    // sin contestar, o se abría sin poder leer la nube, no se comparaba nada y lo de este dispositivo pisaba lo del otro.
+    // Y un guardado que llega tarde nunca pisa uno propio más nuevo.
+    window._nubeTs=null; window._nubeTsMios=new Set(); window._nubeConflicto=null; window._nubeFallo=false;
+    if(typeof _nubeBaseLeer==="function")_nubeBaseLeer();
+    // v47.35: los guardados van de uno en uno. Lo que se guarde mientras se sube uno se junta en UNA subida, con lo último.
+    let _subiendo=null, _enEspera=null;
+    window._fbSave=function(data,opts){
+      const copia=JSON.parse(JSON.stringify(data||null));
+      if(!_subiendo){ _subiendo=_subirNube(copia,opts).finally(()=>{ _subiendo=null; }); return _subiendo; }
+      if(!_enEspera){ const e=_enEspera={}; e.p=_subiendo.then(()=>{ _enEspera=null; return window._fbSave(e.data,e.opts); }); }
+      _enEspera.data=copia; if(opts&&opts.forzar)_enEspera.opts=opts;
+      return _enEspera.p;
+    };
+    async function _subirNube(data,opts){
+      const forzar=opts&&opts.forzar;
       try{
         // v45.73: los teléfonos NO van en los datos generales (los enlaces antiguos los leen): se guardan aparte,
         // en privado/telefonos, que solo puede leer y escribir el administrador con su sesión
         const tels={}; const limpio=Object.assign({},data,{members:(data&&data.members||[]).map(m=>{ if(!m||!m.phone)return m; tels[m.id]=m.phone; const c=Object.assign({},m); delete c.phone; return c; })});
         const payload=JSON.stringify(limpio);
-        if(data&&typeof data.updatedAt==="number")window._nubeTsMios.add(data.updatedAt);
+        if(data&&typeof data.updatedAt==="number"){ window._nubeTsMios.add(data.updatedAt); if(typeof _nubeBaseGuardar==="function")_nubeBaseGuardar(); }
         const savePromise=db.runTransaction(async tx=>{
           const snap=await tx.get(DOC_REF);
-          if(!forzar&&snap.exists&&window._nubeTs!=null){
+          if(forzar!==true&&snap.exists){
             let remota=null; try{ remota=JSON.parse(snap.data().payload); }catch(e){}
             const tsR=remota&&typeof remota.updatedAt==="number"?remota.updatedAt:null;
-            if(tsR!=null&&tsR!==window._nubeTs&&!window._nubeTsMios.has(tsR)){
+            const mia=tsR!=null&&window._nubeTsMios.has(tsR);
+            if(mia&&data&&tsR>data.updatedAt)return; // v47.35: la nube ya tiene un guardado de aquí más nuevo que este
+            if(tsR!=null&&tsR!==window._nubeTs&&!mia&&tsR!==forzar){
               // v45.73: lo de la nube lleva los teléfonos que ya conocemos (si se elige «la nube», no se pierden)
               try{ const tn=JSON.parse(window._telsNube||"{}"); (remota.members||[]).forEach(m=>{ if(m&&!m.phone&&tn[m.id])m.phone=tn[m.id]; }); }catch(e){}
               const err=new Error("conflicto-nube"); err.remota=remota; throw err;
@@ -126,15 +143,16 @@ function initFirebase(){
         });
         const timeoutPromise=new Promise((_,reject)=>setTimeout(()=>reject(new Error("timeout")),8000));
         await Promise.race([savePromise,timeoutPromise]);
-        if(data&&typeof data.updatedAt==="number")window._nubeTs=data.updatedAt;
+        if(data&&typeof data.updatedAt==="number"&&!(window._nubeTs>data.updatedAt&&window._nubeTsMios.has(window._nubeTs))){ window._nubeTs=data.updatedAt; if(typeof _nubeBaseGuardar==="function")_nubeBaseGuardar(); }
         // v45.73: un teléfono solo desaparece de la nube si se borró a propósito (guardarTelefono vacío); si falta por
         // otra razón (datos cargados sin teléfonos), se conserva el que había. Si al abrir no se pudieron leer, se leen ahora.
-        try{
+        // v47.35: con tope de 8 s; sin él, un teléfono que no se puede subir dejaba esperando a todos los guardados siguientes
+        try{ await Promise.race([(async()=>{
           if(window._telsNube==null){ const s2=await db.collection("privado").doc("telefonos").get(); window._telsNube=JSON.stringify((s2.exists&&s2.data().t)||{}); }
           const ant=JSON.parse(window._telsNube||"{}"), borr=window._telsBorrar||new Set();
           Object.keys(ant).forEach(id=>{ if(!(id in tels)&&!borr.has(id))tels[id]=ant[id]; });
           const jt=JSON.stringify(tels); if(jt!==window._telsNube){ await db.collection("privado").doc("telefonos").set({t:tels}); window._telsNube=jt; borr.clear(); }
-        }catch(e){ console.warn("[NH] No se pudieron guardar los teléfonos:",e); if(Object.keys(tels).length&&typeof toast==="function")toast("⚠️ Los teléfonos no se han podido guardar en la nube: vuelve a abrir la app con conexión",6000); }
+        })(),new Promise((_,rej)=>setTimeout(()=>rej(new Error("timeout")),8000))]); }catch(e){ console.warn("[NH] No se pudieron guardar los teléfonos:",e); if(Object.keys(tels).length&&typeof toast==="function")toast("⚠️ Los teléfonos no se han podido guardar en la nube: vuelve a abrir la app con conexión",6000); }
         return true;
       }catch(e){
         if(e&&e.message==="conflicto-nube"){ window._nubeConflicto=e.remota; console.warn("[NH] La nube cambió desde otro aparato: no se sube"); return false; }
@@ -142,16 +160,19 @@ function initFirebase(){
       }
     };
 
+    // v47.35: leer la nube ya no la da por «vista» (lo hace load() cuando de verdad se queda con ella), y _nubeFallo
+    // distingue «no se ha podido leer» de «no hay datos».
     window._fbLoad=async function(){
+      window._nubeFallo=false;
       try{
         const snap=await DOC_REF.get();
-        if(snap.exists){const d=JSON.parse(snap.data().payload); window._nubeTs=(d&&typeof d.updatedAt==="number")?d.updatedAt:null;
+        if(snap.exists){const d=JSON.parse(snap.data().payload);
           // v45.73: teléfonos aparte (solo los lee el administrador; en los enlaces de asociados falla y se ignora)
           try{ const s2=await db.collection("privado").doc("telefonos").get(); const t=(s2.exists&&s2.data().t)||{}; window._telsNube=JSON.stringify(t);
             (d.members||[]).forEach(m=>{ if(t[m.id])m.phone=t[m.id]; }); }catch(e){}
           return d;}
         return null;
-      }catch(e){console.error("Firebase load error:",e);return null;}
+      }catch(e){console.error("Firebase load error:",e);window._nubeFallo=true;return null;}
     };
 
     // v45.52 · App de asociados. Cada ficha es un documento cuyo nombre es el código secreto de la

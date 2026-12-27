@@ -6,7 +6,7 @@ const MONTHS=["Ene","Feb","Mar","Abr","May","Jun","Jul","Ago","Sep","Oct","Nov",
 const MONTHS_FULL=["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
 const YEARS=[2025,2026,2027,2028];
 const DATA_VERSION=12; // versión del esquema/datos; independiente de APP_VERSION (v46.89: 12 = número del avalista en cada ayuda)
-const APP_VERSION="v47.34"; // v47.34 (17/12/2026; Maestro v19.39 · AY-8, AY-7): la permanencia del avalista cubre la última cuota del tercero (bloquea desde enero 2027, en diciembre avisa); aviso y dos toques si lo avalado de terceros pasa de lo aportado; aplazar una cuota de un tercero mira a su avalista · v47.33 [solo vista] (17/12/2026; instalación guiada, arreglos de la revisión de la v47.30): recargar en los pasos de Android ya no cuenta como icono, «¿Has entrado tocando el icono NH?» aparte de «¿Eres…?», «Dice que tiene el icono» en Android, altavoz en cada paso y filtro «Necesitan ayuda». Antes: // v47.32 [solo vista] (17/12/2026): textos que se salían con móvil pequeño o letra grande, encontrados por la prueba de pantallas mejorada: botones de permanencia del simulador (bajan a otra fila), «¿Cuánto puedo pedir?» y «¿Cuánto puedo ganar?» de Inicio (uno debajo del otro si no caben) y cabecera de cada grupo en Cobros (la cifra baja bajo el nombre). Antes: v47.31 [solo vista] (17/12/2026, opción A de Ángel): en «Mis ayudas» las casillas de las cuotas ya no van siempre de 4 en 4 (app/app.css, rejilla que mete las que caben) y no se sale ninguna palabra con la letra grande del iPhone; todas las cuotas pagadas dicen «PAGADA» (antes «PAGADO» en las ayudas cerradas y en la app del administrador). Antes: v47.30 (instalación guiada, parte 2; probada con pruebas simuladas 12/12 y verificación completa el 17/12/2026): QR en la pantalla del coordinador con «Ya lo ha escaneado» (enPersona), un estado por persona en Más › App de asociados y voz opcional «Escuchar los pasos». Antes: v47.29 (probada en iPhone real y emulador Android el 16/12/2026; propuesta de Codex «Instalación guiada», parte 1, y opción A de Ángel del 16/12/2026): Android sin manifest (cada icono guarda el enlace de su dueño), «¿Eres …?» la primera vez desde el icono, bienvenida con un solo botón, un camino por móvil con «¿Qué ves junto a la dirección?» en iPhone y mensaje de WhatsApp más corto que no se apunta si se cancela. Antes: v47.28 (Maestro v19.38, GE-11 y SA-11): avisos de privacidad y botón de WhatsApp para avisar a la persona autorizada. Antes: v47.27 (Maestro v19.37, AY-7): aplazar una cuota no deja la última fuera de la permanencia (AY-1); antes hay que ampliarla (aplazarPosible) · v47.26 (Maestro v19.37, AY-7 y AP-6): «Para ponerte al día» suma el 5 % de un aplazamiento sin pagar y los aportes atrasados de antes del mes anterior, al mínimo (50 €; 100 € con el compromiso de AY-10), salvo pausa · v47.25 (Maestro v19.37, SA-1): una sola cifra de salida en la app de asociados, la de «Terminar» (siSalesHoyHTML usa terminarDatos), «Si pagas tu último aporte, cobrarías unos…» · v47.24 (Maestro PE-8): en pausa no hay ayudas nuevas (validarApoyo, limiteAyudaNuevaDe, simulador y app de asociados); la pausa se puede pedir si la última cuota cae en su primer mes (ejemplo de Lucía); «Terminar» en pausa: último aporte el de antes de la pausa y cobro al terminarla.
+const APP_VERSION="v47.35"; // v47.34 (17/12/2026; Maestro v19.39 · AY-8, AY-7): la permanencia del avalista cubre la última cuota del tercero (bloquea desde enero 2027, en diciembre avisa); aviso y dos toques si lo avalado de terceros pasa de lo aportado; aplazar una cuota de un tercero mira a su avalista · v47.33 [solo vista] (17/12/2026; instalación guiada, arreglos de la revisión de la v47.30): recargar en los pasos de Android ya no cuenta como icono, «¿Has entrado tocando el icono NH?» aparte de «¿Eres…?», «Dice que tiene el icono» en Android, altavoz en cada paso y filtro «Necesitan ayuda». Antes: // v47.32 [solo vista] (17/12/2026): textos que se salían con móvil pequeño o letra grande, encontrados por la prueba de pantallas mejorada: botones de permanencia del simulador (bajan a otra fila), «¿Cuánto puedo pedir?» y «¿Cuánto puedo ganar?» de Inicio (uno debajo del otro si no caben) y cabecera de cada grupo en Cobros (la cifra baja bajo el nombre). Antes: v47.31 [solo vista] (17/12/2026, opción A de Ángel): en «Mis ayudas» las casillas de las cuotas ya no van siempre de 4 en 4 (app/app.css, rejilla que mete las que caben) y no se sale ninguna palabra con la letra grande del iPhone; todas las cuotas pagadas dicen «PAGADA» (antes «PAGADO» en las ayudas cerradas y en la app del administrador). Antes: v47.30 (instalación guiada, parte 2; probada con pruebas simuladas 12/12 y verificación completa el 17/12/2026): QR en la pantalla del coordinador con «Ya lo ha escaneado» (enPersona), un estado por persona en Más › App de asociados y voz opcional «Escuchar los pasos». Antes: v47.29 (probada en iPhone real y emulador Android el 16/12/2026; propuesta de Codex «Instalación guiada», parte 1, y opción A de Ángel del 16/12/2026): Android sin manifest (cada icono guarda el enlace de su dueño), «¿Eres …?» la primera vez desde el icono, bienvenida con un solo botón, un camino por móvil con «¿Qué ves junto a la dirección?» en iPhone y mensaje de WhatsApp más corto que no se apunta si se cancela. Antes: v47.28 (Maestro v19.38, GE-11 y SA-11): avisos de privacidad y botón de WhatsApp para avisar a la persona autorizada. Antes: v47.27 (Maestro v19.37, AY-7): aplazar una cuota no deja la última fuera de la permanencia (AY-1); antes hay que ampliarla (aplazarPosible) · v47.26 (Maestro v19.37, AY-7 y AP-6): «Para ponerte al día» suma el 5 % de un aplazamiento sin pagar y los aportes atrasados de antes del mes anterior, al mínimo (50 €; 100 € con el compromiso de AY-10), salvo pausa · v47.25 (Maestro v19.37, SA-1): una sola cifra de salida en la app de asociados, la de «Terminar» (siSalesHoyHTML usa terminarDatos), «Si pagas tu último aporte, cobrarías unos…» · v47.24 (Maestro PE-8): en pausa no hay ayudas nuevas (validarApoyo, limiteAyudaNuevaDe, simulador y app de asociados); la pausa se puede pedir si la última cuota cae en su primer mes (ejemplo de Lucía); «Terminar» en pausa: último aporte el de antes de la pausa y cobro al terminarla.
 // v47.23 (solo vista): textos de aportes y beneficios más sencillos en la app de asociados; «¿Cómo se calculan tus beneficios?» con la regla de hoy (BE-1 a BE-5) · v47.22 (solo vista): «Total de <mes>», cuotas que vienen legibles («Próxima»/«Después»), preguntas que abren el apartado exacto · v47.21: NH 49 bloque 4 (solo vista): cada pregunta frecuente con un botón a donde se hace; la de la pausa como la Guía · v47.20: NH 49 bloque 3 (solo vista): Mis ayudas con el estado de cada cuota y «Te quedan N cuotas de X €» · v47.19: NH 49 bloque 2 (solo vista): «Para ponerte al día» en Inicio de la app de asociados · v47.18: NH 49 bloque 1 (solo vista): los borradores de cada app en su propio hueco (nh-borrador / nha-borrador) · v47.17: NH 48c bloque 5 (solo vista): no perder lo escrito («Tenías a medias · Seguir · Descartar») en las dos apps · v47.16: NH 48c bloque 4 (solo vista): botón «↑ Arriba» en las pantallas largas de las dos apps · v47.15: NH 48c bloque 2 (solo vista): «Últimas personas» (las 5 últimas fichas abiertas) en Inicio y en el buscador · v47.14: NH 48c bloque 1 (solo vista): lupa arriba en todas las pantallas del administrador; «Buscar persona» con Ficha, Aportes, Ayudas y Copiar enlace · v47.13: NH 48b bloque 5 (solo vista): en Más, App de asociados (con Enlaces por persona abierto y buscador), Teléfonos (con buscador) y Permanencias se abren en una pantalla propia con «← Más» · v47.12: NH 48b bloque 4 (solo vista): ningún texto de pantalla por debajo de 14 px (administrador) ni de 15 px (asociados), sin medios puntos; menú de abajo a 14 px y en una línea con la letra grande · v47.11: NH 48b bloque 3 (solo vista): «Tamaño de letra» en Más, en las dos apps (Normal · Grande · Muy grande), guardado en el teléfono; manda lo mayor entre lo elegido y la letra del iPhone · v47.10: NH 48b bloque 2 (solo vista): en el simulador de la app de asociados, un solo «‹ Volver» (el de arriba) · v47.09: NH 48b bloque 1 (solo vista): todo lo que se toca mide al menos 48 px en las dos apps (botones, filtros, pestañas de la ficha, puntos del grupo, «Me lo ha dado») · v47.08: NH 48 bloque 5 (solo vista): en Más, un solo desplegable abierto, con su título fijo arriba y «Cerrar», y «▲ Cerrar este apartado» al final · v47.07: NH 48 bloque 4 (solo vista): el Atrás del móvil o del navegador hace lo mismo que «Volver» (cierra la ventana, retrocede un paso; en Inicio, «Pulsa Atrás otra vez para salir») · v47.06: NH 48 bloque 3 (solo vista): recorrido paso a paso; cada «Volver» retrocede una pantalla y dice a cuál; Inicio abajo empieza de cero · v47.05: NH 48 bloque 2 (solo vista): cada pantalla recuerda dónde estabas; con el menú de abajo y con «Volver» vuelves a ese sitio (tocar la pestaña en la que estás sube arriba) · v47.04: NH 48 bloque 1 (solo vista): barra fija arriba con «← Volver» y el nombre en la ficha, el grupo de Cobros, el Histórico y la Torre; en la app de asociados «‹ Volver» con palabra y de 48 px · v47.03: fichas de la app de asociados con cola y reintento automático (un fallo ya no corta las demás), «Sincronizado» solo con las fichas al día y aviso de enlace retirado solo tras confirmarlo; prueba de migración al día con la estructura 12 · v47.02: Inicio en pantallas grandes con «Peticiones y avisos» (lo mismo que el móvil); «abrió el DD/MM» en Más › App de asociados (instalaciones/{código}.u, reglas v47.02 de Firebase); previsión de salidas de 6 meses en la Torre · v47.01: «📒 Mi libreta» (notas.js, privado/notas, fuera de la contabilidad; las notas antiguas pasan a apuntes y ya no se enseñan) y pendientes de meses anteriores ya resueltos como línea resuelta con fecha y motivo (GE-7, solo vista) · v47.00: v47.00: cuadre 6, Inicio, Cobros, comprobación de cierre y «Marcar todos» sin las altas de meses posteriores · v46.99: v46.99: «📝 Nota» en la cuenta plegada con el responsable (solo vista) · v46.98: la cuenta con el responsable sale de la app de asociados (GE-7, Maestro v19.28). v46.97: «Ya pagado» en la cuenta con el responsable (solo texto). v46.96: pagos del fondo en el grupo (GE-7, SA-5). v46.95: la bandeja de propuestas se ordena sola (FO-8). v46.94: lo cobrado, los aportes temporales y los pagos previstos, por separado (AY-9, FO-4).
 // v46.92: el recibo de WhatsApp incluye un saludo breve en la propia imagen.
 // v46.91: la cuenta de WhatsApp se comparte como un recibo en imagen con columnas alineadas.
@@ -548,6 +548,30 @@ function pintarEnlaceRetirado(){
     <a href="https://wa.me/?text=${t}" target="_blank" rel="noopener" style="display:block;box-sizing:border-box;width:100%;max-width:340px;padding:16px;border-radius:14px;background:#1A7F45;color:#fff;font-size:17px;font-weight:800;text-decoration:none">💬 Pedir mi enlace a Angel</a>
     <div style="font-size:14px;color:#111;max-width:320px;line-height:1.45">Se abre WhatsApp con el mensaje ya escrito: elige a Angel y envíalo.</div></div>`;
 }
+// ── v47.35 · GUARDAR SIN PERDER DATOS ─────────────────────────────────────────────────────────
+// _nubeBase*: qué versión de la nube tiene este dispositivo (n) y las marcas de sus últimas subidas (m). Solo fechas, ningún dato.
+function _nubeBaseLeer(){ try{ const o=JSON.parse(localStorage.getItem(KEY+"-nube")||"{}")||{}; if(typeof o.n==="number")window._nubeTs=o.n; (Array.isArray(o.m)?o.m:[]).forEach(t=>window._nubeTsMios.add(t)); }catch(e){} }
+function _nubeBaseGuardar(){ try{ localStorage.setItem(KEY+"-nube",JSON.stringify({n:window._nubeTs,m:[...window._nubeTsMios].sort((a,b)=>a-b).slice(-20)})); }catch(e){} }
+function _nubeVista(ts){ if(typeof ts==="number"){ window._nubeTs=ts; _nubeBaseGuardar(); } }
+// Dos pestañas: _LOCAL_TS es la marca de los datos del navegador que ESTA pestaña leyó o escribió. Si en el navegador hay otra,
+// los guardó otra pestaña: esta se queda antigua (OTRA_PESTANA), no guarda nada y pide recargar.
+let _LOCAL_TS=null, OTRA_PESTANA=false;
+function _tsLocal(){ try{ const s=localStorage.getItem(KEY); return s?(JSON.parse(s).updatedAt||0):null; }catch(e){ return null; } }
+function _avisoOtraPestana(){ OTRA_PESTANA=true; MODAL={type:"otra_pestana"}; render(); }
+function _guardarLocal(){ // true = se puede seguir (y subir a la nube)
+  if(!READONLY_ID&&!ES_MODO_GRUPO){ const t=_tsLocal(); if(OTRA_PESTANA||(t!==null&&t!==_LOCAL_TS)){ _avisoOtraPestana(); return false; } }
+  DATA.updatedAt=Math.max(Date.now(),(DATA.updatedAt||0)+1); // marca de tiempo: siempre mayor que la anterior
+  try{ localStorage.setItem(KEY,JSON.stringify(DATA)); _LOCAL_TS=DATA.updatedAt; }catch(e){}
+  return true;
+}
+function _vigilarPestanas(){ // el navegador avisa a las demás pestañas cuando una guarda
+  window.addEventListener("storage",e=>{ if(e.key===KEY&&!OTRA_PESTANA){ const t=_tsLocal(); if(t!==null&&t!==_LOCAL_TS)_avisoOtraPestana(); } });
+}
+function otraPestanaModalHTML(){
+  return `<div class="modal-title">📑 Hay otra pestaña más nueva</div>
+<div style="font-size:15px;line-height:1.6;color:var(--dark);margin-bottom:18px">Has guardado cambios en <b>otra pestaña</b> de esta app. Para no borrarlos, <b>en esta ya no se guarda nada</b>.<br><br>Toca «Recargar» para ver los datos al día. Si acabas de anotar algo aquí, compruébalo después: puede que tengas que repetirlo.</div>
+<button class="backup-btn" style="background:#2D6A4F;color:#fff;font-size:16px;padding:16px" onclick="location.reload()">🔄 Recargar</button>`;
+}
 function load(){
   if((READONLY_ID||ES_MODO_GRUPO)&&!window.NH_APP_ASOCIADOS&&!NH_ES_DESARROLLO){ pintarEnlaceRetirado(); return; } // v46.4
   if(READONLY_ID||ES_MODO_GRUPO){
@@ -580,6 +604,7 @@ function load(){
     const s=localStorage.getItem(KEY);
     DATA=s?sanitizeData(migrateData(JSON.parse(s))):sanitizeData(migrateData(JSON.parse(JSON.stringify(INITIAL))));
     if(DATA.members)DATA.members.forEach(m=>{if(!m.phone)m.phone="";if(!m.history)m.history=[];if(!m.joinMonth)m.joinMonth=null;if(!m.joinYear)m.joinYear=null;});
+    _LOCAL_TS=s?(DATA.updatedAt||0):null; _vigilarPestanas(); // v47.35
   }catch{DATA=sanitizeData(migrateData(JSON.parse(JSON.stringify(INITIAL))));}
   // Respetar el mes/año guardado (solo se fija el actual si no hubiera ninguno)
   setCurrentMonthYear();
@@ -603,13 +628,15 @@ function load(){
         // recuperar los datos desde el respaldo de la nube.
         DATA=sanitizeData(migrateData(fbData));
         if(DATA.members)DATA.members.forEach(m=>{if(!m.phone)m.phone="";if(!m.history)m.history=[];if(!m.joinMonth)m.joinMonth=null;if(!m.joinYear)m.joinYear=null;});
-        localStorage.setItem(KEY,JSON.stringify(DATA));
-      }else if(hayLocal && fbData && typeof fbData.updatedAt==="number" && fbData.updatedAt>(DATA.updatedAt||0)){
+        localStorage.setItem(KEY,JSON.stringify(DATA)); _LOCAL_TS=DATA.updatedAt||0; _nubeVista(fbData.updatedAt);
+      }else if(hayLocal && fbData && typeof fbData.updatedAt==="number" && fbData.updatedAt!==(DATA.updatedAt||0) && (fbData.updatedAt>(DATA.updatedAt||0) || (fbData.updatedAt!==window._nubeTs && !window._nubeTsMios.has(fbData.updatedAt)))){
+        // v47.35: se mira si la nube es una versión que este dispositivo NO tiene, no solo si es más nueva: si aquí se anotó
+        // algo después (con el aviso sin contestar o sin conexión), antes se subía encima y se perdía lo del otro aparato.
         // La nube tiene datos MÁS RECIENTES que este dispositivo (editaste desde otro
         // aparato). No se decide en automático: se pregunta. Mientras esté pendiente,
         // save() no debe subir nada a Firebase (evitaría pisar lo reciente con esto viejo).
         SYNC_DECISION_PENDING=true;
-        MODAL={type:"sync_conflict",cloudData:fbData,localUpdatedAt:DATA.updatedAt||null,cloudUpdatedAt:fbData.updatedAt};
+        MODAL={type:"sync_conflict",cloudData:fbData,localUpdatedAt:DATA.updatedAt||null,cloudUpdatedAt:fbData.updatedAt,losDos:(DATA.updatedAt||0)>fbData.updatedAt};
         SYNC_STATUS="ok";
         render();
         return; // el flujo continúa en resolverConflictoSync() cuando se elija una opción
@@ -619,9 +646,11 @@ function load(){
         // Así una ayuda recién registrada no puede desaparecer al reabrir.
         // v45.26: si no hay datos (ni locales ni de la nube) no se sube nada.
         if(_datosVacios()){ SYNC_STATUS="error"; render(); toast(_AVISO_SIN_DATOS,8000); return; }
-        try{await window._fbSave(DATA);}catch(e){}
+        if(fbData&&fbData.updatedAt===DATA.updatedAt)_nubeVista(fbData.updatedAt);
+        const ok=await window._fbSave(DATA);
+        if(!ok){ if(_abrirConflictoNube())return; SYNC_STATUS="error"; } // v47.35: antes decía «Sincronizado» aunque no se hubiera subido
       }
-      SYNC_STATUS="ok";
+      if(SYNC_STATUS!=="error")SYNC_STATUS="ok";
     }catch(e){
       console.error("Firebase load failed:",e);
       SYNC_STATUS="error";
@@ -664,14 +693,15 @@ function _abrirConflictoNube(){
 // El usuario decide qué hacer ante un conflicto de sincronización (modal "sync_conflict").
 async function resolverConflictoSync(choice){
   if(!MODAL||MODAL.type!=="sync_conflict")return;
-  const cloudData=MODAL.cloudData;
+  const cloudData=MODAL.cloudData, vista=MODAL.cloudUpdatedAt;
+  if(OTRA_PESTANA||(_tsLocal()!==null&&_tsLocal()!==_LOCAL_TS)){ _avisoOtraPestana(); return; } // v47.35
   if(choice==="cloud"){
     // Antes de reemplazar lo local por lo de la nube, respaldar lo local actual con su fecha.
     guardarRespaldoLocal(DATA,"local",MODAL.localUpdatedAt);
     DATA=sanitizeData(migrateData(cloudData));
     if(DATA.members)DATA.members.forEach(m=>{if(!m.phone)m.phone="";if(!m.history)m.history=[];if(!m.joinMonth)m.joinMonth=null;if(!m.joinYear)m.joinYear=null;});
-    try{localStorage.setItem(KEY,JSON.stringify(DATA));}catch{}
-    if(typeof cloudData.updatedAt==="number")window._nubeTs=cloudData.updatedAt; // v45.35: esta es ya la versión de la nube
+    try{localStorage.setItem(KEY,JSON.stringify(DATA)); _LOCAL_TS=DATA.updatedAt||0;}catch{}
+    _nubeVista(cloudData.updatedAt); // v45.35: esta es ya la versión de la nube
     toast("☁️ Datos de la nube cargados ✓");
   }else{
     // Mantener local: los de la nube van a quedar pisados por la subida de abajo, así
@@ -685,7 +715,7 @@ async function resolverConflictoSync(choice){
   if(choice==="local"){
     // Continúa el flujo normal (caso de siempre): lo local es la verdad, se sube como respaldo.
     // v45.35: el administrador ya eligió este dispositivo → se sube aunque la nube sea distinta
-    try{ const ok=await window._fbSave(DATA,{forzar:true}); SYNC_STATUS=ok?"ok":"error"; }catch(e){}
+    try{ const ok=await window._fbSave(DATA,{forzar:typeof vista==="number"?vista:true}); SYNC_STATUS=ok?"ok":"error"; if(!ok&&_abrirConflictoNube())return; }catch(e){}
   }
   setCurrentMonthYear(true); // v44.12: conflicto resuelto → se puede guardar el cambio automático de mes
   render();
@@ -718,8 +748,7 @@ function diagLeerLS(){
 async function subirAhoraNube(){
   if(_datosVacios()){ toast(_AVISO_SIN_DATOS,6000); return; }
   if(!NH_ES_DESARROLLO&&!SESION_OK){ toast("Inicia sesión para subir datos"); return; }
-  DATA.updatedAt=Date.now();
-  try{localStorage.setItem(KEY,JSON.stringify(DATA));}catch{}
+  if(!_guardarLocal())return; // v47.35: con otra pestaña más nueva no se guarda ni se sube
   if(!window._fbReady){toast("Conectando con la nube, espera un momento e inténtalo de nuevo");return;}
   toast("Subiendo a la nube...");
   try{
@@ -740,10 +769,10 @@ async function save(){
   if(_datosVacios()){ toast(_AVISO_SIN_DATOS,6000); return; }
   if(!NH_ES_DESARROLLO&&!READONLY_ID&&!ES_MODO_GRUPO&&!SESION_OK)return; // v45.27: sin sesión no se guarda nada
   if(!READONLY_ID&&!ES_MODO_GRUPO)asegurarCodigosApp(); // v45.52: con la app de asociados en marcha, toda persona nueva lleva su código
-  DATA.updatedAt=Date.now(); // marca de tiempo: para que gane siempre la versión más reciente
+  if(!_guardarLocal())return; // v47.35: pone la marca de tiempo y guarda en el navegador; con otra pestaña más nueva, no guarda
+  const marca=DATA.updatedAt;
   invalidateAuditCache(); // los datos cambiaron: la próxima lectura del chip/tarjeta recalcula
   if(typeof _usoAnotar==="function")_usoAnotar(); // v46.51: protegido · v46.50: registro de uso (punto 5 del encargo) — solo cuenta, no guarda qué se anotó
-  try{localStorage.setItem(KEY,JSON.stringify(DATA));}catch{}
 
   if(SYNC_DECISION_PENDING)return; // hay un conflicto de sync sin resolver: solo local, nada de Firebase
 
@@ -756,8 +785,9 @@ async function save(){
     try{
       if(window._fbReady){
         const ok=await window._fbSave(DATA);
-        SYNC_STATUS=ok?"ok":"error";
         if(!ok&&_abrirConflictoNube())return;
+        if(marca!==DATA.updatedAt)return; // v47.35: ya hay un guardado más nuevo: el estado lo dice ese
+        SYNC_STATUS=ok?"ok":"error";
         if(ok)publicarFichasLuego(); // v45.52
       }else{
         SYNC_STATUS="offline";
@@ -788,9 +818,9 @@ function syncConflictModalHTML(){
   const localT=MODAL.localUpdatedAt?new Date(MODAL.localUpdatedAt).toLocaleString("es-ES"):"(sin fecha)";
   const cloudT=MODAL.cloudUpdatedAt?new Date(MODAL.cloudUpdatedAt).toLocaleString("es-ES"):"(sin fecha)";
   const enSesion=!!MODAL.enSesion; // v45.35: otro aparato guardó mientras esta app estaba abierta
-  return`<div class="modal-title">☁️ ${enSesion?"Se guardó desde otro dispositivo":"Hay datos más recientes en la nube"}</div>
+  return`<div class="modal-title">☁️ ${MODAL.losDos?"Hay cambios en los dos sitios":enSesion?"Se guardó desde otro dispositivo":"Hay datos más recientes en la nube"}</div>
 <div style="font-size:15px;line-height:1.6;color:var(--dark);margin-bottom:18px">
-  ${enSesion?"Mientras tenías la app abierta se guardaron cambios desde <b>otro dispositivo</b>. Lo último que has hecho aquí <b>no se ha subido</b>, para no borrar lo del otro. ¿Con cuáles te quedas? Los que no elijas se guardan como copia de seguridad.":"Parece que se editaron los datos desde <b>otro dispositivo</b>. ¿Cuáles quieres usar?"}
+  ${MODAL.losDos?"En <b>este dispositivo</b> hay cambios que no se han subido y en <b>la nube</b> hay cambios de <b>otro dispositivo</b>. ¿Con cuáles te quedas? Los que no elijas se guardan como copia de seguridad.":enSesion?"Mientras tenías la app abierta se guardaron cambios desde <b>otro dispositivo</b>. Lo último que has hecho aquí <b>no se ha subido</b>, para no borrar lo del otro. ¿Con cuáles te quedas? Los que no elijas se guardan como copia de seguridad.":"Parece que se editaron los datos desde <b>otro dispositivo</b>. ¿Cuáles quieres usar?"}
 </div>
 <div style="background:#F5F0EB;border-radius:14px;padding:14px;margin-bottom:10px">
   <div style="font-size:13px;color:var(--muted);font-weight:600">📱 Este dispositivo</div>
@@ -800,7 +830,7 @@ function syncConflictModalHTML(){
   <div style="font-size:13px;color:var(--muted);font-weight:600">☁️ La nube</div>
   <div style="font-size:18px;font-weight:800;color:var(--dark)">${cloudT}</div>
 </div>
-<button class="backup-btn" style="background:#2D6A4F;color:#fff;font-size:16px;padding:16px" onclick="resolverConflictoSync('cloud')">☁️ Usar los de la nube${enSesion?"":" (más recientes)"}</button>
+<button class="backup-btn" style="background:#2D6A4F;color:#fff;font-size:16px;padding:16px" onclick="resolverConflictoSync('cloud')">☁️ Usar los de la nube${enSesion||MODAL.losDos?"":" (más recientes)"}</button>
 <button class="backup-btn" style="background:#fff;color:var(--dark);border:2px solid var(--dark);font-size:16px;padding:16px" onclick="resolverConflictoSync('local')">📱 Mantener los de este dispositivo</button>`;
 }
 function armarRestaurar(idx){

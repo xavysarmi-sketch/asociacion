@@ -1294,7 +1294,7 @@ function _renderPantalla(){
   h+=navInferiorHTML(); // v45.39: barra de abajo
 
   if(MODAL){
-    const dismissable=MODAL.type!=="wa_queue"&&MODAL.type!=="sync_conflict";
+    const dismissable=MODAL.type!=="wa_queue"&&MODAL.type!=="sync_conflict"&&MODAL.type!=="otra_pestana";
     h+=`<div class="modal-bg${MODAL.type==="buscar"?" nh-busca":""}" ${dismissable?`onclick="closeModal()"`:""} ><div class="modal-sheet" onclick="event.stopPropagation()"><div class="modal-handle"></div>${_nhCerrarFijoHTML()}`; // v46.86: «✕ Cerrar» fijo
     if(MODAL.type==="member")h+=memberFormHTML();
     if(MODAL.type==="loan")h+=loanFormHTML();
@@ -1312,6 +1312,7 @@ function _renderPantalla(){
     if(MODAL.type==="avalista")h+=avalistaFormHTML();
     if(MODAL.type==="grupo_link")h+=grupoLinkModalHTML();
     if(MODAL.type==="sync_conflict")h+=syncConflictModalHTML();
+    if(MODAL.type==="otra_pestana")h+=otraPestanaModalHTML(); // v47.35
     if(MODAL.type==="restaurar_backups")h+=restaurarBackupsModalHTML();
     if(MODAL.type==="baja")h+=bajaFormHTML();
     if(MODAL.type==="salida_ok")h+=salidaOkModalHTML(); // v45.31
