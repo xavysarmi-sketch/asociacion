@@ -577,6 +577,10 @@ function auditarNH(){
     // por encima de 2.000 € no se concede ninguna ayuda (antes, 3.000 €). Lo de cada asociado, AY-10, más abajo.
     // Terceros: tope fijo de 500€ (no está sujeto a esta escala).
     const R=REGLAS; // v45.38: límites del Maestro desde js/maestro.js
+    // v47.40 · AY-1 y LI-4: Asociado Libre, 500 € y 5 cuotas (aviso, no error: no impide cerrar el mes). Desde noviembre 2026, como AY-10
+    const esLibre=(l.tipoEnConcesion!=null?l.tipoEnConcesion:m.type)==="libre"&&_idxMes(l.gMonth,l.gYear)>=_ay10Idx();
+    if(esLibre){ const pasa=[]; if(l.capital>R.AYUDA_MAX_CORTA)pasa.push(`${R.AYUDA_MAX_CORTA} €`); if(plazoBase>R.CUOTAS_MAX_CORTA)pasa.push(`${R.CUOTAS_MAX_CORTA} cuotas`);
+      if(pasa.length)advertencias.push(`Asociado Libre por encima de su máximo: ${m.name} — ayuda ${l.gMonth} ${l.gYear} de ${fmtEur(l.capital)}€ en ${plazoBase} cuota${plazoBase===1?"":"s"} (máximo ${pasa.join(" y ")}, Maestro AY-1 y LI-4)`); }
     if(esTerc){
       if(l.capital>R.AYUDA_MAX_CORTA){
         errores.push(`Capital excedido: ${m.name} (tercero) — ayuda ${l.gMonth} ${l.gYear} de ${fmtEur(l.capital)}€ supera el máximo de ${R.AYUDA_MAX_CORTA}€`);
@@ -584,7 +588,7 @@ function auditarNH(){
     }else{
       if(l.capital>R.AYUDA_MAX){
         errores.push(`Capital excedido: ${m.name} (asociado) — ayuda ${l.gMonth} ${l.gYear} de ${fmtEur(l.capital)}€ supera el máximo absoluto de ${_miles(R.AYUDA_MAX)}€ (Maestro AY-5)`);
-      }else if(l.capital>R.AYUDA_MAX_SIN_APROBACION){
+      }else if(!esLibre&&l.capital>R.AYUDA_MAX_SIN_APROBACION){
         advertencias.push(`Requiere aprobación del coordinador: ${m.name} (asociado) — ayuda ${l.gMonth} ${l.gYear} de ${fmtEur(l.capital)}€ pasa de ${_miles(R.AYUDA_MAX_SIN_APROBACION)}€ (Maestro AY-5)`);
       }
     }
@@ -602,7 +606,7 @@ function auditarNH(){
           if(l.capital>lim)errores.push(`Importe excedido: ${m.name} — ayuda ${l.gMonth} ${l.gYear} de ${fmtEur(l.capital)}€ con permanencia de ${pt} y aporte de ${a} € (máximo ${_miles(lim)} €, Maestro AY-10)`);
           if(plazoBase>k)errores.push(`Plazo excedido: ${m.name} — ayuda ${l.gMonth} ${l.gYear} en ${plazoBase} cuotas con permanencia de ${pt} y aporte de ${a} € (máximo ${k}, Maestro AY-10)`);
         }
-        if(plazoBase>R.CUOTAS_SIN_APROBACION&&plazoBase<=R.CUOTAS_MAX)
+        if(!esLibre&&plazoBase>R.CUOTAS_SIN_APROBACION&&plazoBase<=R.CUOTAS_MAX)
           advertencias.push(`Requiere aprobación del coordinador: ${m.name} (asociado) — ayuda ${l.gMonth} ${l.gYear} en ${plazoBase} cuotas (más de ${R.CUOTAS_SIN_APROBACION}, Maestro AY-5)`);
       }else if(cicloC===12&&l.capital>R.AYUDA_MAX_CORTA)errores.push(`Importe excedido: ${m.name} — ayuda ${l.gMonth} ${l.gYear} de ${fmtEur(l.capital)}€ con permanencia de 12 meses (máximo ${R.AYUDA_MAX_CORTA} €, Maestro AY-1)`);
     }
