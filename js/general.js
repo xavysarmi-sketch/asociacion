@@ -1312,6 +1312,7 @@ function _renderPantalla(){
     if(MODAL.type==="avalista")h+=avalistaFormHTML();
     if(MODAL.type==="grupo_link")h+=grupoLinkModalHTML();
     if(MODAL.type==="sync_conflict")h+=syncConflictModalHTML();
+    if(MODAL.type==="memoria_llena")h+=memoriaLlenaModalHTML(); // v47.37
     if(MODAL.type==="otra_pestana")h+=otraPestanaModalHTML(); // v47.35
     if(MODAL.type==="restaurar_backups")h+=restaurarBackupsModalHTML();
     if(MODAL.type==="baja")h+=bajaFormHTML();

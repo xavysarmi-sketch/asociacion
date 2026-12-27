@@ -415,7 +415,7 @@ function cerrarMesToque(){
   if(!DESP["cerrar-mes"]){ DESP["cerrar-mes"]=true; render(); setTimeout(()=>{ if(DESP["cerrar-mes"]){DESP["cerrar-mes"]=false;render();} },5000); return; }
   DESP["cerrar-mes"]=false;
   const rm=DATA.reportMonth, ry=DATA.reportYear, k=comprobacionCierre(), d=k.d, ahora=new Date();
-  try{ guardarRespaldoLocal(JSON.parse(JSON.stringify(DATA)),"cierre",Date.now()); }catch(e){}
+  if(!guardarRespaldoLocal(JSON.parse(JSON.stringify(DATA)),"cierre",Date.now()))setTimeout(()=>toast("⚠️ El mes se cierra, pero no cabe la copia en este teléfono: descárgala en Más › Exportar datos",8000),1500); // v47.37
   const md=getMesData(rm,ry);
   md.cierre={fecha:_fechaHoyISO(),hora:String(ahora.getHours()).padStart(2,"0")+":"+String(ahora.getMinutes()).padStart(2,"0"),
     conAvisos:k.lista.filter(x=>!x.ok).map(x=>x.txt),

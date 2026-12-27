@@ -6,7 +6,7 @@ const MONTHS=["Ene","Feb","Mar","Abr","May","Jun","Jul","Ago","Sep","Oct","Nov",
 const MONTHS_FULL=["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
 const YEARS=[2025,2026,2027,2028];
 const DATA_VERSION=12; // versión del esquema/datos; independiente de APP_VERSION (v46.89: 12 = número del avalista en cada ayuda)
-const APP_VERSION="v47.36"; // v47.34 (17/12/2026; Maestro v19.39 · AY-8, AY-7): la permanencia del avalista cubre la última cuota del tercero (bloquea desde enero 2027, en diciembre avisa); aviso y dos toques si lo avalado de terceros pasa de lo aportado; aplazar una cuota de un tercero mira a su avalista · v47.33 [solo vista] (17/12/2026; instalación guiada, arreglos de la revisión de la v47.30): recargar en los pasos de Android ya no cuenta como icono, «¿Has entrado tocando el icono NH?» aparte de «¿Eres…?», «Dice que tiene el icono» en Android, altavoz en cada paso y filtro «Necesitan ayuda». Antes: // v47.32 [solo vista] (17/12/2026): textos que se salían con móvil pequeño o letra grande, encontrados por la prueba de pantallas mejorada: botones de permanencia del simulador (bajan a otra fila), «¿Cuánto puedo pedir?» y «¿Cuánto puedo ganar?» de Inicio (uno debajo del otro si no caben) y cabecera de cada grupo en Cobros (la cifra baja bajo el nombre). Antes: v47.31 [solo vista] (17/12/2026, opción A de Ángel): en «Mis ayudas» las casillas de las cuotas ya no van siempre de 4 en 4 (app/app.css, rejilla que mete las que caben) y no se sale ninguna palabra con la letra grande del iPhone; todas las cuotas pagadas dicen «PAGADA» (antes «PAGADO» en las ayudas cerradas y en la app del administrador). Antes: v47.30 (instalación guiada, parte 2; probada con pruebas simuladas 12/12 y verificación completa el 17/12/2026): QR en la pantalla del coordinador con «Ya lo ha escaneado» (enPersona), un estado por persona en Más › App de asociados y voz opcional «Escuchar los pasos». Antes: v47.29 (probada en iPhone real y emulador Android el 16/12/2026; propuesta de Codex «Instalación guiada», parte 1, y opción A de Ángel del 16/12/2026): Android sin manifest (cada icono guarda el enlace de su dueño), «¿Eres …?» la primera vez desde el icono, bienvenida con un solo botón, un camino por móvil con «¿Qué ves junto a la dirección?» en iPhone y mensaje de WhatsApp más corto que no se apunta si se cancela. Antes: v47.28 (Maestro v19.38, GE-11 y SA-11): avisos de privacidad y botón de WhatsApp para avisar a la persona autorizada. Antes: v47.27 (Maestro v19.37, AY-7): aplazar una cuota no deja la última fuera de la permanencia (AY-1); antes hay que ampliarla (aplazarPosible) · v47.26 (Maestro v19.37, AY-7 y AP-6): «Para ponerte al día» suma el 5 % de un aplazamiento sin pagar y los aportes atrasados de antes del mes anterior, al mínimo (50 €; 100 € con el compromiso de AY-10), salvo pausa · v47.25 (Maestro v19.37, SA-1): una sola cifra de salida en la app de asociados, la de «Terminar» (siSalesHoyHTML usa terminarDatos), «Si pagas tu último aporte, cobrarías unos…» · v47.24 (Maestro PE-8): en pausa no hay ayudas nuevas (validarApoyo, limiteAyudaNuevaDe, simulador y app de asociados); la pausa se puede pedir si la última cuota cae en su primer mes (ejemplo de Lucía); «Terminar» en pausa: último aporte el de antes de la pausa y cobro al terminarla.
+const APP_VERSION="v47.37"; // v47.34 (17/12/2026; Maestro v19.39 · AY-8, AY-7): la permanencia del avalista cubre la última cuota del tercero (bloquea desde enero 2027, en diciembre avisa); aviso y dos toques si lo avalado de terceros pasa de lo aportado; aplazar una cuota de un tercero mira a su avalista · v47.33 [solo vista] (17/12/2026; instalación guiada, arreglos de la revisión de la v47.30): recargar en los pasos de Android ya no cuenta como icono, «¿Has entrado tocando el icono NH?» aparte de «¿Eres…?», «Dice que tiene el icono» en Android, altavoz en cada paso y filtro «Necesitan ayuda». Antes: // v47.32 [solo vista] (17/12/2026): textos que se salían con móvil pequeño o letra grande, encontrados por la prueba de pantallas mejorada: botones de permanencia del simulador (bajan a otra fila), «¿Cuánto puedo pedir?» y «¿Cuánto puedo ganar?» de Inicio (uno debajo del otro si no caben) y cabecera de cada grupo en Cobros (la cifra baja bajo el nombre). Antes: v47.31 [solo vista] (17/12/2026, opción A de Ángel): en «Mis ayudas» las casillas de las cuotas ya no van siempre de 4 en 4 (app/app.css, rejilla que mete las que caben) y no se sale ninguna palabra con la letra grande del iPhone; todas las cuotas pagadas dicen «PAGADA» (antes «PAGADO» en las ayudas cerradas y en la app del administrador). Antes: v47.30 (instalación guiada, parte 2; probada con pruebas simuladas 12/12 y verificación completa el 17/12/2026): QR en la pantalla del coordinador con «Ya lo ha escaneado» (enPersona), un estado por persona en Más › App de asociados y voz opcional «Escuchar los pasos». Antes: v47.29 (probada en iPhone real y emulador Android el 16/12/2026; propuesta de Codex «Instalación guiada», parte 1, y opción A de Ángel del 16/12/2026): Android sin manifest (cada icono guarda el enlace de su dueño), «¿Eres …?» la primera vez desde el icono, bienvenida con un solo botón, un camino por móvil con «¿Qué ves junto a la dirección?» en iPhone y mensaje de WhatsApp más corto que no se apunta si se cancela. Antes: v47.28 (Maestro v19.38, GE-11 y SA-11): avisos de privacidad y botón de WhatsApp para avisar a la persona autorizada. Antes: v47.27 (Maestro v19.37, AY-7): aplazar una cuota no deja la última fuera de la permanencia (AY-1); antes hay que ampliarla (aplazarPosible) · v47.26 (Maestro v19.37, AY-7 y AP-6): «Para ponerte al día» suma el 5 % de un aplazamiento sin pagar y los aportes atrasados de antes del mes anterior, al mínimo (50 €; 100 € con el compromiso de AY-10), salvo pausa · v47.25 (Maestro v19.37, SA-1): una sola cifra de salida en la app de asociados, la de «Terminar» (siSalesHoyHTML usa terminarDatos), «Si pagas tu último aporte, cobrarías unos…» · v47.24 (Maestro PE-8): en pausa no hay ayudas nuevas (validarApoyo, limiteAyudaNuevaDe, simulador y app de asociados); la pausa se puede pedir si la última cuota cae en su primer mes (ejemplo de Lucía); «Terminar» en pausa: último aporte el de antes de la pausa y cobro al terminarla.
 // v47.23 (solo vista): textos de aportes y beneficios más sencillos en la app de asociados; «¿Cómo se calculan tus beneficios?» con la regla de hoy (BE-1 a BE-5) · v47.22 (solo vista): «Total de <mes>», cuotas que vienen legibles («Próxima»/«Después»), preguntas que abren el apartado exacto · v47.21: NH 49 bloque 4 (solo vista): cada pregunta frecuente con un botón a donde se hace; la de la pausa como la Guía · v47.20: NH 49 bloque 3 (solo vista): Mis ayudas con el estado de cada cuota y «Te quedan N cuotas de X €» · v47.19: NH 49 bloque 2 (solo vista): «Para ponerte al día» en Inicio de la app de asociados · v47.18: NH 49 bloque 1 (solo vista): los borradores de cada app en su propio hueco (nh-borrador / nha-borrador) · v47.17: NH 48c bloque 5 (solo vista): no perder lo escrito («Tenías a medias · Seguir · Descartar») en las dos apps · v47.16: NH 48c bloque 4 (solo vista): botón «↑ Arriba» en las pantallas largas de las dos apps · v47.15: NH 48c bloque 2 (solo vista): «Últimas personas» (las 5 últimas fichas abiertas) en Inicio y en el buscador · v47.14: NH 48c bloque 1 (solo vista): lupa arriba en todas las pantallas del administrador; «Buscar persona» con Ficha, Aportes, Ayudas y Copiar enlace · v47.13: NH 48b bloque 5 (solo vista): en Más, App de asociados (con Enlaces por persona abierto y buscador), Teléfonos (con buscador) y Permanencias se abren en una pantalla propia con «← Más» · v47.12: NH 48b bloque 4 (solo vista): ningún texto de pantalla por debajo de 14 px (administrador) ni de 15 px (asociados), sin medios puntos; menú de abajo a 14 px y en una línea con la letra grande · v47.11: NH 48b bloque 3 (solo vista): «Tamaño de letra» en Más, en las dos apps (Normal · Grande · Muy grande), guardado en el teléfono; manda lo mayor entre lo elegido y la letra del iPhone · v47.10: NH 48b bloque 2 (solo vista): en el simulador de la app de asociados, un solo «‹ Volver» (el de arriba) · v47.09: NH 48b bloque 1 (solo vista): todo lo que se toca mide al menos 48 px en las dos apps (botones, filtros, pestañas de la ficha, puntos del grupo, «Me lo ha dado») · v47.08: NH 48 bloque 5 (solo vista): en Más, un solo desplegable abierto, con su título fijo arriba y «Cerrar», y «▲ Cerrar este apartado» al final · v47.07: NH 48 bloque 4 (solo vista): el Atrás del móvil o del navegador hace lo mismo que «Volver» (cierra la ventana, retrocede un paso; en Inicio, «Pulsa Atrás otra vez para salir») · v47.06: NH 48 bloque 3 (solo vista): recorrido paso a paso; cada «Volver» retrocede una pantalla y dice a cuál; Inicio abajo empieza de cero · v47.05: NH 48 bloque 2 (solo vista): cada pantalla recuerda dónde estabas; con el menú de abajo y con «Volver» vuelves a ese sitio (tocar la pestaña en la que estás sube arriba) · v47.04: NH 48 bloque 1 (solo vista): barra fija arriba con «← Volver» y el nombre en la ficha, el grupo de Cobros, el Histórico y la Torre; en la app de asociados «‹ Volver» con palabra y de 48 px · v47.03: fichas de la app de asociados con cola y reintento automático (un fallo ya no corta las demás), «Sincronizado» solo con las fichas al día y aviso de enlace retirado solo tras confirmarlo; prueba de migración al día con la estructura 12 · v47.02: Inicio en pantallas grandes con «Peticiones y avisos» (lo mismo que el móvil); «abrió el DD/MM» en Más › App de asociados (instalaciones/{código}.u, reglas v47.02 de Firebase); previsión de salidas de 6 meses en la Torre · v47.01: «📒 Mi libreta» (notas.js, privado/notas, fuera de la contabilidad; las notas antiguas pasan a apuntes y ya no se enseñan) y pendientes de meses anteriores ya resueltos como línea resuelta con fecha y motivo (GE-7, solo vista) · v47.00: v47.00: cuadre 6, Inicio, Cobros, comprobación de cierre y «Marcar todos» sin las altas de meses posteriores · v46.99: v46.99: «📝 Nota» en la cuenta plegada con el responsable (solo vista) · v46.98: la cuenta con el responsable sale de la app de asociados (GE-7, Maestro v19.28). v46.97: «Ya pagado» en la cuenta con el responsable (solo texto). v46.96: pagos del fondo en el grupo (GE-7, SA-5). v46.95: la bandeja de propuestas se ordena sola (FO-8). v46.94: lo cobrado, los aportes temporales y los pagos previstos, por separado (AY-9, FO-4).
 // v46.92: el recibo de WhatsApp incluye un saludo breve en la propia imagen.
 // v46.91: la cuenta de WhatsApp se comparte como un recibo en imagen con columnas alineadas.
@@ -561,8 +561,67 @@ function _avisoOtraPestana(){ OTRA_PESTANA=true; MODAL={type:"otra_pestana"}; re
 function _guardarLocal(){ // true = se puede seguir (y subir a la nube)
   if(!READONLY_ID&&!ES_MODO_GRUPO){ const t=_tsLocal(); if(OTRA_PESTANA||(t!==null&&t!==_LOCAL_TS)){ _avisoOtraPestana(); return false; } }
   DATA.updatedAt=Math.max(Date.now(),(DATA.updatedAt||0)+1); // marca de tiempo: siempre mayor que la anterior
-  try{ localStorage.setItem(KEY,JSON.stringify(DATA)); _LOCAL_TS=DATA.updatedAt; }catch(e){}
+  if(_escribirLocal(KEY,JSON.stringify(DATA))){ _LOCAL_TS=DATA.updatedAt; LOCAL_LLENO=false; }
+  else{ LOCAL_LLENO=true; _avisoMemoriaLlena(); } // v47.37: se sigue: queda subirlo a la nube
   return true;
+}
+// ── v47.37 · MEMORIA DEL MÓVIL LLENA ──────────────────────────────────────────────────────────
+// Si algo no cabe, se quitan las copias de seguridad más antiguas de este dispositivo, de una en una, y siempre se deja la más
+// reciente. Si aun así no cabe, se dice: antes no se guardaba y no avisaba.
+let LOCAL_LLENO=false, _memAvisada=false;
+function _escribirLocal(k,txt){
+  for(;;){
+    try{ localStorage.setItem(k,txt); return true; }catch(e){
+      const l=listarRespaldosLocales(); if(k===KEY_BACKUPS||l.length<2)return false;
+      l.shift(); try{ localStorage.setItem(KEY_BACKUPS,JSON.stringify(l)); }catch(x){ return false; }
+    }
+  }
+}
+function _avisoMemoriaLlena(){ // el aviso grande, una vez; el de arriba («memoria llena») se queda hasta que quepa
+  if(_memAvisada)return; _memAvisada=true;
+  const abrir=n=>setTimeout(()=>{ if(!LOCAL_LLENO)return; if(MODAL&&n<40){ abrir(n+1); return; } if(!MODAL){ MODAL={type:"memoria_llena"}; render(); } },900); abrir(0);
+}
+function memoriaLlenaModalHTML(){
+  return `<div class="modal-title">⚠️ La memoria de la app está llena</div>
+<div style="font-size:15px;line-height:1.6;color:var(--dark);margin-bottom:18px">Lo último que has anotado <b>no cabe en este dispositivo</b>. Si arriba pone «solo en la nube», está a salvo en la nube.<br><br>Descarga ahora una copia, por seguridad, y avisa para revisarlo.</div>
+<button class="backup-btn" style="background:#2D6A4F;color:#fff;font-size:16px;padding:16px" onclick="_descargarCopia(DATA,'NH_backup_'+DATA.reportMonth+DATA.reportYear)">💾 Descargar una copia</button>
+<button class="backup-btn" style="background:#fff;color:var(--dark);border:2px solid var(--border);font-size:15px;padding:14px" onclick="closeModal()">Cerrar</button>`;
+}
+function _descargarCopia(d,nombre){
+  const url=URL.createObjectURL(new Blob([JSON.stringify(d,null,2)],{type:"application/json"}));
+  const a=document.createElement("a"); a.href=url; a.download=nombre+".json"; a.click(); setTimeout(()=>URL.revokeObjectURL(url),4000);
+  toast("💾 Copia descargada ✓");
+}
+// Antes de cambiar unos datos por otros se guarda una copia de los que se van. Si no cabe, el primer toque no cambia nada: ofrece
+// descargarla (MODAL.sinCopia); el segundo sigue.
+function _copiaAntesDeCambiar(data,origen,ts){
+  if(guardarRespaldoLocal(data,origen,ts))return true;
+  if(MODAL&&MODAL.sinCopia)return true;
+  if(!MODAL)return false;
+  MODAL.sinCopia=true; MODAL.descartar=data; render(); return false;
+}
+function _sinCopiaHTML(){
+  return MODAL.sinCopia?`<div style="background:#FFF4E5;border:1.5px solid #E0A040;border-radius:12px;padding:12px;font-size:14px;color:#6B4210;line-height:1.5;margin-bottom:12px">⚠️ <b>No cabe la copia</b> de los datos que vas a cambiar. Descárgala antes y después toca otra vez.
+<button class="backup-btn" style="background:#fff;color:var(--dark);border:2px solid #E0A040;font-size:15px;padding:12px;margin:10px 0 0" onclick="_descargarCopia(MODAL.descartar,'NH_antes_de_cambiar')">💾 Descargar esa copia</button></div>`:"";
+}
+// ── v47.37 · DATOS PERSONALES AL RECUPERAR UNA COPIA (Maestro GE-11, punto 5) ─────────────────
+// De la copia vuelven las cuentas; el teléfono, la persona autorizada y el código de la app se quedan como están HOY. Así no vuelve
+// nada que ya se había borrado ni se reactiva un enlace retirado. Devuelve los nombres de quienes tenían algo que no vuelve.
+function _contactoDeHoy(copia,hoy){
+  const hm=new Map(((hoy&&hoy.members)||[]).map(m=>[m.id,m])), hayTels=window._telsNube!=null; let tn={}; try{ tn=JSON.parse(window._telsNube||"{}")||{}; }catch(e){}
+  const no=[]; if(!hm.size&&!hayTels)return {no,sinComprobar:true}; // no hay con qué comparar (dispositivo vacío y sin nube)
+  const rev=[...new Set([...(((copia.appAsociados||{}).revocados)||[]),...(((hoy&&hoy.appAsociados||{}).revocados)||[])])];
+  copia.members.forEach(m=>{ const h=hm.get(m.id), tel=m.phone, aut=m.autorizado;
+    if(h){ ["autorizado","autorizadoUlt","codigoApp"].forEach(k=>{ if(h[k]===undefined)delete m[k]; else m[k]=JSON.parse(JSON.stringify(h[k])); }); m.phone=h.phone||""; }
+    else{ m.phone=tn[m.id]||""; if(rev.includes(m.codigoApp))delete m.codigoApp; }
+    if((tel&&!m.phone)||(aut&&!m.autorizado))no.push(m.name);
+  });
+  if(copia.appAsociados||(hoy&&hoy.appAsociados))copia.appAsociados=Object.assign({},copia.appAsociados,(hoy&&hoy.appAsociados)||{},{revocados:rev});
+  return {no,sinComprobar:false};
+}
+function _contactoAvisoHTML(c){
+  if(c.sinComprobar)return "No se puede comprobar si algún teléfono o persona autorizada de la copia ya se había borrado: revísalo después.";
+  return c.no.length?`El teléfono o la persona autorizada de ${c.no.length===1?"":c.no.length+" personas: "}<b>${escH(c.no.slice(0,6).join(", "))}${c.no.length>6?"…":""}</b> no vuelve, por si se borró a propósito. Si hace falta, ponlo a mano.`:"";
 }
 function _vigilarPestanas(){ // el navegador avisa a las demás pestañas cuando una guarda
   window.addEventListener("storage",e=>{ if(e.key===KEY&&!OTRA_PESTANA){ const t=_tsLocal(); if(t!==null&&t!==_LOCAL_TS)_avisoOtraPestana(); } });
@@ -673,8 +732,10 @@ function guardarRespaldoLocal(data,origen,ts){
     const arr=raw?JSON.parse(raw):[];
     arr.push({ts:ts||Date.now(),origen,guardadoEn:Date.now(),data});
     while(arr.length>3)arr.shift();
-    localStorage.setItem(KEY_BACKUPS,JSON.stringify(arr));
+    // v47.37: si no cabe, se quitan las más antiguas; la nueva es la última en quitarse. true solo si la nueva queda guardada
+    for(;arr.length;arr.shift()){ try{ localStorage.setItem(KEY_BACKUPS,JSON.stringify(arr)); return true; }catch(e){ if(arr.length===1)throw e; } }
   }catch(e){console.error("No se pudo guardar el respaldo local:",e);}
+  return false;
 }
 function listarRespaldosLocales(){
   try{const raw=localStorage.getItem(KEY_BACKUPS);return raw?JSON.parse(raw):[];}catch{return[];}
@@ -697,7 +758,7 @@ async function resolverConflictoSync(choice){
   if(OTRA_PESTANA||(_tsLocal()!==null&&_tsLocal()!==_LOCAL_TS)){ _avisoOtraPestana(); return; } // v47.35
   if(choice==="cloud"){
     // Antes de reemplazar lo local por lo de la nube, respaldar lo local actual con su fecha.
-    guardarRespaldoLocal(DATA,"local",MODAL.localUpdatedAt);
+    if(!_copiaAntesDeCambiar(DATA,"local",MODAL.localUpdatedAt))return; // v47.37
     DATA=sanitizeData(migrateData(cloudData));
     if(DATA.members)DATA.members.forEach(m=>{if(!m.phone)m.phone="";if(!m.history)m.history=[];if(!m.joinMonth)m.joinMonth=null;if(!m.joinYear)m.joinYear=null;});
     try{localStorage.setItem(KEY,JSON.stringify(DATA)); _LOCAL_TS=DATA.updatedAt||0;}catch{}
@@ -706,7 +767,7 @@ async function resolverConflictoSync(choice){
   }else{
     // Mantener local: los de la nube van a quedar pisados por la subida de abajo, así
     // que primero se respaldan (con su propia fecha) para que no se destruyan sin copia.
-    guardarRespaldoLocal(cloudData,"nube",MODAL.cloudUpdatedAt);
+    if(!_copiaAntesDeCambiar(cloudData,"nube",MODAL.cloudUpdatedAt))return; // v47.37
     toast("📱 Mantienes los datos de este dispositivo");
   }
   MODAL=null;
@@ -728,12 +789,16 @@ async function restaurarRespaldoLocal(idx){
   const arr=listarRespaldosLocales();
   const bk=arr[idx];
   if(!bk)return;
-  guardarRespaldoLocal(DATA,"local",DATA.updatedAt||Date.now());
+  if(OTRA_PESTANA||(_tsLocal()!==null&&_tsLocal()!==_LOCAL_TS)){ _avisoOtraPestana(); return; }
+  if(!MODAL)MODAL={type:"restaurar_backups"};
+  if(!_copiaAntesDeCambiar(DATA,"local",DATA.updatedAt||Date.now()))return; // v47.37
+  const hoy=DATA;
   DATA=sanitizeData(migrateData(JSON.parse(JSON.stringify(bk.data))));
+  const cont=_contactoDeHoy(DATA,hoy); // v47.37 (GE-11)
   if(DATA.members)DATA.members.forEach(m=>{if(!m.phone)m.phone="";if(!m.history)m.history=[];if(!m.joinMonth)m.joinMonth=null;if(!m.joinYear)m.joinYear=null;});
   closeModal();
   await save();
-  toast("♻️ Copia de seguridad restaurada ✓");
+  toast("♻️ Copia de seguridad restaurada ✓"+(cont.no.length?` · ${cont.no.length} ${cont.no.length===1?"teléfono o persona autorizada no vuelve":"teléfonos o personas autorizadas no vuelven"} (se habían borrado)`:""),cont.no.length?7000:undefined);
   render();
 }
 
@@ -801,6 +866,8 @@ async function save(){
 }
 
 function syncHTML(){
+  if(LOCAL_LLENO&&SYNC_STATUS==="ok")return'<span class="sync-dot sync-err"></span>Memoria llena · guardado solo en la nube'; // v47.37
+  if(LOCAL_LLENO&&(SYNC_STATUS==="error"||SYNC_STATUS==="offline"))return'<span class="sync-dot sync-err"></span>⚠️ SIN GUARDAR: memoria llena y sin conexión. No cierres la app';
   if(SYNC_STATUS==="ok"){ // v47.03: «Sincronizado» solo cuando también las fichas de los asociados están al día
     const F=typeof FICHAS_ESTADO!=="undefined"?FICHAS_ESTADO:null;
     if(F&&(F.programada||F.enCurso))return'<span class="sync-dot sync-ing"></span>Guardado · actualizando fichas…';
@@ -830,7 +897,7 @@ function syncConflictModalHTML(){
   <div style="font-size:13px;color:var(--muted);font-weight:600">☁️ La nube</div>
   <div style="font-size:18px;font-weight:800;color:var(--dark)">${cloudT}</div>
 </div>
-<button class="backup-btn" style="background:#2D6A4F;color:#fff;font-size:16px;padding:16px" onclick="resolverConflictoSync('cloud')">☁️ Usar los de la nube${enSesion||MODAL.losDos?"":" (más recientes)"}</button>
+${_sinCopiaHTML()}<button class="backup-btn" style="background:#2D6A4F;color:#fff;font-size:16px;padding:16px" onclick="resolverConflictoSync('cloud')">☁️ Usar los de la nube${enSesion||MODAL.losDos?"":" (más recientes)"}</button>
 <button class="backup-btn" style="background:#fff;color:var(--dark);border:2px solid var(--dark);font-size:16px;padding:16px" onclick="resolverConflictoSync('local')">📱 Mantener los de este dispositivo</button>`;
 }
 function armarRestaurar(idx){
@@ -846,7 +913,7 @@ function armarRestaurar(idx){
 }
 function restaurarBackupsModalHTML(){
   const arr=listarRespaldosLocales();
-  let h=`<div class="modal-title">🗄️ Restaurar copia de seguridad local</div>`;
+  let h=`<div class="modal-title">🗄️ Restaurar copia de seguridad local</div>`+_sinCopiaHTML();
   if(!arr.length){
     h+=`<p style="font-size:14px;color:var(--muted);text-align:center;padding:12px 0">Todavía no hay copias de seguridad guardadas.</p>`;
   }else{
@@ -899,7 +966,12 @@ function exportData(){
   toast("💾 Backup exportado ✓");
 }
 function importarModalHTML(){
-  const p=MODAL.parsed; if(!p)return "";
+  const p=MODAL.parsed, R=MODAL.rev; if(!p||!R)return "";
+  const lista=(t,l,c)=>l.length?`<div style="background:${c};border-radius:12px;padding:12px;font-size:13.5px;line-height:1.5;margin-bottom:12px;color:var(--dark)"><b>${t}</b><br>${l.slice(0,8).map(x=>"· "+x).join("<br>")}${l.length>8?`<br>… y ${l.length-8} más`:""}</div>`:"";
+  if(R.graves.length)return `<div class="modal-title">⛔ Esta copia no se puede importar</div>${lista("Qué le pasa:",R.graves.map(escH),"#FBE9E5")}
+<div style="font-size:14px;line-height:1.5;margin-bottom:14px">Tus datos siguen como estaban. Prueba con otra copia.</div>
+<button style="width:100%;padding:12px;border-radius:14px;background:var(--bg);color:var(--dark);font-size:14px;font-weight:700;border:2px solid var(--border);cursor:pointer" onclick="closeModal()">Cerrar</button>`;
+  const cont=_contactoAvisoHTML(R.contacto);
   const nAsoc=x=>(x.members||[]).filter(m=>m.type==="asociado").length, nTerc=x=>(x.members||[]).filter(m=>m.type==="tercero").length;
   const fecha=p.updatedAt?new Date(p.updatedAt).toLocaleString("es-ES"):"sin fecha";
   return `<div class="modal-title">📂 Importar copia de seguridad</div>
@@ -911,13 +983,55 @@ function importarModalHTML(){
   <div>En la copia: <b>${nAsoc(p)}</b> asociados y <b>${nTerc(p)}</b> terceros</div>
   <div>Ahora tienes: <b>${nAsoc(DATA)}</b> asociados y <b>${nTerc(DATA)}</b> terceros</div>
 </div>
+${lista("Revisa esto antes:",R.avisos.map(escH).concat(cont?[cont]:[]),"#F5F0EB")}${_sinCopiaHTML()}
 <button style="width:100%;padding:13px;border-radius:14px;background:#B42318;color:#fff;font-size:15px;font-weight:800;border:none;cursor:pointer;margin-bottom:8px" onclick="importarConfirmado()">Sí, reemplazar mis datos</button>
 <button style="width:100%;padding:12px;border-radius:14px;background:var(--bg);color:var(--dark);font-size:14px;font-weight:700;border:2px solid var(--border);cursor:pointer" onclick="closeModal()">Cancelar</button>`;
 }
 function importarConfirmado(){
-  const p=MODAL&&MODAL.parsed; if(!p)return;
-  DATA=p; MODAL=null;
-  save();toast("📂 Datos importados ✓");render();
+  const p=MODAL&&MODAL.parsed, R=MODAL&&MODAL.rev; if(!p||!R||R.graves.length)return;
+  if(OTRA_PESTANA||(_tsLocal()!==null&&_tsLocal()!==_LOCAL_TS)){ _avisoOtraPestana(); return; }
+  if(!_datosVacios()&&!_copiaAntesDeCambiar(DATA,"local",DATA.updatedAt||Date.now()))return; // v47.37: antes no se guardaba nada
+  const hoy=DATA, nueva=JSON.parse(JSON.stringify(R.lista));
+  _contactoDeHoy(nueva,hoy); // GE-11
+  DATA=nueva; MODAL=null; invalidateAuditCache();
+  save();toast("📂 Datos importados ✓ · Lo que había está en «Restaurar copia»",5000);render();
+}
+// v47.37: revisa la copia ANTES de preguntar. graves = no se puede importar; avisos = se puede, pero se dicen. lista = la copia
+// ya puesta en el formato de hoy (migrateData + sanitizeData), sin tocar DATA.
+function _revisarCopia(p){
+  const graves=[], avisos=[], R={graves,avisos,lista:null,contacto:{no:[]}}, num=x=>typeof x==="number"&&isFinite(x);
+  const ms=p&&p.members;
+  if(!Array.isArray(ms)){ graves.push("No es una copia de Nuevos Horizontes."); return R; }
+  if(!ms.length){ graves.push("La lista de personas está vacía."); return R; }
+  if((p._version||0)>DATA_VERSION)graves.push("Es de una versión más nueva de la app: actualiza la app antes.");
+  const ids=new Set(), nombres=new Map();
+  ms.forEach((m,i)=>{
+    if(!m||typeof m!=="object"||m.id==null||m.id===""||!m.name){ graves.push(`La persona n.º ${i+1} no tiene nombre o número.`); return; }
+    if(ids.has(m.id))graves.push(`${m.name}: su número está repetido.`); ids.add(m.id);
+    const n=_normNombre(m.name); nombres.set(n,(nombres.get(n)||0)+1); if(nombres.get(n)===2)avisos.push(`Hay dos personas que se llaman ${m.name}.`);
+    ["loans","closedLoans","history"].forEach(k=>{ if(m[k]!=null&&!Array.isArray(m[k]))graves.push(`${m.name}: sus ayudas están dañadas.`); });
+    [...(Array.isArray(m.loans)?m.loans:[]),...(Array.isArray(m.closedLoans)?m.closedLoans:[])].forEach(l=>{ if(!l||!num(l.capital)||l.capital<0||!Array.isArray(l.pays)||(l.total!=null&&!num(l.total)))graves.push(`${m.name}: tiene una ayuda con el importe o las cuotas dañados.`); });
+    if(m.aporte!=null&&!num(m.aporte))graves.push(`${m.name}: su aporte no es un número.`);
+  });
+  const md=p.monthlyData; let sin=0;
+  if(md!=null&&(typeof md!=="object"||Array.isArray(md)))graves.push("Los aportes de los meses están dañados.");
+  else Object.values(md||{}).forEach(x=>Object.keys((x&&x.aportes)||{}).forEach(id=>{ if(x.aportes[id]&&!ids.has(id))sin++; }));
+  if(sin)avisos.push(`${sin} ${sin===1?"aporte es":"aportes son"} de alguien que no está en la lista de personas.`);
+  if(graves.length)return R;
+  const antes=DATA;
+  try{ const c=sanitizeData(migrateData(JSON.parse(JSON.stringify(p))));
+    c.members.forEach(m=>{ if(!m.phone)m.phone=""; ["history","loans","closedLoans"].forEach(k=>{ if(!m[k])m[k]=[]; }); if(!m.joinMonth)m.joinMonth=null; if(!m.joinYear)m.joinYear=null; });
+    if(!c.monthlyData)c.monthlyData={};
+    DATA=c; const n=auditarNH().errores.length; if(n)avisos.push(`La auditoría de la copia tiene ${n} ${n===1?"error":"errores"}.`);
+    R.lista=c;
+  }catch(e){ console.error("[NH] copia:",e); graves.push("No se puede leer con la app de hoy."); }
+  finally{ DATA=antes; invalidateAuditCache(); }
+  if(R.lista&&!_datosVacios()){
+    const faltan=DATA.members.filter(m=>!ids.has(m.id)); if(faltan.length)avisos.push(`Hoy tienes ${faltan.length} ${faltan.length===1?"persona que no está":"personas que no están"} en la copia: ${faltan.slice(0,4).map(m=>m.name).join(", ")}${faltan.length>4?"…":""}`);
+    if((p.updatedAt||0)<(DATA.updatedAt||0))avisos.push("Es más antigua que los datos que tienes ahora.");
+  }
+  if(R.lista)R.contacto=_contactoDeHoy(JSON.parse(JSON.stringify(R.lista)),DATA);
+  return R;
 }
 function importData(){
   const input=document.createElement("input");input.type="file";input.accept=".json,application/json";
@@ -927,9 +1041,8 @@ function importData(){
     reader.onload=ev=>{
       try{
         const parsed=JSON.parse(ev.target.result);
-        if(!parsed.members||!Array.isArray(parsed.members))throw new Error("Formato inválido");
-        openModal('importar',{parsed,archivo:file.name}); // v45.21: sin confirm() (regla 5)
-      }catch(err){toast("Error al importar: "+err.message);}
+        openModal('importar',{parsed,archivo:file.name,rev:_revisarCopia(parsed)}); // v45.21: sin confirm() (regla 5) · v47.37: revisada
+      }catch(err){toast("Error al importar: el archivo no se puede leer",5000);}
     };
     reader.readAsText(file);
   };
