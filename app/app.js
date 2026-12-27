@@ -85,13 +85,15 @@ function nhaPedirEnlace(tipo){
 }
 async function nhaArrancar(){
   const c=nhaCodigo(); if(!c)return nhaError(nhaInstalada()&&!NHA_ADM?(nhaSistema().so==="android"?"icono-android":"icono-ios"):"sin-codigo"); // v46.60: icono sin código
+  if(navigator.onLine===false)return nhaError("conexion"); // v47.38
   await nhaEsperarFirebase();
   let doc=null;
-  try{ doc=await window._fbFichas.leer(c); }catch(e){ console.error("[NH app] lectura:",e); return nhaError(e&&e.code==="permission-denied"?"no-existe":"conexion"); }
+  try{ doc=await nhaConLimite(window._fbFichas.leer(c),10000); }catch(e){ console.error("[NH app] lectura:",e); return nhaError(e&&e.code==="permission-denied"?"no-existe":"conexion"); }
   if(!doc)return nhaError(window.NH_FIREBASE_MODE?"no-existe":"conexion");
   if(doc.cerrada)return nhaError("cerrada");
   let f=null; try{ f=JSON.parse(doc.payload); }catch(e){}
-  if(!f||!f.datos||!f.mid)return nhaError("otro");
+  // v47.38: antes de bajar los archivos se mira que la ficha esté entera y que la persona esté en ella
+  if(!f||!f.datos||!f.mid||!Array.isArray(f.datos.members)||!f.datos.members.some(m=>m&&m.id===f.mid))return nhaError("otro");
   window.NH_APP_ASOCIADOS={mid:f.mid};
   try{ for(const a of NHA_ARCHIVOS)await nhaCargarScript("../js/"+a+".js?v="+(window.NH_APP_V||"")); }
   catch(e){ console.error("[NH app]",e); return nhaError("conexion"); }
@@ -395,7 +397,43 @@ function _nhaSolCuotasMax(m,s){
   return Math.max(1,k,(s&&s.cuotas)|0);
 }
 // v46.64: si Firebase rechaza la petición (sus reglas no la admiten), no es la conexión: que avise al coordinador.
-function _nhaErrEnvio(e){ return e&&e.code==="permission-denied"?"No se ha podido enviar: avisa al coordinador":"No se ha podido enviar. Revisa tu conexión e inténtalo otra vez."; }
+// ── v47.38 · ENVIAR PETICIONES CON MALA COBERTURA ────────────────────────────────────────────────
+// Cada petición tiene un nombre que no cambia al reintentar: así, aunque se toque dos veces, solo llega una. Firebase no deja
+// escribir dos veces la misma (allow update: if false). Si no contesta en 8 s se suelta el botón, pero el envío sigue vivo mientras
+// la app esté abierta: al volver la conexión sale solo y se avisa. En el móvil solo se guarda una huella y la hora, ningún dato.
+function nhaConLimite(p,ms){ let t; return Promise.race([p,new Promise((_,ko)=>{ t=setTimeout(()=>ko(Object.assign(new Error("tiempo"),{code:"nha-tiempo"})),ms); })]).finally(()=>clearTimeout(t)); }
+const _NHA_FIJAS=["perm2","pausa","salida"]; // su nombre es <código>_<tipo> y la hora tiene que ser la de ahora (reglas de Firebase)
+const _nhaEnVuelo={}; // tipo → {k, p}: lo que aún no ha contestado
+function _nhaPend(){ try{ return JSON.parse(localStorage.getItem("nha-env-"+NHA.codigo)||"{}")||{}; }catch(e){ return {}; } }
+function _nhaPendPon(k,ts){ try{ const o=_nhaPend(); Object.keys(o).forEach(x=>{ if(Date.now()-o[x]>864e5)delete o[x]; }); if(ts)o[k]=ts; else delete o[k]; if(Object.keys(o).length)localStorage.setItem("nha-env-"+NHA.codigo,JSON.stringify(o)); else localStorage.removeItem("nha-env-"+NHA.codigo); }catch(e){} }
+function _nhaHuella(o){ const s=JSON.stringify(o); let h=5381; for(let i=0;i<s.length;i++)h=(Math.imul(h,33)^s.charCodeAt(i))>>>0; return o.tipo+"-"+h.toString(36)+s.length.toString(36); }
+// obj sin «creada». hecho(ts,obj): lo que se apunta en el móvil cuando ha llegado (se llama una vez, también si llega tarde).
+async function nhaEnviar(obj,hecho){
+  if(navigator.onLine===false)throw Object.assign(new Error("sin red"),{code:"nha-sin-red"});
+  const k=_nhaHuella(obj), t=obj.tipo, fija=_NHA_FIJAS.includes(t); let v=_nhaEnVuelo[t];
+  if(v&&v.k!==k)throw Object.assign(new Error("otra en camino"),{code:"nha-otra"});
+  if(!v){
+    const antes=_nhaPend()[k], ts=(!fija&&antes)||Date.now(), o=Object.assign({},obj,{creada:ts}), id=NHA.codigo+"_"+(fija?t:ts);
+    v=_nhaEnVuelo[t]={k,tarde:false};
+    _nhaPendPon(k,ts);
+    v.p=(async()=>{
+      if(fija&&antes){ const ya=await window._fbFichas.leerPeticion(id); if(ya)return ya.creada||ts; } // el intento anterior sí llegó
+      try{ const ok=await window._fbFichas.pedir(id,o); if(!ok)throw new Error("sin conexión"); }
+      catch(e){ if(!(e&&e.code==="permission-denied"&&antes&&!fija))throw e; } // reintento de una que ya había llegado
+      return ts;
+    })();
+    v.p.then(x=>{ delete _nhaEnVuelo[t]; _nhaPendPon(k,0); hecho(x,o); if(v.tarde){ render(); toast("✓ Ya se ha enviado tu petición. El coordinador la revisará.",6000); } },
+      e=>{ delete _nhaEnVuelo[t]; if(e&&e.code==="permission-denied")_nhaPendPon(k,0); if(v.tarde)toast("Tu petición no se ha podido enviar. Vuelve a pedirla.",7000); });
+  }
+  else if(window._fbFichas.reconectar)window._fbFichas.reconectar().catch(()=>{}); // ya estaba en camino: solo se reintenta la conexión
+  v.tarde=false;
+  try{ return await nhaConLimite(v.p,8000); }catch(e){ if(e&&e.code==="nha-tiempo")v.tarde=true; throw e; }
+}
+function _nhaErrEnvio(e){ const c=e&&e.code;
+  if(c==="nha-sin-red")return "📶 No tienes conexión. No se ha enviado nada: prueba cuando tengas internet.";
+  if(c==="nha-tiempo")return "📶 Hay poca cobertura. No cierres la app: se enviará sola en cuanto se pueda y te avisaremos.";
+  if(c==="nha-otra")return "Tu petición anterior aún se está enviando. Espera un momento.";
+  return e&&e.code==="permission-denied"?"No se ha podido enviar: avisa al coordinador":"No se ha podido enviar. Revisa tu conexión e inténtalo otra vez."; }
 function nhaSolicitudActual(m){
   const kRep=getMesKey(DATA.reportMonth,DATA.reportYear);
   const mias=(DATA.solicitudes||[]).filter(s=>s&&(!s.mid||s.mid===m.id)&&!s.anulada);
@@ -457,12 +495,11 @@ async function nhaSolCamPedir(accion){
   }
   if(NHA.solCamArm!==accion){ NHA.solCamArm=accion; render(); clearTimeout(_nhaSolT); _nhaSolT=setTimeout(()=>{ if(NHA.solCamArm===accion){ NHA.solCamArm=null; render(); } },5000); return; }
   clearTimeout(_nhaSolT); NHA.solCamArm=null;
-  const ts=Date.now(), obj={c:NHA.codigo,tipo:"solicitud",sid:String(s.id),accion,creada:ts};
+  const obj={c:NHA.codigo,tipo:"solicitud",sid:String(s.id),accion};
   if(accion==="cambiar"){ obj.capital=cap; obj.cuotas=n; }
   NHA.enviando=true; render();
   try{
-    const ok=await window._fbFichas.pedir(NHA.codigo+"_"+ts,obj); if(!ok)throw new Error("sin conexión");
-    _nhaSolCamSet({sid:s.id,accion,capital:cap,cuotas:n,ts});
+    await nhaEnviar(obj,ts=>_nhaSolCamSet({sid:s.id,accion,capital:cap,cuotas:n,ts}));
     NHA.enviando=false; NHA.solCam=false; NHA.solCapTxt=null; NHA.solN=null; render(); toast("✓ Enviado. El coordinador lo revisará.",5000);
   }catch(e){ console.error("[NH app] petición:",e); NHA.enviando=false; render(); toast(_nhaErrEnvio(e),5000); }
 }
@@ -492,11 +529,10 @@ async function nhaCamPedir(tipo,v){
   if(NHA.camArm!==tipo){ NHA.camArm=tipo; render(); clearTimeout(_nhaCamT); _nhaCamT=setTimeout(()=>{ if(NHA.camArm===tipo){ NHA.camArm=null; render(); } },5000); return; }
   clearTimeout(_nhaCamT); NHA.camArm=null;
   const pv=v===36?"36":"24", av=REGLAS.APORTE_OPCIONES.includes(v)&&v>=REGLAS.APORTE_ALTO?v:REGLAS.APORTE_ALTO;
-  const ts=Date.now(), obj=tipo==="perm"?{c:NHA.codigo,tipo:"perm",perm:pv,creada:ts}:{c:NHA.codigo,tipo:"aporte",aporte:av,creada:ts};
+  const obj=tipo==="perm"?{c:NHA.codigo,tipo:"perm",perm:pv}:{c:NHA.codigo,tipo:"aporte",aporte:av};
   NHA.enviando=true; render();
   try{
-    const ok=await window._fbFichas.pedir(NHA.codigo+"_"+ts,obj); if(!ok)throw new Error("sin conexión");
-    const o=_nhaCam(); o[tipo]=ts; _nhaCamSet(o);
+    await nhaEnviar(obj,ts=>{ const o=_nhaCam(); o[tipo]=ts; _nhaCamSet(o); });
     NHA.enviando=false; render(); toast("✓ Enviado. El coordinador lo revisará.",5000);
   }catch(e){ console.error("[NH app] petición:",e); NHA.enviando=false; render(); toast(_nhaErrEnvio(e),5000); }
 }
@@ -670,17 +706,16 @@ async function nhaMpEnviar(t){
   if(NHA_ADM){ toast("Es la vista del administrador: desde aquí no se envían peticiones",4000); return; }
   if(NHA.mpArm!==t){ NHA.mpArm=t; render(); clearTimeout(_nhaMpT); _nhaMpT=setTimeout(()=>{ if(NHA.mpArm===t){ NHA.mpArm=null; render(); } },5000); return; }
   clearTimeout(_nhaMpT); NHA.mpArm=null;
-  const ts=Date.now(); let obj, det;
-  if(t==="perm2"){ const d=ampliarDatos(m); if(!d)return; obj={c:NHA.codigo,tipo:"perm2",perm:String(d.a),creada:ts}; det=`Ampliar a ${d.a} meses`; }
+  let obj, det;
+  if(t==="perm2"){ const d=ampliarDatos(m); if(!d)return; obj={c:NHA.codigo,tipo:"perm2",perm:String(d.a)}; det=`Ampliar a ${d.a} meses`; }
   else if(t==="pausa"){ const r=pausaPeticionPosible(m,NHA.mpDesde); if(!r.ok){ toast(r.motivo,5000); return; }
-    const n=NHA.mpMeses, d=NHA.mpDesde; obj={c:NHA.codigo,tipo:"pausa",meses:n,desde:_keyDeIdx(d),creada:ts};
+    const n=NHA.mpMeses, d=NHA.mpDesde; obj={c:NHA.codigo,tipo:"pausa",meses:n,desde:_keyDeIdx(d)};
     det=`Pausa de ${n} ${n===1?"mes":"meses"} (${n===1?_txtIdx(d):_mesSolo(d)+" – "+_txtIdx(d+n-1)})`; }
-  else { if(m.avalaActiva)return; obj={c:NHA.codigo,tipo:"salida",creada:ts}; det="Terminar mi permanencia"; }
+  else { if(m.avalaActiva)return; obj={c:NHA.codigo,tipo:"salida"}; det="Terminar mi permanencia"; }
   NHA.enviando=true; render();
   try{
-    const ok=await window._fbFichas.pedir(NHA.codigo+"_"+t,obj); if(!ok)throw new Error("sin conexión");
-    const o=_nhaMpLocal(); o[t]={ts,detalle:det}; _nhaMpLocalSet(o);
-    if(NHA.mpPend)NHA.mpPend[t]=obj;
+    await nhaEnviar(obj,(ts,env)=>{ const o=_nhaMpLocal(); o[t]={ts,detalle:det}; _nhaMpLocalSet(o);
+      if(NHA.mpPend)NHA.mpPend[t]=Object.assign({},env,{creada:ts}); });
     NHA.enviando=false; NHA.mpVista=null; render(); window.scrollTo(0,0); toast("✓ Enviado. El coordinador lo revisará.",5000);
   }catch(e){ console.error("[NH app] petición:",e); NHA.enviando=false; render();
     toast(e&&e.code==="permission-denied"?"Ya tienes una petición igual esperando respuesta, o no se ha podido enviar: avisa al coordinador":_nhaErrEnvio(e),6000); }
@@ -952,11 +987,10 @@ async function nhaAutPedir(){
   if(typeof _normNombre==="function"&&_normNombre(n)===_normNombre(m.name)){ toast("Tiene que ser otra persona, no tú",4000); return; }
   if(!NHA.confArm){ NHA.confArm=true; render(); clearTimeout(_nhaAutT); _nhaAutT=setTimeout(()=>{ if(NHA.confArm){ NHA.confArm=false; render(); } },5000); return; }
   clearTimeout(_nhaAutT); NHA.confArm=false;
-  const ts=Date.now(), obj={c:NHA.codigo,tipo:"autorizado",nombre:n,creada:ts};
+  const obj={c:NHA.codigo,tipo:"autorizado",nombre:n};
   NHA.enviando=true; render();
   try{
-    const ok=await window._fbFichas.pedir(NHA.codigo+"_"+ts,obj); if(!ok)throw new Error("sin conexión");
-    try{ localStorage.setItem("nha-aut-"+NHA.codigo,JSON.stringify({nombre:n,ts})); }catch(e){}
+    await nhaEnviar(obj,ts=>{ try{ localStorage.setItem("nha-aut-"+NHA.codigo,JSON.stringify({nombre:n,ts})); }catch(e){} });
     NHA.enviando=false; NHA.confForm=false; NHA.confAb=true; NHA.confTxt=""; render();
     toast("✓ Enviado. El coordinador lo revisará.",5000);
   }catch(e){ console.error("[NH app] persona autorizada:",e); NHA.enviando=false; render(); toast(_nhaErrEnvio(e),5000); }
@@ -1020,12 +1054,11 @@ async function nhaPedir(){
   if(!NHA.pedirArm){ NHA.pedirArm=true; NHA._nota=nota; render(); const t=document.getElementById("nha-nota"); if(t)t.value=nota; clearTimeout(_nhaArmT); _nhaArmT=setTimeout(()=>{ NHA.pedirArm=false; if(MODAL){ const v=(document.getElementById("nha-nota")||{}).value; render(); const t2=document.getElementById("nha-nota"); if(t2&&v)t2.value=v; } },5000); return; }
   clearTimeout(_nhaArmT); NHA.pedirArm=false;
   const need=_simPermNecesaria(m,SIM.cap,SIM.n), cur=(m.ciclo!=null?m.ciclo:12); if(need===null)return;
-  const ts=Date.now(), obj={c:NHA.codigo,tipo:"ayuda",capital:SIM.cap,cuotas:SIM.n,mes:getMesKey(DATA.reportMonth,DATA.reportYear),nota:nota||NHA._nota||"",creada:ts};
+  const obj={c:NHA.codigo,tipo:"ayuda",capital:SIM.cap,cuotas:SIM.n,mes:getMesKey(DATA.reportMonth,DATA.reportYear),nota:nota||NHA._nota||""};
   if(need!==cur)obj.perm=String(need);
   NHA.enviando=true; render();
   try{
-    const ok=await window._fbFichas.pedir(NHA.codigo+"_"+ts,obj); if(!ok)throw new Error("sin conexión");
-    try{ localStorage.setItem("nha-pet-"+NHA.codigo,JSON.stringify({capital:obj.capital,cuotas:obj.cuotas,ts})); }catch(e){}
+    await nhaEnviar(obj,ts=>{ try{ localStorage.setItem("nha-pet-"+NHA.codigo,JSON.stringify({capital:obj.capital,cuotas:obj.cuotas,ts})); }catch(e){} });
     NHA.enviando=false; MODAL=null; SIM=null; NHA.pant="inicio"; NHA.pila=[]; render(); window.scrollTo(0,0);
     toast("✓ Enviada. El coordinador la revisará y te avisará.",5000);
   }catch(e){ console.error("[NH app] petición:",e); NHA.enviando=false; render(); toast(_nhaErrEnvio(e),5000); }

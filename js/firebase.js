@@ -182,6 +182,8 @@ function initFirebase(){
       escribir:async(c,obj)=>{ await db.collection("fichas").doc(c).set(obj); return true; },
       borrar:async c=>{ await db.collection("fichas").doc(c).delete(); return true; },
       pedir:async(id,obj)=>{ await db.collection("peticiones").doc(id).set(obj); return true; },
+      // v47.38: al reintentar, conectar ya (tras un corte, Firebase puede esperar hasta 1 minuto); lo que estaba en camino no se pierde
+      reconectar:async()=>{ await db.disableNetwork(); await db.enableNetwork(); },
       peticiones:async()=>{ const q=await db.collection("peticiones").get(); return q.docs.map(d=>Object.assign({id:d.id},d.data())); },
       borrarPeticion:async id=>{ await db.collection("peticiones").doc(id).delete(); return true; },
       // v46.83 · Mi permanencia (Maestro v19.09 · GE-9): el asociado lee SU petición pendiente por su nombre exacto
