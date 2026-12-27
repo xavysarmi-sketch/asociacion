@@ -249,9 +249,9 @@ function solBorrar(id){ DATA.solicitudes=_sols().filter(x=>x.id!==id); delete DE
 // lo que entra cada mes se usa en las ayudas del mes; no se arrastra nada al mes siguiente.
 function dineroMesCuerpoHTML(d){
   const rm=DATA.reportMonth, ry=DATA.reportYear, idx=_idxMes(rm,ry);
-  const fila=(signo,l,v,o={})=>`<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:6px 0;${o.total?"border-top:1.5px solid var(--border);margin-top:2px;":o.sub?"border-top:1.5px solid var(--border);margin-top:2px;border-bottom:1px solid #EFEAE0;":"border-bottom:1px solid #EFEAE0;"}">
-      <span style="font-size:${o.total?14.5:14}px;color:var(--dark);${o.total||o.sub?"font-weight:800":""}"><b style="display:inline-block;width:16px;color:var(--muted)">${signo}</b>${l}</span>
-      <b style="font-size:${o.total?19:o.sub?16:15}px;white-space:nowrap;${o.color?"color:"+o.color:""}">${fmtEur(v)} €</b></div>`;
+  const fila=(signo,l,v,o={})=>`<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 10px;padding:6px 0;${o.total?"border-top:1.5px solid var(--border);margin-top:2px;":o.sub?"border-top:1.5px solid var(--border);margin-top:2px;border-bottom:1px solid #EFEAE0;":"border-bottom:1px solid #EFEAE0;"}">
+      <span style="flex:1 1 8em;min-width:0;font-size:${o.total?14.5:14}px;color:var(--dark);${o.total||o.sub?"font-weight:800":""}"><b style="display:inline-block;width:16px;color:var(--muted)">${signo}</b>${l}</span>
+      <b style="margin-left:auto;font-size:${o.total?19:o.sub?16:15}px;white-space:nowrap;${o.color?"color:"+o.color:""}">${fmtEur(v)} €</b></div>`;
   const ayN=[]; DATA.members.forEach(m=>[...(m.loans||[]),...(m.closedLoans||[])].forEach(l=>{ if(l.gMonth===rm&&l.gYear===ry)ayN.push({n:m.name,c:l.capital}); }));
   const salPL=d.porPagarL.filter(x=>x.tipo!=="temporal"), devPL=d.porPagarL.filter(x=>x.tipo==="temporal"); // v46.94: salidas del fondo y devoluciones de aportes temporales, por separado
   const pinL=[]; Object.entries(DATA.aportesPuntuales||{}).forEach(([mid,arr])=>_puntVivos(arr).forEach(a=>{ if(a.mes===rm&&a.anio===ry){ const m=DATA.members.find(x=>x.id===mid); pinL.push([escH(m?m.name:"—"),a.capital||0]); } }));
@@ -336,9 +336,9 @@ function ayudasTabHTML(){
           return (av||gp)?`<div style="font-size:12px;color:#1B4332;margin-top:2px">${av?`🛡️ Aval: ${escH(av.name.split(" ")[0])}`:""}${av&&gp?" · ":""}${gp?`👥 Grupo de ${escH(gp.name.split(" ")[0])}`:""}</div>`:""; })()}
         ${_solHistHTML(so)}
         <div class="${repA[so.id]&&!repA[so.id].ok?"sol-falta":"sol-ok"}">${_solAlcanzaHTML(repA[so.id])}</div>
-        ${repA[so.id]&&!repA[so.id].ok?`<div style="display:flex;gap:6px;margin-top:8px">
-          <button onclick="solPasarMes('${so.id}')" style="flex:1;min-height:48px;padding:8px;border-radius:10px;border:1.5px solid #2D6A4F;background:#fff;color:#1B4332;font-size:13.5px;font-weight:800;cursor:pointer">Pasar a ${escH(mesSigTxt.toLowerCase())}</button>
-          <button onclick="openModal('soltemporal',{sol:'${so.id}',falta:${repA[so.id].falta}})" style="flex:1;min-height:48px;padding:8px;border-radius:10px;border:1.5px solid #2D6A4F;background:#fff;color:#1B4332;font-size:13.5px;font-weight:800;cursor:pointer">Aporte temporal</button></div>`:""}
+        ${repA[so.id]&&!repA[so.id].ok?`<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">
+          <button onclick="solPasarMes('${so.id}')" style="flex:1 1 105px;min-height:48px;padding:8px;border-radius:10px;border:1.5px solid #2D6A4F;background:#fff;color:#1B4332;font-size:13.5px;font-weight:800;cursor:pointer">Pasar a ${escH(mesSigTxt.toLowerCase())}</button>
+          <button onclick="openModal('soltemporal',{sol:'${so.id}',falta:${repA[so.id].falta}})" style="flex:1 1 105px;min-height:48px;padding:8px;border-radius:10px;border:1.5px solid #2D6A4F;background:#fff;color:#1B4332;font-size:13.5px;font-weight:800;cursor:pointer">Aporte temporal</button></div>`:""}
         <div class="sol-bot" style="display:flex;gap:6px;margin-top:8px">
           <button onclick="solOtorgar('${so.id}')" style="flex:2;padding:9px;border-radius:9px;border:none;background:#1B4332;color:#fff;font-size:13px;font-weight:800;cursor:pointer">Otorgar</button>
           <button onclick="DESP['soled-${so.id}']=!DESP['soled-${so.id}'];render()" aria-expanded="${DESP['soled-'+so.id]?"true":"false"}" style="flex:1;padding:9px;border-radius:9px;border:1px solid var(--border);background:#fff;color:#1B4332;font-size:12.5px;font-weight:800;cursor:pointer">Importe</button>

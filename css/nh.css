@@ -705,7 +705,8 @@ body.nh-admin .nav-inf{display:flex;position:fixed;left:0;right:0;bottom:0;z-ind
 .ini-sin{font-size:14px;color:var(--muted);margin-top:8px;line-height:1.4}
 .ini-rapidos{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 14px}
 .ini-rapido{background:#fff;border:1.5px solid #CFE3D6;border-radius:14px;padding:14px 8px;font-size:15.5px;font-weight:800;color:#1B4332;display:flex;align-items:center;justify-content:center;gap:8px;min-height:54px;cursor:pointer}
-.ay-fila{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid #F1EBE4;font-size:15.5px}
+.ay-fila>span{flex:1 1 8em;min-width:0}.ay-fila>b{margin-left:auto;text-align:right} /* v47.36: con letra grande, la cifra baja debajo */
+.ay-fila{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 10px;padding:9px 0;border-bottom:1px solid #F1EBE4;font-size:15.5px}
 .ay-total{border-bottom:none;font-weight:800;color:#1B4332}
 .m-sec{width:100%;padding:13px;border-radius:12px;border:1.5px solid var(--border);background:#fff;color:var(--dark);font-size:15px;font-weight:700;cursor:pointer}
 .ini-fila-claro{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;background:none;border:none;padding:6px 0;font-size:16px;text-align:left;color:var(--dark);cursor:pointer}

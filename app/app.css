@@ -52,7 +52,7 @@ body.nh-app .app-version,body.nh-app .update-banner{display:none}
 .nha-barra{height:9px;border-radius:9px;background:#EDE3C6;margin:12px 0 8px;overflow:hidden}
 .nha-barra div{height:100%;border-radius:9px;background:#1B4332}
 .nha-perm-txt{font-size:13.5px;color:#6B5A2E;line-height:1.45}
-.nha-item{width:100%;display:flex;align-items:center;gap:12px;text-align:left;background:none;border:none;border-top:1px solid #EFEAE0;padding:12px 0;color:var(--text)}
+.nha-item{width:100%;display:flex;align-items:center;gap:clamp(6px,calc(10vw - 26px),12px);text-align:left;background:none;border:none;border-top:1px solid #EFEAE0;padding:12px 0;color:var(--text)}
 .nha-item-ic{width:38px;height:38px;flex-shrink:0;border-radius:50%;background:#EEF7F1;color:#1B4332;display:flex;align-items:center;justify-content:center}
 .nha-item-ic .ic{width:19px;height:19px}
 .nha-item-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
@@ -417,7 +417,7 @@ body.nh-app{--muted:#1F1F1F;--text:#111;--warm:#6B4210;--warm-lt:#FFF3D6}
 .nha-l-c b{font-size:17px!important}
 
 /* v46.18 · Invitar a alguien */
-.nha-invitar{display:flex;align-items:center;gap:12px;width:100%;margin-top:12px;padding:13px 14px;border-radius:16px;border:1.5px solid #2D6A4F;background:#fff;color:#1B4332;text-align:left;cursor:pointer;font:inherit}
+.nha-invitar{display:flex;align-items:center;gap:clamp(6px,calc(10vw - 26px),12px);width:100%;margin-top:12px;padding:13px 14px;border-radius:16px;border:1.5px solid #2D6A4F;background:#fff;color:#1B4332;text-align:left;cursor:pointer;font:inherit}
 .nha-invitar>span:nth-child(2){flex:1;min-width:0}.nha-invitar b{display:block;font-size:16px}.nha-invitar small{display:block;font-size:13px;color:#5E6B62}
 .nha-chips{display:flex;flex-wrap:wrap;gap:8px}.nha-chips button{flex:1 1 auto;border:1.5px solid #CFC6B8;background:#fff;border-radius:22px;padding:10px 12px;font:inherit;font-size:14.5px;font-weight:700;color:#333;cursor:pointer}
 .nha-chips button.on{background:#1B4332;border-color:#1B4332;color:#fff}
