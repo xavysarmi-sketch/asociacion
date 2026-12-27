@@ -1501,7 +1501,7 @@ function avisosPermanencia(rm,ry){
     if(m.ciclo===0){
       for(const fin of [idx,idx+1]){ // aniversario este mes o el siguiente
         const n=_mesesPerm(m,fin); if(enPausaIdx(m,fin))continue; // meses de permanencia cumplidos en 'fin' (sin pausas)
-        if(n>=12&&n%12===0){ out.push({m,tipo:"aniv",fin,txt:`Cumple ${n} meses de permanencia indefinida en ${t(fin)}: puede retirar su beneficio guardado (hoy ${fmtEur(beneficioGuardado(m))} €) y seguir.`}); break; }
+        if(n>=12&&n%12===0){ out.push({m,tipo:"aniv",fin,txt:`Cumple ${n} meses de permanencia indefinida en ${t(fin)}: puede retirar su beneficio acumulado (hoy ${fmtEur(beneficioGuardado(m))} €) y seguir.`}); break; }
       }
       return;
     }
@@ -1509,7 +1509,7 @@ function avisosPermanencia(rm,ry){
     if(m.ampliaSola&&idx===m.ampliaSola.finIdx+1){ out.push({m,tipo:"vuelta",fin:m.ampliaSola.finIdx,txt:`Su permanencia se amplió sola de ${m.ampliaSola.de} a ${m.ampliaSola.a} meses. Durante ${t(idx)} aún puede decir que termina y sale sin perder beneficio (PE-5).`}); return; }
     const fin=_finCon(m,m.ciclo); // último mes de su permanencia (v45.33: + pausas)
     if(idx===fin-1||idx===fin){
-      out.push({m,tipo:"fin",fin,txt:`Su permanencia de ${m.ciclo} meses termina en ${t(fin)}. Acordad si amplía (puede retirar su beneficio guardado, hoy ${fmtEur(beneficioGuardado(m))} €) o termina (cobra en ${t(fin+1)}).${permSiguiente(m.ciclo)?` Si no hay decisión, se amplía sola a ${permSiguiente(m.ciclo)} meses (PE-5).`:""}`});
+      out.push({m,tipo:"fin",fin,txt:`Su permanencia de ${m.ciclo} meses termina en ${t(fin)}. Acordad si amplía (puede retirar su beneficio acumulado, hoy ${fmtEur(beneficioGuardado(m))} €) o termina (cobra en ${t(fin+1)}).${permSiguiente(m.ciclo)?` Si no hay decisión, se amplía sola a ${permSiguiente(m.ciclo)} meses (PE-5).`:""}`});
     }else if(idx>fin){
       out.push({m,tipo:"pasada",fin,txt:permSiguiente(m.ciclo)?`Su permanencia de ${m.ciclo} meses terminó en ${t(fin)} sin decisión anotada: se amplía sola a ${permSiguiente(m.ciclo)} meses (PE-5). Anótalo con un toque, o da la salida si te ha dicho que termina.`:`Su permanencia de ${m.ciclo} meses terminó en ${t(fin)} y no consta que la haya ampliado. Anota la decisión: amplía en ⚙️ Permanencia y aporte, o da la salida.`});
     }
@@ -1527,7 +1527,7 @@ function salidasPrevistas(rm,ry,meses){
     if(m.baja&&!m.baja.pagada){ const p=mesPagoBaja(m.baja), pi=_idxMes(p.mes,p.anio);
       if(pi<=hasta)out.push({m,clase:"comp",tipo:"baja",pagoIdx:pi,importe:datosBaja(m).total,txt:"Salida del fondo"}); }
     retiradasDe(m).forEach(r=>{ if(r.pagada)return; const pi=pagoRetiradaIdx(r);
-      if(pi<=hasta)out.push({m,clase:"comp",tipo:"retirada",pagoIdx:pi,importe:importeRetirada(m,r),txt:"Retira su beneficio guardado"}); });
+      if(pi<=hasta)out.push({m,clase:"comp",tipo:"retirada",pagoIdx:pi,importe:importeRetirada(m,r),txt:"Retira su beneficio acumulado"}); });
     if(m.type!=="asociado"||m.baja||!m.joinMonth||m.ciclo==null)return;
     if(m.ciclo>0){ const fin=finPermanenciaIdx(m);
       if(fin+1>=idx-2&&fin+1<=hasta&&!retiradasDe(m).some(r=>r.finIdx===fin)){

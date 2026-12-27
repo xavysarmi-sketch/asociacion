@@ -95,7 +95,7 @@ function cajaMesHTML(rm,ry,num){ // v46.31: num = número del apartado; sin fila
     <tr><td><b>Total del fondo</b></td><td class="n"><b>${_eur(tf)}</b></td></tr>
     <tr class="doc-subt"><td colspan="2">De quién es</td></tr>
     ${f("Aportes de los asociados",c.acAp)}
-    ${f("Su beneficio guardado",c.acBen)}
+    ${f("Su beneficio acumulado",c.acBen)}
     ${f("Aportes temporales por devolver",c.puntPend)}
     ${c.reserva>0?`<tr><td>Excedente del fondo</td><td class="n">${_eur(c.reserva)}</td></tr>`:c.reserva<0?`<tr><td>Déficit del fondo <span class="doc-sub">(gastos administrativos por encima del excedente; se recupera con el excedente · FO-2)</span></td><td class="n">− ${_eur(-c.reserva)}</td></tr>`:""}
     <tr><td><b>Total</b></td><td class="n"><b>${_eur(tf)}</b></td></tr>

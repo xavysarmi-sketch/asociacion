@@ -970,8 +970,8 @@ function avisosPermanenciaHTML(rm,ry){
     </button>`;
   if(ab){
     const nFin=av.filter(a=>a.tipo==="fin").length; // v46.6: la explicación una vez; por persona, solo sus datos
-    const txtAv=a=>a.tipo==="fin"&&nFin>1?`Termina en ${_txtIdx(a.fin)} · beneficio guardado hoy ${fmtEur(beneficioGuardado(a.m))} € · si termina, cobra en ${_txtIdx(a.fin+1)}.`:a.txt;
-    h+=`<div style="margin-top:10px">`+(nFin>1?`<div style="font-size:12.5px;color:#6B5310;margin-bottom:6px;line-height:1.4">Acordad con cada uno si amplía (puede retirar su beneficio guardado) o termina.</div>`:"")+av.map(a=>`<div style="padding:9px 0;border-top:1px solid #F0E3B8;font-size:13.5px;line-height:1.45;color:#3B3320">
+    const txtAv=a=>a.tipo==="fin"&&nFin>1?`Termina en ${_txtIdx(a.fin)} · beneficio acumulado hoy ${fmtEur(beneficioGuardado(a.m))} € · si termina, cobra en ${_txtIdx(a.fin+1)}.`:a.txt;
+    h+=`<div style="margin-top:10px">`+(nFin>1?`<div style="font-size:12.5px;color:#6B5310;margin-bottom:6px;line-height:1.4">Acordad con cada uno si amplía (puede retirar su beneficio acumulado) o termina.</div>`:"")+av.map(a=>`<div style="padding:9px 0;border-top:1px solid #F0E3B8;font-size:13.5px;line-height:1.45;color:#3B3320">
       <b style="cursor:pointer;color:var(--dark)" onclick="openFicha('${esc(a.m.id)}')">${escH(a.m.name)}</b>${a.tipo==="pasada"?' <span style="color:#A63A20;font-weight:700">· pendiente</span>':""}<br>${txtAv(a)}${avisoBotonesHTML(a)}</div>`).join("")+`<div style="text-align:right;margin-top:8px"><button onclick="irPermanencias()" style="background:none;border:none;color:#2D6A4F;font-size:13px;font-weight:700;text-decoration:underline;cursor:pointer;padding:4px 0">Ver todas las permanencias →</button></div></div>`;
   }
   return h+`</div>`;
@@ -981,7 +981,7 @@ function avisarFinPermanencia(mid){
   const m=DATA.members.find(x=>x.id===mid); if(!m)return; const de=m.ciclo, a=permSiguiente(de); if(!a)return;
   const fin=_finCon(m,de), mes=i=>MONTHS_FULL[((i%12)+12)%12].toLowerCase(), nom=String(m.name||"").trim().split(/\s+/)[0]||"";
   const antes=de===12?REGLAS.BENEFICIO_ANIO1:REGLAS.BENEFICIO_ANIO2, ahora=de===12?REGLAS.BENEFICIO_ANIO2:REGLAS.BENEFICIO_ANIO3;
-  const txt=`Hola ${nom} 👋 En ${mes(fin)} terminas tus ${de} meses en Nuevos Horizontes. Tienes dos opciones:\n\n1. Seguir: pasas a ${a} meses. Desde ${mes(fin+1)}, cada 50 € que aportes ganan ${ahora} € en vez de ${antes} €. ${de===12?"Tu beneficio de este año":"Tu beneficio guardado"} lo puedes cobrar o dejarlo guardado.\n\n2. Terminar: recibes tus aportes y tu beneficio entre el 5 y el 10 de ${mes(fin+1)}.\n\nSi no me dices nada antes de que acabe ${mes(fin)}, sigues automáticamente a ${a} meses. Y si en ${mes(fin+1)} cambias de idea, me avisas ese mismo mes y terminas sin perder nada.`;
+  const txt=`Hola ${nom} 👋 En ${mes(fin)} terminas tus ${de} meses en Nuevos Horizontes. Tienes dos opciones:\n\n1. Seguir: pasas a ${a} meses. Desde ${mes(fin+1)}, cada 50 € que aportes ganan ${ahora} € en vez de ${antes} €. ${de===12?"Tu beneficio de este año":"Tu beneficio acumulado"} lo puedes cobrar o dejarlo guardado.\n\n2. Terminar: recibes tus aportes y tu beneficio entre el 5 y el 10 de ${mes(fin+1)}.\n\nSi no me dices nada antes de que acabe ${mes(fin)}, sigues automáticamente a ${a} meses. Y si en ${mes(fin+1)} cambias de idea, me avisas ese mismo mes y terminas sin perder nada.`;
   window.open("https://wa.me/"+(_telWA(m.phone||"")||"")+"?text="+encodeURIComponent(txt),"_blank");
 }
 function ampliarSola(mid){
@@ -1040,7 +1040,7 @@ function avisoSubidaNivelHTML(m,rm,ry){
     h+=`<div style="margin:-4px 0 14px;padding:16px 18px;border-radius:16px;background:#fff;border:1px solid #EAD9A0;box-shadow:0 2px 10px rgba(0,0,0,.05);font-size:14px;line-height:1.55;color:#2E3B33">
       <div style="font-size:16px;font-weight:800;color:#1B4332;margin-bottom:8px">Enhorabuena, ${nombre} 👏</div>
       <p style="margin:0 0 10px">Has cumplido <b>${s.meses} meses de permanencia</b> en Nuevos Horizontes y empiezas tu <b>${s.nivel===3?"tercer":"segundo"} año</b>.</p>
-      <p style="margin:0 0 10px">Desde <b>${s.mesNombre} de ${s.anio}</b>, por cada 50 € que aportes ganas <b>${s.ahora} €</b> en lugar de <b>${s.antes} €</b>. Se suma cada mes a tu beneficio guardado, que puedes consultar en la pestaña <b>Beneficios</b>.</p>
+      <p style="margin:0 0 10px">Desde <b>${s.mesNombre} de ${s.anio}</b>, por cada 50 € que aportes ganas <b>${s.ahora} €</b> en lugar de <b>${s.antes} €</b>. Se suma cada mes a tu beneficio acumulado, que puedes consultar en la pestaña <b>Beneficios</b>.</p>
       <p style="margin:0 0 12px">Gracias por tu constancia y tu confianza: cada aportación hace más fuerte el apoyo entre todos los asociados.</p>
       <div style="font-size:12.5px;color:#6B7A70;font-weight:700">— Coordinación de Nuevos Horizontes</div>
     </div>`;
@@ -1233,7 +1233,7 @@ function _fichaHTMLbase(m,readonly=false){
         :`<div class="ft-row ft-total"><span class="ft-lbl">${_vp?"Lo que tienes en el fondo no llega para pagar tu ayuda entera":"Lo que tiene en el fondo no llega para pagar su ayuda entera"}</span><span class="ft-val" style="color:#B04A2C">faltan ${_e(_sal.total)}</span></div>`}`;
       } else
       h+=`<div class="ft-row"><span class="ft-lbl">Total aportado al fondo</span><span class="ft-val">${fmtEur(totalAportado)} €</span></div>
-      <div class="ft-row"><span class="ft-lbl">Beneficios acumulados</span><span class="ft-val" style="color:#2D6A4F">+ ${fmtEur(acumBen)} €</span></div>
+      <div class="ft-row"><span class="ft-lbl">${(typeof NHA==="undefined"&&retiradoF>0)?"Beneficio generado":"Beneficios acumulados"}</span><span class="ft-val" style="color:#2D6A4F">+ ${fmtEur(acumBen)} €</span></div>
       ${retiradoF>0?`<div class="ft-row"><span class="ft-lbl">Beneficio ya retirado${retPendF?` <span style="font-size:11.5px;color:var(--muted)">(${retPendF})</span>`:""}</span><span class="ft-val" style="color:#B08D3E">− ${fmtEur(retiradoF)} €</span></div>`:""}
       <div class="ft-row ft-total"><span class="ft-lbl">Llevas acumulado hasta ahora</span><span class="ft-val" style="color:#1B4332">${fmtEur(_r2(totalAportado+Math.max(0,acumBen-retiradoF)))} €</span></div>`;
     } else {
@@ -1256,7 +1256,7 @@ function _fichaHTMLbase(m,readonly=false){
     h+=`<div class="ft-card">
       <div class="ft-card-title">${(typeof NHA!=="undefined")?"🎁 Tu beneficio · permanencia":"🎁 Permanencia"} ${cicloTxt}</div>
       <div class="ft-hero">
-        <div class="ft-hero-lbl">${(typeof NHA!=="undefined")?"Beneficio acumulado":retiradoF>0?"Beneficio guardado":"Total acumulado"}</div>
+        <div class="ft-hero-lbl">${(typeof NHA!=="undefined"||retiradoF>0)?"Beneficio acumulado":"Total acumulado"}</div>
         <div class="ft-hero-val">${retiradoF>0?fmtEur(Math.max(0,_r2(acumBen-retiradoF))):fmtEur(acumBen)} €</div>
         ${retiradoF>0?`<div style="font-size:12.5px;opacity:.85;margin-top:4px">Generado ${fmtEur(acumBen)} € · retirado ${fmtEur(retiradoF)} €${retPendF?" ("+retPendF+")":""}</div>`:""}
       </div>
@@ -1629,7 +1629,7 @@ function retiraAlAmpliarHTML(m){
   const falta=!_aportePagadoKey(m,_keyDeIdx(rp.finIdx));
   return `<button type="button" id="ci-retira" data-on="0" onclick="const on=this.dataset.on!=='1';this.dataset.on=on?'1':'0';this.querySelector('.ci-chk').textContent=on?'✅':'⬜';this.style.background=on?'#DDF0E3':'#F6FAF7'" style="display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;background:#F6FAF7;border:1.5px solid #2D6A4F;border-radius:12px;padding:12px;margin-bottom:14px;font-size:13.5px;color:#1B4332;cursor:pointer;line-height:1.45;font-family:inherit">
     <span class="ci-chk" style="font-size:20px;line-height:1;flex-shrink:0">⬜</span>
-    <span><b>Al ampliar, retira su beneficio guardado: ${fmtEur(imp)} €</b>${falta?` <span style="font-size:12px">(+ lo que gane su aporte de ${_txtIdx(rp.finIdx)}; la cifra se fija al pagarla)</span>`:""}<br>Se paga entre el 5 y el 10 de ${_txtIdx(rp.finIdx+1)}. Sus aportes siguen dentro y siguen ganando (Maestro PE-5).</span></button>`;
+    <span><b>Al ampliar, retira su beneficio acumulado: ${fmtEur(imp)} €</b>${falta?` <span style="font-size:12px">(+ lo que gane su aporte de ${_txtIdx(rp.finIdx)}; la cifra se fija al pagarla)</span>`:""}<br>Se paga entre el 5 y el 10 de ${_txtIdx(rp.finIdx+1)}. Sus aportes siguen dentro y siguen ganando (Maestro PE-5).</span></button>`;
 }
 function retiradaFormHTML(){
   const m=DATA.members.find(x=>x.id===MODAL.mid); if(!m)return "";
@@ -1639,7 +1639,7 @@ function retiradaFormHTML(){
   return `<div class="modal-title">💶 Retirar beneficio — ${escH(m.name)}</div>
     <div style="background:#EEF7F1;border:1px solid #B7D9C3;border-radius:12px;padding:14px;font-size:13.5px;color:#1B4332;margin:6px 0 16px;line-height:1.65">
       Permanencia indefinida: cumple <b>${n} meses</b> en ${_txtIdx(fin)}.<br>
-      Beneficio guardado hasta ese mes: <b>${fmtEur(imp)} €</b>${falta?` <span style="font-size:12px">(+ lo que gane su aporte de ${_txtIdx(fin)}, aún sin cobrar; la cifra se fija al pagarla)</span>`:""}.<br>
+      Beneficio acumulado hasta ese mes: <b>${fmtEur(imp)} €</b>${falta?` <span style="font-size:12px">(+ lo que gane su aporte de ${_txtIdx(fin)}, aún sin cobrar; la cifra se fija al pagarla)</span>`:""}.<br>
       Se paga <b>entre el 5 y el 10 de ${_txtIdx(fin+1)}</b>. Sus aportes siguen dentro y siguen ganando (Maestro PE-7).
     </div>
     <button class="m-primary" onclick="confirmarRetirada('${esc(m.id)}',${fin})">Anotar la retirada</button>
@@ -1908,7 +1908,7 @@ function bajaFormHTML(){
   if(d.ayuda.n>0)h+=`<div style="background:#FDF0EE;border:1.5px solid #C0492C;border-radius:12px;padding:12px;font-size:13px;color:#5A2418;margin-bottom:12px;line-height:1.5">
       ⚠️ <b>Tiene una ayuda pendiente: la salida no es automática</b> (Maestro SA-10). Antes:<br>
       1. Negociar que siga: aplazamiento, pausa de aportes (PE-8), ampliar la permanencia o lo que sea mejor.<br>
-      2. Si ya cumplió sus primeros 12 meses: cubrir la ayuda con su beneficio guardado, sin salir.<br>
+      2. Si ya cumplió sus primeros 12 meses: cubrir la ayuda con su beneficio acumulado, sin salir.<br>
       3. Si no se puede: sale y la ayuda se cancela con sus aportes y su beneficio (estas cifras).<br>
       4. Si aun así no alcanza: lo que falte ${destinoFaltaTexto(m)}.
       ${negociar?`<button onclick="MODAL.bajaNegociado=true;render()" style="width:100%;margin-top:10px;padding:10px;border-radius:10px;border:1.5px solid #C0492C;background:#fff;color:#A63A20;font-size:13.5px;font-weight:700;cursor:pointer">Ya se negoció: no puede seguir</button>`:`<div style="margin-top:6px;font-weight:700">✓ Negociado: no puede seguir.</div>`}</div>`;
